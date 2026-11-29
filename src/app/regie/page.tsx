@@ -1,6 +1,6 @@
 "use client";
 
-import MixcloudPrefill from "@/components/MixcloudPrefill";
+import MixcloudAuto from "@/components/MixcloudAuto";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -307,14 +307,14 @@ export default function RegiePage() {
           )}
           <form className="panel form-grid" onSubmit={createMix}>
             <div className="field">
-              <label htmlFor="mix_title">{t("Titre du mix", "Mix title")}</label>
-              <input id="mix_title" name="mix_title" required maxLength={120} />
-            </div>
-            <div className="field">
               <label htmlFor="mix_url">{t("Lien du mix", "Mix link")}</label>
               <input id="mix_url" name="mix_url" type="url" required placeholder="https://www.mixcloud.com/… · soundcloud.com/… · youtube.com/watch…" />
             </div>
-            <MixcloudPrefill ids={{ url: "mix_url", title: "mix_title", style: "mix_style", duration: "mix_duration" }} />
+            <div className="field">
+              <label htmlFor="mix_title">{t("Titre du mix", "Mix title")}</label>
+              <input id="mix_title" name="mix_title" required maxLength={120} />
+            </div>
+            <MixcloudAuto ids={{ url: "mix_url", title: "mix_title", style: "mix_style", duration: "mix_duration" }} cover={{ value: mixCover, set: setMixCover }} />
             <div className="field">
               <label htmlFor="mix_kind">{t("Type", "Type")}</label>
               <select id="mix_kind" name="mix_kind" defaultValue="mix">
@@ -335,7 +335,7 @@ export default function RegiePage() {
               <ImageUpload
                 userId={userId}
                 kind="cover"
-                label={t("Cover du mix (facultatif)", "Mix cover (optional)")}
+                label={t("Cover du mix (reprise de Mixcloud, modifiable)", "Mix cover (taken from Mixcloud, editable)")}
                 value={mixCover}
                 onChange={setMixCover}
               />

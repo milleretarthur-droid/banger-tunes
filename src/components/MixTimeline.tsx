@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useT } from "@/lib/i18n";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLang, useT } from "@/lib/i18n";
+import { formatPrice } from "@/lib/format";
+import type { BacRecord } from "@/app/mes-mixes/[slug]/ImportBac";
 import { formatTimestamp, mixEmbedUrl, PLATFORM_LABEL } from "@/lib/mixes";
 import type { Mix, MixTrack } from "@/lib/types";
 
@@ -29,7 +31,24 @@ function loadScript(src: string): Promise<void> {
   return p;
 }
 
-type Drag = { id: string; label: string; fromBlock: boolean; offset: number; x: number; y: number; startX: number; startY: number };
+type Src = { kind: "track"; id: string; fromBlock: boolean } | { kind: "crate"; rec: BacRecord };
+type Drag = { src: Src; label: string; offset: number; x: number; y: number; startX: number; startY: number };
+type Spot = { lane: number; start: number };
+
+export type CrateProps = {
+  seller: string;
+  setSeller: (v: string) => void;
+  onLoad: () => void;
+  loading: boolean;
+  progress: string;
+  error: string | null;
+  items: BacRecord[];
+  /** Vendeur enregistré dans le profil du DJ (null si aucun). */
+  profileSeller: string | null;
+  onSaveProfile: () => void;
+};
+
+const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /**
  * Préview du mix + pistes 1, 2, 3… : on glisse les disques depuis « Disques à placer » sur une piste,
@@ -39,17 +58,25 @@ export default function MixTimeline({
   mix,
   tracks,
   onPlace,
+  onDropCrate,
   onSort,
+  crate,
 }: {
   mix: Mix;
   tracks: MixTrack[];
-  /** Place un disque (piste + heure), ou le retire de la timeline (null). */
-  onPlace: (tk: MixTrack, spot: { lane: number; start: number } | null) => Promise<void>;
+  /** Place un disque déjà dans le mix (piste + heure), ou le retire de la timeline (null). */
+  onPlace: (tk: MixTrack, spot: Spot | null) => Promise<void>;
+  /** Dépose un disque du bac directement sur une piste : il est créé dans le mix à cet endroit. */
+  onDropCrate: (rec: BacRecord, spot: Spot) => Promise<void>;
   onSort: () => Promise<void>;
+  crate: CrateProps;
 }) {
   const t = useT();
+  const lang = useLang();
+  const [q, setQ] = useState("");
   const [extraLanes, setExtraLanes] = useState(2);
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [hover, setHover] = useState<Spot | null>(null);
   const [ytStart, setYtStart] = useState<number | null>(null);
   const laneRefs = useRef<(HTMLDivElement | null)[]>([]);
   const trayRef = useRef<HTMLDivElement>(null);
@@ -67,6 +94,13 @@ export default function MixTimeline({
   const total = Math.max(base, maxStart + BLOCK_SECONDS);
   const step = total <= 1800 ? 300 : total <= 7200 ? 600 : 1800;
   const ticks = Array.from({ length: Math.floor(total / step) + 1 }, (_, i) => i * step);
+
+  const used = useMemo(() => new Set(tracks.map((x) => x.discogs_url).filter((u): u is string => Boolean(u))), [tracks]);
+  const visibleCrate = useMemo(() => {
+    const needle = norm(q.trim());
+    const list = needle ? crate.items.filter((r) => norm(`${r.artist} ${r.title}`).includes(needle)) : crate.items;
+    return list;
+  }, [crate.items, q]);
 
   const src = mixEmbedUrl(mix.platform, mix.url, mix.platform === "youtube" && ytStart != null ? { start: ytStart, autoplay: true } : {});
 
@@ -100,47 +134,72 @@ export default function MixTimeline({
     }
   }
 
-  function begin(e: React.PointerEvent, tk: MixTrack, fromBlock: boolean) {
+  /** Piste et heure sous le pointeur (null si le pointeur n'est sur aucune piste). */
+  const spotAt = useCallback(
+    (clientX: number, clientY: number, offset: number): Spot | null => {
+      for (let i = 0; i < laneCount; i++) {
+        const el = laneRefs.current[i];
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (clientY >= r.top && clientY <= r.bottom && clientX >= r.left - 30 && clientX <= r.right + 30) {
+          const raw = ((clientX - offset - r.left) / r.width) * total;
+          return { lane: i + 1, start: Math.round(Math.min(Math.max(raw, 0), total - SNAP) / SNAP) * SNAP };
+        }
+      }
+      return null;
+    },
+    [laneCount, total],
+  );
+
+  /** Les disques du bac sont glissés à la souris, ou au doigt par la poignée ⠿ (le reste de la liste défile). */
+  function begin(e: React.PointerEvent, source: Src, label: string) {
     if (e.button !== 0 && e.pointerType === "mouse") return;
+    if (e.pointerType !== "mouse" && source.kind === "crate" && !(e.target as HTMLElement).closest(".tl-handle")) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    setDrag({ id: tk.id, label: tk.title, fromBlock, offset: fromBlock ? e.clientX - rect.left : 0, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY });
+    const offset = source.kind === "track" && source.fromBlock ? e.clientX - rect.left : 0;
+    setDrag({ src: source, label, offset, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY });
   }
 
   const finish = useCallback(
     (clientX: number, clientY: number) => {
       const d = dragRef.current;
       setDrag(null);
+      setHover(null);
       if (!d) return;
-      const tk = tracks.find((x) => x.id === d.id);
-      if (!tk) return;
       const moved = Math.hypot(clientX - d.startX, clientY - d.startY) > 5;
-      if (!moved) {
-        if (d.fromBlock && tk.start_seconds != null) void seek(tk.start_seconds);
+      const spot = spotAt(clientX, clientY, d.offset);
+      if (d.src.kind === "crate") {
+        if (moved && spot) void onDropCrate(d.src.rec, spot);
         return;
       }
-      for (let i = 0; i < laneCount; i++) {
-        const el = laneRefs.current[i];
-        if (!el) continue;
-        const r = el.getBoundingClientRect();
-        if (clientY >= r.top && clientY <= r.bottom && clientX >= r.left - 30 && clientX <= r.right + 30) {
-          const raw = ((clientX - d.offset - r.left) / r.width) * total;
-          const start = Math.round(Math.min(Math.max(raw, 0), total - SNAP) / SNAP) * SNAP;
-          void onPlace(tk, { lane: i + 1, start });
-          return;
-        }
+      const id = d.src.id;
+      const tk = tracks.find((x) => x.id === id);
+      if (!tk) return;
+      if (!moved) {
+        if (d.src.fromBlock && tk.start_seconds != null) void seek(tk.start_seconds);
+        return;
       }
+      if (spot) return void onPlace(tk, spot);
       const tr = trayRef.current?.getBoundingClientRect();
-      if (d.fromBlock && tr && clientY >= tr.top && clientY <= tr.bottom && clientX >= tr.left && clientX <= tr.right) void onPlace(tk, null);
+      if (d.src.fromBlock && tr && clientY >= tr.top && clientY <= tr.bottom && clientX >= tr.left && clientX <= tr.right) void onPlace(tk, null);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tracks, laneCount, total, onPlace],
+    [tracks, spotAt, onPlace, onDropCrate],
   );
 
+  const dragging = drag !== null;
   useEffect(() => {
-    if (!drag) return;
-    const move = (e: PointerEvent) => setDrag((d) => (d ? { ...d, x: e.clientX, y: e.clientY } : d));
+    if (!dragging) return;
+    const move = (e: PointerEvent) => {
+      const d = dragRef.current;
+      setDrag((cur) => (cur ? { ...cur, x: e.clientX, y: e.clientY } : cur));
+      setHover(d ? spotAt(e.clientX, e.clientY, d.offset) : null);
+    };
     const up = (e: PointerEvent) => finish(e.clientX, e.clientY);
-    const cancel = () => setDrag(null);
+    const cancel = () => {
+      setDrag(null);
+      setHover(null);
+    };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", cancel);
@@ -149,9 +208,16 @@ export default function MixTimeline({
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
     };
-  }, [drag === null, finish]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dragging, finish, spotAt]);
 
   const laneEmpty = (n: number) => !placed.some((x) => (laneOf(x) ?? 1) === n);
+  const draggingId = drag?.src.kind === "track" ? drag.src.id : null;
+
+  /** « + » : ajoute le disque à la suite sur la piste 1. */
+  function quickAdd(rec: BacRecord) {
+    const end = placed.filter((x) => (laneOf(x) ?? 1) === 1).reduce((m, x) => Math.max(m, (x.start_seconds ?? 0) + BLOCK_SECONDS), 0);
+    void onDropCrate(rec, { lane: 1, start: Math.min(end, Math.max(total - SNAP, 0)) });
+  }
 
   return (
     <div className="tl">
@@ -163,25 +229,7 @@ export default function MixTimeline({
         )}
       </div>
 
-      <div ref={trayRef} className="tl-tray">
-        <div className="tl-tray-head">{t("Disques à placer", "Records to place")} ({tray.length})</div>
-        {tray.length === 0 ? (
-          <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-            {tracks.length === 0 ? t("Ajoute des disques ci-dessous ou importe ton bac Discogs, ils apparaîtront ici.", "Add records below or import your Discogs crate: they will show up here.") : t("Tous les disques sont placés. Glisse un disque ici pour le retirer de la piste.", "All records are placed. Drag a record here to take it off the track.")}
-          </p>
-        ) : (
-          <div className="tl-tray-list">
-            {tray.map((tk) => (
-              <div key={tk.id} className="tl-chip" onPointerDown={(e) => begin(e, tk, false)} title={`${tk.artist} — ${tk.title}`}>
-                <strong>{tk.title}</strong>
-                <span>{tk.artist}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="tl-scroll">
+      <div className={`tl-scroll${dragging ? " is-dragging-any" : ""}`}>
         <div className="tl-row tl-axis">
           <span />
           <div className="tl-axis-track">
@@ -193,8 +241,7 @@ export default function MixTimeline({
         {Array.from({ length: laneCount }, (_, i) => i + 1).map((n) => (
           <div key={n} className="tl-row">
             <span className="tl-lane-name">{t("Piste", "Track")} {n}</span>
-            <div ref={(el) => { laneRefs.current[n - 1] = el; }} className="tl-lane">
-              {ticks.map((s) => <i key={s} className="tl-grid" style={{ left: `${(s / total) * 100}%` }} />)}
+            <div ref={(el) => { laneRefs.current[n - 1] = el; }} className={`tl-lane${hover?.lane === n ? " is-hover" : ""}`}>
               {placed
                 .filter((x) => (laneOf(x) ?? 1) === n)
                 .map((tk) => {
@@ -203,16 +250,20 @@ export default function MixTimeline({
                   return (
                     <div
                       key={tk.id}
-                      className={`tl-block${drag?.id === tk.id ? " is-dragging" : ""}${tk.sold ? " is-sold" : ""}`}
+                      className={`tl-block${draggingId === tk.id ? " is-dragging" : ""}${tk.sold ? " is-sold" : ""}`}
                       style={{ left: `${(start / total) * 100}%`, width: `${(w / total) * 100}%` }}
-                      onPointerDown={(e) => begin(e, tk, true)}
+                      onPointerDown={(e) => begin(e, { kind: "track", id: tk.id, fromBlock: true }, tk.title)}
                       title={`${formatTimestamp(start)} · ${tk.artist} — ${tk.title}`}
                     >
-                      <b>{tk.title}</b>
-                      <small>{formatTimestamp(start)} · {tk.artist}</small>
+                      <span className="tl-label"><b>{tk.title}</b> <small>{formatTimestamp(start)}</small></span>
                     </div>
                   );
                 })}
+              {hover?.lane === n && drag && (
+                <div className="tl-block tl-block-ghost" style={{ left: `${(hover.start / total) * 100}%`, width: `${(Math.min(BLOCK_SECONDS, total - hover.start) / total) * 100}%` }}>
+                  <span className="tl-label"><small>{formatTimestamp(hover.start)}</small></span>
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -229,14 +280,78 @@ export default function MixTimeline({
           {t("Ordonner la liste selon la timeline", "Order the list by the timeline")}
         </button>
       </div>
+
+      <div ref={trayRef} className="tl-tray">
+        <div className="tl-tray-head">{t("Déjà dans le mix, pas encore placés", "In the mix, not placed yet")} ({tray.length})</div>
+        {tray.length === 0 ? (
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>{t("Rien ici. Glisse un disque placé dans ce cadre pour le retirer de la piste.", "Nothing here. Drag a placed record into this box to take it off the track.")}</p>
+        ) : (
+          <div className="tl-tray-list">
+            {tray.map((tk) => (
+              <div key={tk.id} className="tl-chip" onPointerDown={(e) => begin(e, { kind: "track", id: tk.id, fromBlock: false }, tk.title)} title={`${tk.artist} — ${tk.title}`}>
+                <strong>{tk.title}</strong>
+                <span>{tk.artist}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="tl-crate">
+        <div className="tl-tray-head">{t("Mon bac Discogs", "My Discogs crate")}</div>
+        <div className="tl-crate-bar">
+          <input
+            value={crate.seller}
+            onChange={(e) => crate.setSeller(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); crate.onLoad(); } }}
+            placeholder={t("Lien de ta page vendeur Discogs ou nom de vendeur", "Your Discogs seller page link or seller name")}
+            aria-label={t("Lien du bac Discogs", "Discogs crate link")}
+          />
+          <button type="button" className="btn" onClick={crate.onLoad} disabled={crate.loading}>
+            {crate.loading ? `${t("Chargement", "Loading")} ${crate.progress}` : t("Charger", "Load")}
+          </button>
+        </div>
+        {crate.seller.trim() && crate.profileSeller !== crate.seller.trim() && crate.items.length > 0 && (
+          <button type="button" className="chip" style={{ marginTop: 8 }} onClick={crate.onSaveProfile}>{t("Enregistrer ce bac dans mon profil", "Save this crate in my profile")}</button>
+        )}
+        {crate.error && <p className="error" style={{ margin: "8px 0 0" }}>{crate.error}</p>}
+        {crate.items.length > 0 && (
+          <>
+            <input className="tl-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher un artiste ou un titre dans mon bac", "Search an artist or a title in my crate")} aria-label={t("Chercher dans mon bac", "Search my crate")} />
+            <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>
+              {visibleCrate.length} / {crate.items.length} {t("disques. Glisse-les sur une piste (au doigt : par la poignée ⠿), ou clique sur « + ».", "records. Drag them onto a track (on touch: by the ⠿ handle), or tap “+”.")}
+            </p>
+            <div className="tl-crate-list">
+              {visibleCrate.slice(0, 300).map((r) => {
+                const inMix = used.has(r.url);
+                return (
+                  <div key={r.listingId} className={`tl-crate-row${inMix ? " is-used" : ""}`} onPointerDown={inMix ? undefined : (e) => begin(e, { kind: "crate", rec: r }, `${r.artist} — ${r.title}`)}>
+                    <span className="tl-handle" aria-hidden>⠿</span>
+                    <span className="tl-crate-main">
+                      <strong>{r.artist}</strong>
+                      <span>{r.title}</span>
+                    </span>
+                    <span className="tl-crate-price">{r.price != null && r.currency === "EUR" ? formatPrice(r.price, lang) : ""}</span>
+                    {inMix ? (
+                      <span className="tl-crate-in">{t("dans le mix", "in the mix")}</span>
+                    ) : (
+                      <button type="button" className="chip tl-plus" onClick={() => quickAdd(r)} onPointerDown={(e) => e.stopPropagation()} aria-label={`${t("Ajouter", "Add")} ${r.title}`}>+</button>
+                    )}
+                  </div>
+                );
+              })}
+              {visibleCrate.length > 300 && <p className="muted" style={{ fontSize: 12 }}>{t("Affine ta recherche pour voir les autres disques.", "Refine your search to see the other records.")}</p>}
+            </div>
+          </>
+        )}
+      </div>
+
       <p className="hint">
-        {t("Glisse un disque sur une piste : l'heure de passage se règle toute seule. Plusieurs pistes permettent de superposer les disques (mix en fondu). Clique sur un disque placé pour écouter le mix à cet endroit.", "Drag a record onto a track: its start time is set for you. Several tracks let records overlap (blended mix). Click a placed record to listen to the mix at that point.")}
+        {t("Glisse un disque de ton bac directement sur une piste : il est ajouté au mix et son heure de passage se règle toute seule. Plusieurs pistes permettent de superposer les disques (mix en fondu). Clique sur un disque placé pour écouter le mix à cet endroit.", "Drag a record from your crate straight onto a track: it is added to the mix and its start time is set for you. Several tracks let records overlap (blended mix). Click a placed record to listen to the mix at that point.")}
         {!mix.duration_minutes && ` ${t("Renseigne la durée du mix plus haut pour une échelle exacte (1 h par défaut).", "Set the mix duration above for an exact scale (1 h by default).")}`}
       </p>
 
-      {drag && (
-        <div className="tl-ghost" style={{ left: drag.x, top: drag.y }}>{drag.label}</div>
-      )}
+      {drag && <div className="tl-ghost" style={{ left: drag.x, top: drag.y }}>{drag.label}</div>}
     </div>
   );
 }
