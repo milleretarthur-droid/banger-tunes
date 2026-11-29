@@ -5,6 +5,7 @@ import Link from "next/link";
 import CartIcon from "@/components/CartIcon";
 import FollowButton from "@/components/FollowButton";
 import { formatPrice } from "@/lib/format";
+import { ConsentGate } from "@/lib/consent";
 import { formatDuration, formatTimestamp, isAuto, mixEmbedUrl, mixTypeLabel, PLATFORM_LABEL } from "@/lib/mixes";
 import { safeHttpsUrl } from "@/lib/urls";
 import { useLang } from "@/lib/i18n";
@@ -114,14 +115,16 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
       <div className="mix-layout">
         <div ref={playerBox} className={`mix-player mix-${mix.platform}`}>
           {src ? (
-            <iframe
-              key={ytStart ?? "start"}
-              ref={frameRef}
-              src={src}
-              title={`${PLATFORM_LABEL[mix.platform]} — ${mix.title}`}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-            />
+            <ConsentGate service={PLATFORM_LABEL[mix.platform]}>
+              <iframe
+                key={ytStart ?? "start"}
+                ref={frameRef}
+                src={src}
+                title={`${PLATFORM_LABEL[mix.platform]} — ${mix.title}`}
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+              />
+            </ConsentGate>
           ) : (
             <div className="player-empty">{t("Le lien de ce mix n'est plus valide.", "This mix's link is no longer valid.")}</div>
           )}

@@ -18,6 +18,9 @@ function sample(key: TemplateKey, t: Template) {
   if (key === "subscribe_confirm") {
     return renderEmail(t, meta.sample, { button: buttonBlock(t.button_label || "Confirmer mes alertes", `${base}/api/subscribe/confirm?t=exemple`) });
   }
+  if (key === "welcome_dj" || key === "welcome_store") {
+    return renderEmail(t, meta.sample, { button: buttonBlock(t.button_label || "Aller dans Mon espace", `${base}/regie`) });
+  }
   const li = `<ul><li><strong>Léa Vinyle</strong> — Sunset Disco Session<br>samedi 28 novembre, 20:00<br><a href="${base}">Voir le live</a><br><small><a href="${base}" style="color:#777">Ne plus recevoir d'alertes de Léa Vinyle</a></small></li></ul>`;
   const tx = `• Léa Vinyle — Sunset Disco Session\n  samedi 28 novembre, 20:00\n  ${base}\n  Ne plus recevoir d'alertes de Léa Vinyle : ${base}`;
   return renderEmail(t, meta.sample, { lives: { html: li, text: tx } });
@@ -87,6 +90,6 @@ export async function POST(req: NextRequest) {
     return bad("Action inconnue.");
   } catch (err) {
     console.error("admin email-templates", err instanceof Error ? err.message : err);
-    return NextResponse.json({ error: "Enregistrement impossible. As-tu lancé le SQL du lot 16 dans Supabase ?" }, { status: 500 });
+    return NextResponse.json({ error: "Enregistrement impossible. As-tu lancé les SQL des lots 16 et 26 dans Supabase ?" }, { status: 500 });
   }
 }

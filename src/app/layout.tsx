@@ -4,6 +4,7 @@ import Logo from "@/components/Logo";
 import BrandStamp from "@/components/BrandStamp";
 import NavAuth from "@/components/NavAuth";
 import LangSwitch from "@/components/LangSwitch";
+import { ConsentProvider, ConsentReopen } from "@/lib/consent";
 import { LangProvider } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 import "./globals.css";
@@ -37,6 +38,7 @@ export default async function RootLayout({ children, modal }: { children: React.
       </head>
       <body>
         <LangProvider lang={lang}>
+        <ConsentProvider>
         <nav className="site-nav">
           <Logo />
           <div className="nav-links">
@@ -48,8 +50,25 @@ export default async function RootLayout({ children, modal }: { children: React.
         <main>{children}</main>
         <footer className="site-footer">
           <BrandStamp />
+          <div className="footer-col">
+            <nav className="footer-links" aria-label={lang === "en" ? "Help and legal" : "Aide et informations légales"}>
+              <Link href="/aide">{lang === "en" ? "Help" : "Aide"}</Link>
+              <Link href="/mentions-legales">{lang === "en" ? "Legal notice" : "Mentions légales"}</Link>
+              <Link href="/cgu">{lang === "en" ? "Terms" : "CGU"}</Link>
+              <Link href="/confidentialite">{lang === "en" ? "Privacy" : "Confidentialité"}</Link>
+              <ConsentReopen />
+              <a href="mailto:contact@banger-tunes.com">contact@banger-tunes.com</a>
+            </nav>
+            <p className="footer-credit">
+              <a href="https://www.discogs.com" target="_blank" rel="noopener noreferrer">Data provided by Discogs.</a>{" "}
+              {lang === "en"
+                ? "This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs."
+                : "Cette application utilise l'API de Discogs mais n'est ni affiliée à Discogs, ni parrainée ou approuvée par Discogs."}
+            </p>
+          </div>
         </footer>
         {modal}
+        </ConsentProvider>
         </LangProvider>
       </body>
     </html>
