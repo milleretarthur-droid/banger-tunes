@@ -1,5 +1,6 @@
 "use client";
 
+import { useConsent } from "@/lib/consent";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, useT } from "@/lib/i18n";
 import type { BacItem, ReleaseMedia } from "@/lib/discogs";
@@ -165,7 +166,10 @@ export default function Digger({ username, configured }: { username: string; con
     },
   };
 
+  const { consent, ready: consentReady, accept: acceptMedia } = useConsent();
+
   useEffect(() => {
+    if (consent !== "yes") return; // rien n'est chargé depuis YouTube avant le consentement
     const w = window as any;
     const init = () => {
       if (playerRef.current || !boxRef.current) return;
@@ -212,7 +216,7 @@ export default function Digger({ username, configured }: { username: string; con
       }
       playerRef.current = null;
     };
-  }, []);
+  }, [consent]);
 
   const videoId = current && videos[vIdx] ? videos[vIdx].id : null;
   useEffect(() => {
@@ -324,7 +328,13 @@ export default function Digger({ username, configured }: { username: string; con
       <div className="digger-stage" style={hasStage ? undefined : { display: "none" }}>
         <div className="digger-main">
           <div className="digger-player" ref={boxRef}>
-            {!started && (
+            {consent !== "yes" && (
+              <div className="consent-gate">
+                <p>{t("Pour écouter les extraits, autorise le lecteur YouTube (cookies possibles, ton adresse IP lui est transmise).", "To listen to the previews, allow the YouTube player (cookies possible, your IP address is sent to it).")}</p>
+                <button type="button" className="btn" onClick={acceptMedia} disabled={!consentReady}>{t("Autoriser le lecteur YouTube", "Allow the YouTube player")}</button>
+              </div>
+            )}
+            {consent === "yes" && !started && (
               <button className="digger-start" onClick={start} disabled={!videoId} aria-label={t("Lancer l'écoute", "Start listening")}>
                 <span className="digger-start-disc" aria-hidden />
                 <span>{videoId ? `▶ ${t("Lancer l'écoute", "Start listening")}` : t("Recherche d'un extrait…", "Looking for a preview…")}</span>

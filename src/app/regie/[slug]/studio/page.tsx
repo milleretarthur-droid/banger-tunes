@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useRef, useState, type FormEvent } from "r
 import Link from "next/link";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { youtubeEmbedUrl } from "@/lib/youtube";
+import { ConsentGate } from "@/lib/consent";
 import type { Live } from "@/lib/types";
 import LiveControl from "../../LiveControl";
 import { useOwnedLive } from "../../useOwnedLive";
@@ -349,7 +350,7 @@ export default function StudioPage({ params }: Props) {
         {ytMsg && <p className={ytMsg.ok ? "info" : "error"}>{ytMsg.text}</p>}
         {embed && (
           <div className="player" style={{ marginTop: 16, maxWidth: 560 }}>
-            <iframe src={embed} title={tt("Aperçu côté spectateur", "Viewer's preview")} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+            <ConsentGate service="YouTube"><iframe src={embed} title={tt("Aperçu côté spectateur", "Viewer's preview")} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen /></ConsentGate>
           </div>
         )}
       </div>

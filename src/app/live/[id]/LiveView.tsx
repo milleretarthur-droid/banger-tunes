@@ -6,6 +6,7 @@ import FollowButton from "@/components/FollowButton";
 import { getSupabase } from "@/lib/supabase";
 import type { Dj, Live, Track } from "@/lib/types";
 import { youtubeEmbedUrl } from "@/lib/youtube";
+import { ConsentGate } from "@/lib/consent";
 import { safeHttpsUrl } from "@/lib/urls";
 import { formatDate, formatPrice } from "@/lib/format";
 import CartIcon from "@/components/CartIcon";
@@ -155,13 +156,15 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
       <div className="live-layout">
         <div className="player" ref={playerRef}>
           {embed ? (
-            <iframe
-              key={replayStart ?? "live"}
-              src={embed}
-              title={`${t("Lecteur YouTube", "YouTube player")} — ${live.title}`}
-              allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-            />
+            <ConsentGate service="YouTube">
+              <iframe
+                key={replayStart ?? "live"}
+                src={embed}
+                title={`${t("Lecteur YouTube", "YouTube player")} — ${live.title}`}
+                allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+              />
+            </ConsentGate>
           ) : (
             <div className="player-empty">{t("La vidéo sera disponible au démarrage du live.", "The video will be available when the live starts.")}</div>
           )}
