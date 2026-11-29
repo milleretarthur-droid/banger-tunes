@@ -857,3 +857,13 @@ img { display: block; max-width: 100%; }
 .pilot-badge.is-pret { background: #3aa76d; color: #fff; }
 .pilot-badge.is-lance { background: #e9b949; color: #111; }
 .pilot-card { margin-bottom: 10px; }
+
+/* Auto mix, import du bac */
+.card-tag.tag-auto { background: #9b5de5; color: #fff; }
+.import-bac { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px; }
+.import-list { max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; }
+.import-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+.import-row:first-child { border-top: 0; }
+.import-row.is-added { opacity: .45; cursor: default; }
+.import-row small { display: block; color: var(--paper-dim); }
+.import-price { color: #e9b949; white-space: nowrap; }

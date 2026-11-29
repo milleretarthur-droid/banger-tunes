@@ -5,7 +5,7 @@ import Link from "next/link";
 import CartIcon from "@/components/CartIcon";
 import FollowButton from "@/components/FollowButton";
 import { formatPrice } from "@/lib/format";
-import { formatTimestamp, mixEmbedUrl, PLATFORM_LABEL } from "@/lib/mixes";
+import { formatDuration, formatTimestamp, isAuto, mixEmbedUrl, mixTypeLabel, PLATFORM_LABEL } from "@/lib/mixes";
 import { safeHttpsUrl } from "@/lib/urls";
 import { useLang } from "@/lib/i18n";
 import { makeT } from "@/lib/lang";
@@ -89,8 +89,14 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
   return (
     <>
       <header className="live-head">
-        <span className="status-pill">Mix · {PLATFORM_LABEL[mix.platform]}</span>
+        <span className="status-pill">{mixTypeLabel(mix)} · {PLATFORM_LABEL[mix.platform]}</span>
         <h1 className="display live-title">{mix.title}</h1>
+        {(mix.style || mix.duration_minutes) && (
+          <p className="muted">{[mix.style, mix.duration_minutes ? formatDuration(mix.duration_minutes) : null].filter(Boolean).join(" · ")}</p>
+        )}
+        {isAuto(mix) && (
+          <p className="hint">{t("Auto mix : mix automatique composé à partir d'une sélection de disques, pas enregistré en direct par un DJ.", "Auto mix: an automatic mix built from a selection of records, not recorded live by a DJ.")}</p>
+        )}
         {dj && (
           <p className="live-dj">
             {t("par", "by")} <Link href={`/dj/${dj.slug}`}><strong>{dj.name}</strong></Link>

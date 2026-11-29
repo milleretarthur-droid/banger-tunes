@@ -13,7 +13,7 @@ import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { youtubeEmbedUrl } from "@/lib/youtube";
 import { useSession } from "@/lib/useSession";
 import { useLang, useT } from "@/lib/i18n";
-import { parseMixUrl, PLATFORM_LABEL } from "@/lib/mixes";
+import { cleanStyle, formatDuration, MIX_STYLES, mixTypeLabel, parseMixUrl, PLATFORM_LABEL } from "@/lib/mixes";
 import type { Dj, Live, Mix } from "@/lib/types";
 import BillingPanel from "./BillingPanel";
 import CreatorSetup from "./CreatorSetup";
@@ -181,13 +181,23 @@ export default function RegiePage() {
       setMixError(t("Lien non reconnu : colle l'adresse d'un mix Mixcloud, SoundCloud ou YouTube (les liens courts on.soundcloud.com ne fonctionnent pas).", "Link not recognised: paste the address of a Mixcloud, SoundCloud or YouTube mix (short on.soundcloud.com links do not work)."));
       return;
     }
+    const kind = String(form.get("mix_kind") ?? "mix") === "auto" ? "auto" : "mix";
+    const style = cleanStyle(String(form.get("mix_style") ?? ""));
+    const durRaw = String(form.get("mix_duration") ?? "").trim();
+    const duration = durRaw ? Math.round(Number(durRaw)) : null;
+    if (duration !== null && (!Number.isFinite(duration) || duration < 1 || duration > 1440)) {
+      setMixError(t("Durée invalide : écris un nombre de minutes entre 1 et 1440.", "Invalid duration: enter a number of minutes between 1 and 1440."));
+      return;
+    }
+    // Les colonnes du lot 22 ne sont envoyées que si elles servent : un mix classique sans style ni durée s'enregistre même avant le SQL.
+    const extra = kind === "mix" && !style && duration === null ? {} : { kind, style, duration_minutes: duration };
     let created: Mix | null = null;
     for (let attempt = 0; attempt < 4 && !created; attempt++) {
       const base = slugify(title, "mix");
       const slug = attempt === 0 ? base : `${base}-${randomSuffix()}`;
       const { data, error: err } = await sb
         .from("mixes")
-        .insert({ dj_id: dj.id, title, slug, url: parsed.url, platform: parsed.platform, cover_url: mixCover })
+        .insert({ dj_id: dj.id, title, slug, url: parsed.url, platform: parsed.platform, cover_url: mixCover, ...extra })
         .select()
         .single();
       if (!err) {
@@ -288,7 +298,7 @@ export default function RegiePage() {
               {mixes.map((m) => (
                 <Link key={m.id} href={`/mes-mixes/${m.slug}`} className="live-item">
                   <span className="live-item-title">{m.title}</span>
-                  <span className="live-item-meta">{PLATFORM_LABEL[m.platform]}</span>
+                  <span className="live-item-meta">{[mixTypeLabel(m), PLATFORM_LABEL[m.platform], m.style, m.duration_minutes ? formatDuration(m.duration_minutes) : null].filter(Boolean).join(" · ")}</span>
                   <span className="live-item-go">{t("Modifier", "Edit")} →</span>
                 </Link>
               ))}
@@ -302,6 +312,22 @@ export default function RegiePage() {
             <div className="field">
               <label htmlFor="mix_url">{t("Lien du mix", "Mix link")}</label>
               <input id="mix_url" name="mix_url" type="url" required placeholder="https://www.mixcloud.com/… · soundcloud.com/… · youtube.com/watch…" />
+            </div>
+            <div className="field">
+              <label htmlFor="mix_kind">{t("Type", "Type")}</label>
+              <select id="mix_kind" name="mix_kind" defaultValue="mix">
+                <option value="mix">{t("Mix (enregistré par un DJ)", "Mix (recorded by a DJ)")}</option>
+                <option value="auto">{t("Auto mix (mix automatique composé à partir d'une sélection de disques)", "Auto mix (automatic mix built from a selection of records)")}</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="mix_style">{t("Style (facultatif)", "Style (optional)")}</label>
+              <input id="mix_style" name="mix_style" list="regie-mix-styles" maxLength={40} placeholder="Techno, house, disco…" />
+              <datalist id="regie-mix-styles">{MIX_STYLES.map((x) => <option key={x} value={x} />)}</datalist>
+            </div>
+            <div className="field">
+              <label htmlFor="mix_duration">{t("Durée en minutes (facultatif)", "Duration in minutes (optional)")}</label>
+              <input id="mix_duration" name="mix_duration" type="number" min="1" max="1440" step="1" inputMode="numeric" placeholder="60" />
             </div>
             {userId && (
               <ImageUpload
