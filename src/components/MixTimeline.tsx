@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang, useT } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
+import { ConsentGate } from "@/lib/consent";
 import type { BacRecord } from "@/app/mes-mixes/[slug]/ImportBac";
 import { formatTimestamp, mixEmbedUrl, PLATFORM_LABEL } from "@/lib/mixes";
 import type { Mix, MixTrack } from "@/lib/types";
@@ -223,7 +224,7 @@ export default function MixTimeline({
     <div className="tl">
       <div className={`tl-player mix-${mix.platform}`}>
         {src ? (
-          <iframe key={ytStart ?? "start"} ref={frameRef} src={src} title={`${PLATFORM_LABEL[mix.platform]} — ${mix.title}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          <ConsentGate service={PLATFORM_LABEL[mix.platform]}><iframe key={ytStart ?? "start"} ref={frameRef} src={src} title={`${PLATFORM_LABEL[mix.platform]} — ${mix.title}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen /></ConsentGate>
         ) : (
           <p className="muted" style={{ padding: 16 }}>{t("Le lien du mix n'est plus valide : corrige-le plus haut pour voir la préview.", "The mix link is no longer valid: fix it above to see the preview.")}</p>
         )}
