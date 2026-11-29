@@ -1,5 +1,6 @@
 "use client";
 
+import MixcloudPrefill from "@/components/MixcloudPrefill";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -228,6 +229,7 @@ export default function MixEditorPage() {
           <label htmlFor="m-url">{t("Lien du mix", "Mix link")}</label>
           <input id="m-url" name="url" type="url" required defaultValue={mix.url} />
         </div>
+        <MixcloudPrefill ids={{ url: "m-url", title: "m-title", style: "m-style", duration: "m-duration" }} />
         <div className="field">
           <label htmlFor="m-kind">{t("Type", "Type")}</label>
           <select id="m-kind" name="kind" defaultValue={mix.kind === "auto" ? "auto" : "mix"}>

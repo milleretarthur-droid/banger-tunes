@@ -1,5 +1,6 @@
 "use client";
 
+import MixcloudPrefill from "@/components/MixcloudPrefill";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -313,6 +314,7 @@ export default function RegiePage() {
               <label htmlFor="mix_url">{t("Lien du mix", "Mix link")}</label>
               <input id="mix_url" name="mix_url" type="url" required placeholder="https://www.mixcloud.com/… · soundcloud.com/… · youtube.com/watch…" />
             </div>
+            <MixcloudPrefill ids={{ url: "mix_url", title: "mix_title", style: "mix_style", duration: "mix_duration" }} />
             <div className="field">
               <label htmlFor="mix_kind">{t("Type", "Type")}</label>
               <select id="mix_kind" name="mix_kind" defaultValue="mix">
