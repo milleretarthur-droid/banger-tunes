@@ -284,6 +284,15 @@ export default function Digger({ username, configured }: { username: string; con
   };
   const price = current ? money(current.price, current.currency, lang) : null;
   const hasStage = items.length > 0;
+  const controls = (
+    <>
+      <button className="digger-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")} title={t("Disque précédent", "Previous record")}>⏮</button>
+      <button className="digger-ctl" onClick={() => goVideo(-1)} aria-label={t("Piste précédente", "Previous track")} title={t("Piste précédente", "Previous track")}>◀</button>
+      <button className="digger-ctl big" onClick={togglePlay} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{playing ? "❚❚" : "▶"}</button>
+      <button className="digger-ctl" onClick={() => goVideo(1)} aria-label={t("Piste suivante", "Next track")} title={t("Piste suivante", "Next track")}>▶</button>
+      <button className="digger-ctl" onClick={() => goRelease(1)} aria-label={t("Disque suivant", "Next record")} title={t("Disque suivant", "Next record")}>⏭</button>
+    </>
+  );
   const crateRef = useRef<HTMLOListElement | null>(null);
   useEffect(() => {
     const box = crateRef.current;
@@ -334,13 +343,7 @@ export default function Digger({ username, configured }: { username: string; con
               <h2 className="digger-title">{current.artist}<span>{current.title}</span></h2>
               <p className="digger-details">{[current.label, current.year, current.format, current.condition].filter(Boolean).join(" · ")}</p>
 
-              <div className="digger-controls">
-                <button className="digger-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")}>⏮</button>
-                <button className="digger-ctl" onClick={() => goVideo(-1)} aria-label={t("Piste précédente", "Previous track")}>◀</button>
-                <button className="digger-ctl big" onClick={togglePlay} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{playing ? "❚❚" : "▶"}</button>
-                <button className="digger-ctl" onClick={() => goVideo(1)} aria-label={t("Piste suivante", "Next track")}>▶</button>
-                <button className="digger-ctl" onClick={() => goRelease(1)} aria-label={t("Disque suivant", "Next record")}>⏭</button>
-              </div>
+              <div className="digger-controls digger-controls-card">{controls}</div>
 
               {skipped > 0 && <p className="hint">{t(`${skipped} disque(s) ou piste(s) sans extrait lisible ont été sautés.`, `${skipped} record(s) or track(s) without a playable preview were skipped.`)}</p>}
               {atEnd && <p className="hint">{t("Tu es au bout du bac.", "You've reached the end of the crate.")}</p>}
@@ -369,6 +372,7 @@ export default function Digger({ username, configured }: { username: string; con
 
       {current && (
         <div className="digger-buybar">
+          <div className="digger-controls digger-controls-bar">{controls}</div>
           <div className="digger-buybar-info">
             <strong>{current.artist}</strong>
             <span>{current.title}</span>

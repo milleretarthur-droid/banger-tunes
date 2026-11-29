@@ -796,6 +796,34 @@ img { display: block; max-width: 100%; }
 .digger-price { font-size: 20px; color: #e9b949; white-space: nowrap; }
 .digger-legal { margin-top: 36px; font-size: 12px; color: var(--paper-dim); display: grid; gap: 6px; }
 .digger-legal a { color: inherit; text-decoration: underline; }
+
+/* Digger PC : tout tient dans la hauteur de l'écran, commandes toujours visibles dans la barre du bas */
+.digger-controls-bar { display: none; }
+@media (min-width: 901px) {
+  .digger { height: calc(100dvh - 78px); max-height: calc(100dvh - 78px); padding: 14px 4vw 92px; display: flex; flex-direction: column; overflow: hidden; }
+  .digger-top { margin-bottom: 12px; align-items: flex-end; }
+  .digger-top h1 { font-size: clamp(30px, 4.2vw, 56px); }
+  .digger-kicker { margin-bottom: 2px; }
+  .digger-stage { flex: 1 1 auto; min-height: 0; gap: 28px; grid-template-rows: minmax(0, 1fr); }
+  .digger-main { min-height: 0; gap: 10px; }
+  .digger-player { width: auto; max-width: 100%; height: clamp(200px, calc(100dvh - 430px), 600px); aspect-ratio: 16 / 9; }
+  .digger-card { gap: 6px; min-height: 0; }
+  .digger-title { font-size: clamp(24px, 3vw, 40px); }
+  .digger-title span { margin-top: 2px; font-size: .5em; }
+  .digger-details { font-size: 13px; }
+  .digger-controls-card { display: none; }
+  .digger-controls-bar { display: flex; margin: 0; gap: 8px; }
+  .digger-controls-bar .digger-ctl { width: 44px; height: 44px; font-size: 14px; }
+  .digger-controls-bar .digger-ctl.big { width: 54px; height: 54px; font-size: 18px; }
+  .digger-crate { position: static; display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+  .digger-crate-list { flex: 1 1 auto; min-height: 0; max-height: none; }
+  .digger-legal { flex: none; margin-top: 8px; font-size: 11px; gap: 0; }
+  .digger-legal p:nth-child(2) { display: none; }
+}
+@media (min-width: 901px) and (max-height: 640px) {
+  .digger-player { height: clamp(160px, calc(100dvh - 370px), 600px); }
+  .digger-title span { display: none; }
+}
 @media (max-width: 900px) {
   .digger { padding: 0 0 110px; }
   .digger-top { padding: 14px 5vw 12px; margin-bottom: 0; }
