@@ -897,3 +897,15 @@ img { display: block; max-width: 100%; }
 .tl-block.is-sold { background: var(--paper-dim); }
 .tl-ghost { position: fixed; z-index: 1000; transform: translate(-50%, -120%); pointer-events: none; background: var(--gold); color: #1b1403; padding: 6px 10px; border-radius: 6px; font: 600 13px "Inter", sans-serif; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
 .tl-axis-track .tl-tick:last-child { transform: translateX(-100%); }
+
+/* Pied de page et page Aide */
+.footer-links { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: flex-end; }
+.footer-links a { color: var(--paper-dim); text-decoration: none; }
+.footer-links a:hover { color: var(--paper); text-decoration: underline; }
+.faq { max-width: 760px; border-top: 1px solid var(--line); }
+.faq-item { border-bottom: 1px solid var(--line); padding: 14px 2px; }
+.faq-item summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; color: var(--gold); font-size: 20px; line-height: 1; }
+.faq-item[open] summary::after { content: "−"; }
+.faq-item p { margin: 10px 0 0; color: var(--paper-dim); line-height: 1.55; }

@@ -48,6 +48,10 @@ export default async function RootLayout({ children, modal }: { children: React.
         <main>{children}</main>
         <footer className="site-footer">
           <BrandStamp />
+          <nav className="footer-links" aria-label={lang === "en" ? "Help and contact" : "Aide et contact"}>
+            <Link href="/aide">{lang === "en" ? "Help" : "Aide"}</Link>
+            <a href="mailto:contact@banger-tunes.com">contact@banger-tunes.com</a>
+          </nav>
         </footer>
         {modal}
         </LangProvider>
