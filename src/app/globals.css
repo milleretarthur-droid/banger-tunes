@@ -891,7 +891,7 @@ img { display: block; max-width: 100%; }
 .tl-lane.is-hover { border-color: var(--gold); }
 .is-dragging-any .tl-lane { border-color: #4a463a; }
 /* Le disque est un cadre dégradé creux posé sur la forme d'onde. */
-.tl-block { position: absolute; top: 6px; bottom: 6px; min-width: 96px; border-radius: 10px; padding: 3px; }
+.tl-block { position: absolute; top: 6px; bottom: 6px; min-width: 28px; border-radius: 10px; padding: 3px; }
 .tl-block::before {
   content: ""; position: absolute; inset: 0; border-radius: 10px; padding: 3px; pointer-events: none;
   background: linear-gradient(115deg, #f9d423 0%, #ff4e50 38%, #e1306c 68%, #8a3ffc 100%);
@@ -969,5 +969,10 @@ img { display: block; max-width: 100%; }
 .regie-nav { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 10px 0; margin: 12px 0 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .regie-nav-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .regie-nav .chip { text-decoration: none; display: inline-block; }
-.regie h2[id] { scroll-margin-top: 84px; }
-html:has(.regie-nav) { scroll-behavior: smooth; }
+
+/* Poignées de début et de fin d'un disque sur la piste */
+.tl-handle-edge { position: absolute; top: 0; bottom: 0; width: 16px; z-index: 2; cursor: ew-resize; touch-action: none; display: flex; align-items: center; justify-content: center; }
+.tl-handle-edge::after { content: ""; width: 4px; height: 26px; border-radius: 2px; background: #fff; opacity: 0.9; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); }
+.tl-handle-l { left: -2px; }
+.tl-handle-r { right: -2px; }
+.tl-block .tl-label { left: 18px; }

@@ -11,6 +11,7 @@ import type { Mix, MixTrack } from "@/lib/types";
 export const MAX_LANES = 8;
 const BLOCK_SECONDS = 240; // largeur visuelle d'un disque sur la piste
 const SNAP = 5;
+const MIN_SEGMENT = 15; // durée minimale d'un disque sur la piste
 
 /** Piste d'un disque : sa piste enregistrée, ou la piste 1 s'il a seulement une heure de passage (saisie à l'ancienne). */
 export const laneOf = (tk: MixTrack): number | null => (tk.start_seconds == null ? null : tk.lane ?? 1);
@@ -59,6 +60,7 @@ export default function MixTimeline({
   mix,
   tracks,
   onPlace,
+  onResize,
   onDropCrate,
   onSort,
   crate,
@@ -67,6 +69,8 @@ export default function MixTimeline({
   tracks: MixTrack[];
   /** Place un disque déjà dans le mix (piste + heure), ou le retire de la timeline (null). */
   onPlace: (tk: MixTrack, spot: Spot | null) => Promise<void>;
+  /** Change le début et la fin d'un disque placé sur une piste. */
+  onResize: (tk: MixTrack, range: { start: number; end: number }) => Promise<void>;
   /** Dépose un disque du bac directement sur une piste : il est créé dans le mix à cet endroit. */
   onDropCrate: (rec: BacRecord, spot: Spot) => Promise<void>;
   onSort: () => Promise<void>;
@@ -78,6 +82,9 @@ export default function MixTimeline({
   const [extraLanes, setExtraLanes] = useState(2);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [hover, setHover] = useState<Spot | null>(null);
+  const [resize, setResize] = useState<{ id: string; edge: "start" | "end"; start: number; end: number } | null>(null);
+  const resizeRef = useRef(resize);
+  resizeRef.current = resize;
   const [ytStart, setYtStart] = useState<number | null>(null);
   const laneRefs = useRef<(HTMLDivElement | null)[]>([]);
   const trayRef = useRef<HTMLDivElement>(null);
@@ -90,7 +97,8 @@ export default function MixTimeline({
   const tray = tracks.filter((x) => laneOf(x) == null);
   const maxLane = placed.reduce((m, x) => Math.max(m, laneOf(x) ?? 1), 1);
   const laneCount = Math.min(MAX_LANES, Math.max(maxLane, extraLanes));
-  const maxStart = placed.reduce((m, x) => Math.max(m, x.start_seconds ?? 0), 0);
+  const endOf = (x: MixTrack) => x.end_seconds ?? (x.start_seconds ?? 0) + BLOCK_SECONDS;
+  const maxStart = placed.reduce((m, x) => Math.max(m, endOf(x) - BLOCK_SECONDS), 0);
   const base = mix.duration_minutes ? mix.duration_minutes * 60 : 3600;
   const total = Math.max(base, maxStart + BLOCK_SECONDS);
   const step = total <= 1800 ? 300 : total <= 7200 ? 600 : 1800;
@@ -160,6 +168,48 @@ export default function MixTimeline({
     const offset = source.kind === "track" && source.fromBlock ? e.clientX - rect.left : 0;
     setDrag({ src: source, label, offset, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY });
   }
+
+  /** Poignées gauche et droite d'un disque : règlent son début et sa fin. */
+  function beginResize(e: React.PointerEvent, tk: MixTrack, edge: "start" | "end") {
+    e.stopPropagation();
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    const start = tk.start_seconds ?? 0;
+    setResize({ id: tk.id, edge, start, end: Math.min(endOf(tk), total) });
+  }
+
+  const resizing = resize !== null;
+  useEffect(() => {
+    if (!resizing) return;
+    const secondsAt = (clientX: number, lane: number) => {
+      const el = laneRefs.current[lane - 1];
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return Math.round(Math.min(Math.max(((clientX - r.left) / r.width) * total, 0), total) / SNAP) * SNAP;
+    };
+    const laneFor = (id: string) => laneOf(tracks.find((x) => x.id === id) as MixTrack) ?? 1;
+    const move = (e: PointerEvent) =>
+      setResize((cur) => {
+        if (!cur) return cur;
+        const sec = secondsAt(e.clientX, laneFor(cur.id));
+        if (sec === null) return cur;
+        return cur.edge === "start" ? { ...cur, start: Math.min(sec, cur.end - MIN_SEGMENT) } : { ...cur, end: Math.max(sec, cur.start + MIN_SEGMENT) };
+      });
+    const up = () => {
+      const cur = resizeRef.current;
+      setResize(null);
+      const tk = cur && tracks.find((x) => x.id === cur.id);
+      if (cur && tk && (cur.start !== tk.start_seconds || cur.end !== endOf(tk))) void onResize(tk, { start: Math.max(cur.start, 0), end: cur.end });
+    };
+    const cancel = () => setResize(null);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+    };
+  }, [resizing, tracks, total, onResize]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finish = useCallback(
     (clientX: number, clientY: number) => {
@@ -246,8 +296,10 @@ export default function MixTimeline({
               {placed
                 .filter((x) => (laneOf(x) ?? 1) === n)
                 .map((tk) => {
-                  const start = tk.start_seconds ?? 0;
-                  const w = Math.min(BLOCK_SECONDS, Math.max(total - start, 30));
+                  const live = resize?.id === tk.id ? resize : null;
+                  const start = live ? live.start : tk.start_seconds ?? 0;
+                  const end = live ? live.end : Math.min(endOf(tk), Math.max(total, start + MIN_SEGMENT));
+                  const w = Math.max(end - start, MIN_SEGMENT);
                   return (
                     <div
                       key={tk.id}
@@ -256,7 +308,9 @@ export default function MixTimeline({
                       onPointerDown={(e) => begin(e, { kind: "track", id: tk.id, fromBlock: true }, tk.title)}
                       title={`${formatTimestamp(start)} · ${tk.artist} — ${tk.title}`}
                     >
-                      <span className="tl-label"><b>{tk.title}</b> <small>{formatTimestamp(start)}</small></span>
+                      <span className="tl-handle-edge tl-handle-l" onPointerDown={(e) => beginResize(e, tk, "start")} title={t("Début du disque", "Record start")} />
+                      <span className="tl-label"><b>{tk.title}</b> <small>{formatTimestamp(start)} → {formatTimestamp(end)}</small></span>
+                      <span className="tl-handle-edge tl-handle-r" onPointerDown={(e) => beginResize(e, tk, "end")} title={t("Fin du disque", "Record end")} />
                     </div>
                   );
                 })}
