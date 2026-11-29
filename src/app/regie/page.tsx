@@ -34,6 +34,22 @@ export default function RegiePage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [needsOffer, setNeedsOffer] = useState(false);
+  // Onglets : les fonctionnalités restent en haut, on change de section sans défiler.
+  type Tab = "profil" | "offre" | "mixes" | "lives" | "nouveau-live";
+  const TABS: Tab[] = ["profil", "offre", "mixes", "lives", "nouveau-live"];
+  const [tab, setTabState] = useState<Tab>("profil");
+  const setTab = (next: Tab) => {
+    setTabState(next);
+    try {
+      window.history.replaceState(null, "", `#${next}`);
+    } catch {
+      /* rien à faire */
+    }
+  };
+  useEffect(() => {
+    const h = window.location.hash.slice(1) as Tab;
+    if (TABS.includes(h)) setTabState(h);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [canPublish, setCanPublish] = useState<boolean | null>(null);
   const [billingKey, setBillingKey] = useState(0);
   const [cover, setCover] = useState<string | null>(null);
@@ -266,13 +282,19 @@ export default function RegiePage() {
       </div>
 
       {dj && (
-        <nav className="regie-nav" aria-label={t("Aller à", "Jump to")}>
-          <div className="regie-nav-group">
-            <a className="chip" href="#profil">{t("Mon profil", "My profile")}</a>
-            <a className="chip" href="#offre">{t("Mon offre", "My plan")}</a>
-            <a className="chip" href="#mixes">{t("Mes mixes", "My mixes")}</a>
-            <a className="chip" href="#lives">{t("Mes lives", "My lives")}</a>
-            <a className="chip" href="#nouveau-live">{t("Nouveau live", "New live")}</a>
+        <nav className="regie-nav" aria-label={t("Sections de l'espace créateur", "Creator space sections")}>
+          <div className="regie-nav-group" role="tablist">
+            {([
+              ["profil", t("Mon profil", "My profile")],
+              ["offre", t("Mon offre", "My plan")],
+              ["mixes", t("Mes mixes", "My mixes")],
+              ["lives", t("Mes lives", "My lives")],
+              ["nouveau-live", t("Nouveau live", "New live")],
+            ] as [Tab, string][]).map(([key, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={tab === key} className={`chip${tab === key ? " is-selected" : ""}`} onClick={() => setTab(key)}>
+                {label}
+              </button>
+            ))}
           </div>
           <div className="regie-nav-group regie-nav-links">
             <Link href="/guide" className="btn-ghost">{t("📖 Guide du créateur", "📖 Creator guide")}</Link>
@@ -285,13 +307,23 @@ export default function RegiePage() {
 
       {dj && (
         <>
-          <h2 id="profil" className="display">{t("Mon profil", "My profile")}</h2>
+          {tab === "profil" && (
+            <>
+          <h2 className="display">{t("Mon profil", "My profile")}</h2>
           <ProfilePanel dj={dj} onSaved={setDj} />
+            </>
+          )}
 
-          <h2 id="offre" className="display">{t("Mon offre", "My plan")}</h2>
+          {tab === "offre" && (
+            <>
+          <h2 className="display">{t("Mon offre", "My plan")}</h2>
           <BillingPanel userId={session.user.id} refreshKey={billingKey} onCanPublish={setCanPublish} />
+            </>
+          )}
 
-          <h2 id="mixes" className="display">{t("Mes mixes", "My mixes")}</h2>
+          {tab === "mixes" && (
+            <>
+          <h2 className="display">{t("Mes mixes", "My mixes")}</h2>
           <p className="muted" style={{ marginBottom: 14 }}>
             {t(
               "Pas encore prêt pour le direct ? Partage un mix déjà enregistré (Mixcloud, SoundCloud ou YouTube) avec la liste des disques : le public peut les acheter. C'est gratuit et sans limite de live.",
@@ -347,8 +379,12 @@ export default function RegiePage() {
             <button className="btn" type="submit">{t("Ajouter le mix", "Add the mix")}</button>
           </form>
           {mixError && <p className="error">{mixError}</p>}
+            </>
+          )}
 
-          <h2 id="lives" className="display">{t("Mes lives", "My lives")}</h2>
+          {tab === "lives" && (
+            <>
+          <h2 className="display">{t("Mes lives", "My lives")}</h2>
           {lives.length === 0 ? (
             <p className="muted">{t("Aucun live pour l'instant. Crée le premier ci-dessous.", "No live yet. Create your first one below.")}</p>
           ) : (
@@ -368,7 +404,12 @@ export default function RegiePage() {
             </div>
           )}
 
-          <h2 id="nouveau-live" className="display">{t("Nouveau live", "New live")}</h2>
+            </>
+          )}
+
+          {tab === "nouveau-live" && (
+            <>
+          <h2 className="display">{t("Nouveau live", "New live")}</h2>
           <form className="panel form-grid" onSubmit={createLive}>
             <div className="field">
               <label htmlFor="title">{t("Titre du live", "Live title")}</label>
@@ -416,6 +457,9 @@ export default function RegiePage() {
                 </Link>
               )}
             </p>
+          )}
+
+            </>
           )}
 
           <p className="hint" style={{ marginTop: 28 }}>

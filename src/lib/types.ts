@@ -98,6 +98,8 @@ export type MixTrack = {
   start_seconds: number | null;
   /** Piste (1, 2, 3…) de la timeline de l'éditeur ; null = piste 1 si une heure de passage existe. */
   lane?: number | null;
+  /** Moment du mix (en secondes) où le disque s'arrête ; null = durée par défaut (4 minutes). */
+  end_seconds?: number | null;
   /** Renseigné quand le disque vient d'un import du bac Discogs (prix et lien relevés à cette date). */
   imported_at?: string | null;
 };

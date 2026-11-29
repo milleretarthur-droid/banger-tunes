@@ -226,7 +226,7 @@ export default function MixEditorPage() {
     if (!sb) return;
     setError(null);
     const { error: err } = await sb.from("mix_tracks").update(patch).eq("id", tk.id);
-    if (err) return fail(t("Mise à jour impossible", "Could not update"), "lane" in patch ? `${err.message} (${t("le SQL du lot 24 a-t-il été lancé dans Supabase ?", "has the lot 24 SQL been run in Supabase?")})` : err.message);
+    if (err) return fail(t("Mise à jour impossible", "Could not update"), "lane" in patch || "end_seconds" in patch ? `${err.message} (${t("les SQL des lots 24 et 27 ont-ils été lancés dans Supabase ?", "have the lot 24 and 27 SQL been run in Supabase?")})` : err.message);
     setTracks((list) => list.map((x) => (x.id === tk.id ? { ...x, ...patch } : x)));
   }
 
@@ -240,7 +240,8 @@ export default function MixEditorPage() {
     if (raw === null) return;
     const v = parseTimestamp(raw);
     if (v === undefined) return setError(t("Heure invalide : écris par exemple 12:30 ou 1:02:10.", "Invalid time: write for example 12:30 or 1:02:10."));
-    await patchTrack(tk, { start_seconds: v });
+    const end = v !== null && tk.end_seconds != null && tk.end_seconds <= v ? null : tk.end_seconds;
+    await patchTrack(tk, v === null ? { start_seconds: null, lane: null, end_seconds: null } : { start_seconds: v, end_seconds: end ?? null });
   }
 
   /** Dépose un disque du bac directement sur une piste : il est créé dans le mix, à l'heure choisie. */
@@ -278,8 +279,26 @@ export default function MixEditorPage() {
     setInfo(t("Bac enregistré dans ton profil.", "Crate saved in your profile."));
   }
 
+  /** Déplace un disque (piste et début) en gardant sa durée, ou le retire de la timeline. */
   async function placeTrack(tk: MixTrack, spot: { lane: number; start: number } | null) {
-    await patchTrack(tk, spot ? { lane: spot.lane, start_seconds: spot.start } : { lane: null, start_seconds: null });
+    if (!spot) return patchTrack(tk, { lane: null, start_seconds: null, end_seconds: null });
+    const keep = tk.end_seconds != null && tk.start_seconds != null ? tk.end_seconds - tk.start_seconds : null;
+    await patchTrack(tk, { lane: spot.lane, start_seconds: spot.start, end_seconds: keep != null ? spot.start + keep : null });
+  }
+
+  /** Début et fin réglés avec les poignées de la timeline. */
+  async function resizeTrack(tk: MixTrack, range: { start: number; end: number }) {
+    await patchTrack(tk, { start_seconds: range.start, end_seconds: range.end });
+  }
+
+  async function changeEnd(tk: MixTrack) {
+    if (tk.start_seconds == null) return setError(t("Place d'abord le disque (heure de passage), puis règle sa fin.", "First place the record (start time), then set its end."));
+    const raw = window.prompt(t("Fin du disque (ex. 16:30 ou 1:08:00). Vide = durée par défaut (4 min).", "Record end (e.g. 16:30 or 1:08:00). Empty = default length (4 min)."), formatTimestamp(tk.end_seconds ?? null));
+    if (raw === null) return;
+    const v = parseTimestamp(raw);
+    if (v === undefined) return setError(t("Heure invalide : écris par exemple 16:30 ou 1:08:00.", "Invalid time: write for example 16:30 or 1:08:00."));
+    if (v !== null && v <= tk.start_seconds) return setError(t("La fin doit être après le début.", "The end must be after the start."));
+    await patchTrack(tk, { end_seconds: v });
   }
 
   /** Remet la liste dans l'ordre de la timeline : disques placés par heure de passage, puis ceux qui ne le sont pas. */
@@ -365,6 +384,7 @@ export default function MixEditorPage() {
           mix={mix}
           tracks={tracks}
           onPlace={placeTrack}
+          onResize={resizeTrack}
           onDropCrate={addFromCrate}
           onSort={sortByTimeline}
           crate={{ seller, setSeller, onLoad: () => void bac.load(seller), loading: bac.loading, progress: bac.progress, error: bac.error, items: bac.items, profileSeller, onSaveProfile: () => void saveCrateInProfile() }}
@@ -386,6 +406,11 @@ export default function MixEditorPage() {
                 <button className="chip" onClick={() => void changeStart(tk)} title={t("Modifier l'heure de passage", "Edit the start time")}>
                   ⏱ {tk.start_seconds != null ? formatTimestamp(tk.start_seconds) : t("heure", "time")}
                 </button>
+                {tk.start_seconds != null && (
+                  <button className="chip" onClick={() => void changeEnd(tk)} title={t("Modifier la fin du disque", "Edit the record end")}>
+                    → {tk.end_seconds != null ? formatTimestamp(tk.end_seconds) : t("fin", "end")}
+                  </button>
+                )}
                 <select className="mode-select" value={tk.sale_mode} onChange={(e) => void changeMode(tk, e.target.value as MixTrack["sale_mode"])} aria-label={t("Mode de vente", "Sale mode")}>
                   <option value="online">{t("En ligne", "Online")}</option>
                   {(dj.kind === "store" || tk.sale_mode === "store") && <option value="store">{t("En magasin", "In store")}</option>}
