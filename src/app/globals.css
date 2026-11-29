@@ -897,3 +897,12 @@ img { display: block; max-width: 100%; }
 .tl-block.is-sold { background: var(--paper-dim); }
 .tl-ghost { position: fixed; z-index: 1000; transform: translate(-50%, -120%); pointer-events: none; background: var(--gold); color: #1b1403; padding: 6px 10px; border-radius: 6px; font: 600 13px "Inter", sans-serif; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
 .tl-axis-track .tl-tick:last-child { transform: translateX(-100%); }
+
+/* Espace créateur : navigation en haut */
+.regie-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.regie-logout { font-size: 13px; opacity: 0.8; }
+.regie-nav { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 10px 0; margin: 12px 0 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.regie-nav-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.regie-nav .chip { text-decoration: none; display: inline-block; }
+.regie h2[id] { scroll-margin-top: 84px; }
+html:has(.regie-nav) { scroll-behavior: smooth; }
