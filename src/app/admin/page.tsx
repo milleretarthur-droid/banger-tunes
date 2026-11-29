@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import WeeklyChart from "@/components/WeeklyChart";
 import EmailsTab from "./EmailsTab";
+import PilotageTab from "./PilotageTab";
 import { eur, PRICING } from "@/lib/pricing";
 import { useSession } from "@/lib/useSession";
 import type { Kpis } from "@/lib/kpis";
@@ -19,7 +20,7 @@ type Overview = {
   kpis: Kpis; featuredLiveId: string | null; creators: Creator[]; lives: AdminLive[]; subscriptions: AdminSub[];
   pricing: { configured: { stripe: boolean; webhook: boolean; prices: boolean; email: boolean; cron: boolean } };
 };
-type Tab = "apercu" | "comptes" | "lives" | "offres" | "emails";
+type Tab = "apercu" | "comptes" | "lives" | "offres" | "emails" | "pilotage";
 
 const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
 const STATUS = { a_venir: "À venir", en_cours: "En direct", termine: "Terminé" } as Record<string, string>;
@@ -88,7 +89,7 @@ export default function AdminPage() {
 
   const k = data.kpis;
   const total = (o: { dj: number; store: number; none: number }) => o.dj + o.store + o.none;
-  const tabs: [Tab, string][] = [["apercu", "Aperçu"], ["comptes", `Comptes (${data.creators.length})`], ["lives", `Lives (${k.lives.total})`], ["offres", "Offres"], ["emails", "Emails"]];
+  const tabs: [Tab, string][] = [["apercu", "Aperçu"], ["comptes", `Comptes (${data.creators.length})`], ["lives", `Lives (${k.lives.total})`], ["offres", "Offres"], ["emails", "Emails"], ["pilotage", "Pilotage"]];
 
   return (
     <div className="admin">
@@ -135,6 +136,7 @@ export default function AdminPage() {
       )}
 
       {tab === "emails" && token && <EmailsTab token={token} />}
+      {tab === "pilotage" && token && <PilotageTab token={token} />}
 
       {tab === "comptes" && (
         <>

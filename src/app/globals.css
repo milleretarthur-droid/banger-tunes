@@ -842,3 +842,18 @@ img { display: block; max-width: 100%; }
 .digger-promo h2 { font-size: clamp(30px, 4vw, 44px); }
 .digger-promo p { color: var(--paper-dim); margin-top: 4px; max-width: 520px; }
 
+
+/* Admin : Pilotage */
+.pilot-h { font-family: "Anton", "Inter", sans-serif; text-transform: uppercase; font-size: 22px; margin: 30px 0 12px; }
+.pilot-progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.pilot-progress > div { height: 100%; background: var(--red); transition: width .3s; }
+.pilot-lots { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pilot-lot { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.pilot-lot.is-pret { border-color: #3aa76d; }
+.pilot-lot.is-lance { border-color: #e9b949; }
+.pilot-lot.is-deploye { opacity: .6; }
+.pilot-lot-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 4px; }
+.pilot-badge { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; white-space: nowrap; background: var(--line); }
+.pilot-badge.is-pret { background: #3aa76d; color: #fff; }
+.pilot-badge.is-lance { background: #e9b949; color: #111; }
+.pilot-card { margin-bottom: 10px; }
