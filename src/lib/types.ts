@@ -73,6 +73,12 @@ export type Mix = {
   platform: MixPlatform;
   cover_url: string | null;
   created_at: string;
+  /** « mix » classique ou « auto » (mix automatique composé à partir d'une sélection de disques). Absent avant le lot 22. */
+  kind?: "mix" | "auto";
+  /** Style musical (techno, house…), pour les filtres d'écoute. */
+  style?: string | null;
+  /** Durée du mix en minutes, pour les filtres d'écoute. */
+  duration_minutes?: number | null;
 };
 
 export type MixWithDj = Mix & { dj: Dj | null };
@@ -90,4 +96,6 @@ export type MixTrack = {
   sale_mode: "online" | "store" | "unreleased";
   /** Moment du mix (en secondes) où le disque démarre ; null = non renseigné. */
   start_seconds: number | null;
+  /** Renseigné quand le disque vient d'un import du bac Discogs (prix et lien relevés à cette date). */
+  imported_at?: string | null;
 };

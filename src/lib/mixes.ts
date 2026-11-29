@@ -1,4 +1,4 @@
-import type { MixPlatform } from "./types";
+import type { Mix, MixPlatform } from "./types";
 
 export const PLATFORM_LABEL: Record<MixPlatform, string> = { youtube: "YouTube", mixcloud: "Mixcloud", soundcloud: "SoundCloud" };
 
@@ -79,4 +79,37 @@ export function formatTimestamp(seconds: number | null | undefined): string {
   const s = seconds % 60;
   const pad = (n: number) => String(n).padStart(2, "0");
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
+// ---------- Type, style et durée (filtres d'écoute) ----------
+
+export const MIX_STYLES = [
+  "Techno", "House", "Deep House", "Tech House", "Minimal", "Disco", "Funk · Soul", "Jazz", "Hip-hop",
+  "Ambient", "Électro", "Drum & bass", "Dub", "Afro", "Reggae", "Rock · Indie", "Autre",
+];
+
+export const isAuto = (m: Pick<Mix, "kind">) => m.kind === "auto";
+export const mixTypeLabel = (m: Pick<Mix, "kind">) => (isAuto(m) ? "Auto mix" : "Mix");
+
+/** 75 → « 1 h 15 », 45 → « 45 min », 120 → « 2 h ». */
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
+}
+
+export type DurationBucket = { id: string; min: number; max: number; fr: string; en: string };
+export const DURATION_BUCKETS: DurationBucket[] = [
+  { id: "d30", min: 1, max: 30, fr: "30 min ou moins", en: "30 min or less" },
+  { id: "d60", min: 31, max: 60, fr: "30 min – 1 h", en: "30 min – 1 h" },
+  { id: "d90", min: 61, max: 90, fr: "1 h – 1 h 30", en: "1 h – 1 h 30" },
+  { id: "d120", min: 91, max: 120, fr: "1 h 30 – 2 h", en: "1 h 30 – 2 h" },
+  { id: "d120p", min: 121, max: 1440, fr: "Plus de 2 h", en: "Over 2 h" },
+];
+
+/** Normalise un style saisi : espaces nettoyés, 40 caractères maximum, null si vide. */
+export function cleanStyle(raw: string): string | null {
+  const v = raw.replace(/\s+/g, " ").trim().slice(0, 40);
+  return v || null;
 }

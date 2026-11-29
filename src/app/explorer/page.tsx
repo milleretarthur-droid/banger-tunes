@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getLives } from "@/lib/data";
+import { getLives, getRecentMixes } from "@/lib/data";
 import ExplorerView from "./ExplorerView";
 import { getLang } from "@/lib/i18n-server";
 
@@ -17,6 +17,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ExplorerPage({ searchParams }: { searchParams: Promise<{ statut?: string }> }) {
   const { statut } = await searchParams;
   const initial = statut === "en_cours" || statut === "a_venir" || statut === "termine" ? statut : "all";
-  const lives = await getLives();
-  return <ExplorerView lives={lives} initialStatus={initial} />;
+  const [lives, mixes] = await Promise.all([getLives(), getRecentMixes(300)]);
+  return <ExplorerView lives={lives} mixes={mixes} initialStatus={initial} />;
 }

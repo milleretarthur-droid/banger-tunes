@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { formatPrice } from "@/lib/format";
-import { formatTimestamp, parseMixUrl, parseTimestamp, PLATFORM_LABEL } from "@/lib/mixes";
+import { cleanStyle, formatTimestamp, MIX_STYLES, mixTypeLabel, parseMixUrl, parseTimestamp, PLATFORM_LABEL } from "@/lib/mixes";
+import { parseSellerUsername } from "@/lib/discogs-url";
+import ImportBac, { type BacRecord } from "./ImportBac";
 import { getSupabase } from "@/lib/supabase";
 import { safeHttpsUrl } from "@/lib/urls";
 import { useSession } from "@/lib/useSession";
@@ -76,8 +78,15 @@ export default function MixEditorPage() {
     const parsed = parseMixUrl(String(form.get("url") ?? ""));
     if (!title) return setError(t("Le titre est obligatoire.", "The title is required."));
     if (!parsed) return setError(t("Lien non reconnu : colle l'adresse d'un mix Mixcloud, SoundCloud ou YouTube.", "Link not recognised: paste the address of a Mixcloud, SoundCloud or YouTube mix."));
-    const { data, error: err } = await sb.from("mixes").update({ title, url: parsed.url, platform: parsed.platform }).eq("id", mix.id).select().single();
-    if (err) return fail(t("Enregistrement impossible", "Could not save"), err.message);
+    const kind = String(form.get("kind") ?? "mix") === "auto" ? "auto" : "mix";
+    const style = cleanStyle(String(form.get("style") ?? ""));
+    const durRaw = String(form.get("duration") ?? "").trim();
+    const duration = durRaw ? Math.round(Number(durRaw)) : null;
+    if (duration !== null && (!Number.isFinite(duration) || duration < 1 || duration > 1440)) {
+      return setError(t("Durée invalide : écris un nombre de minutes entre 1 et 1440.", "Invalid duration: enter a number of minutes between 1 and 1440."));
+    }
+    const { data, error: err } = await sb.from("mixes").update({ title, url: parsed.url, platform: parsed.platform, kind, style, duration_minutes: duration }).eq("id", mix.id).select().single();
+    if (err) return fail(t("Enregistrement impossible", "Could not save"), `${err.message} (${t("le SQL du lot 22 a-t-il été lancé dans Supabase ?", "has the lot 22 SQL been run in Supabase?")})`);
     setMix(data as Mix);
     setInfo(t("Enregistré.", "Saved."));
   }
@@ -120,6 +129,40 @@ export default function MixEditorPage() {
     formEl.reset();
     setNewMode("online");
     setTracks((list) => [...list, data as MixTrack]);
+  }
+
+  /** Ajoute des disques du bac Discogs : texte, prix (en €) et lien uniquement, par paquets de 100. */
+  async function importRecords(records: BacRecord[]) {
+    if (!sb || !mix) return;
+    setError(null);
+    setInfo(null);
+    let position = tracks.reduce((max, x) => Math.max(max, x.position), 0);
+    const stamp = new Date().toISOString();
+    const added: MixTrack[] = [];
+    for (let i = 0; i < records.length; i += 100) {
+      const rows = records.slice(i, i + 100).map((r) => ({
+        mix_id: mix.id,
+        position: ++position,
+        title: r.title.slice(0, 160),
+        artist: r.artist.slice(0, 160),
+        discogs_url: safeHttpsUrl(r.url),
+        price: r.currency === "EUR" && r.price != null && r.price >= 0 ? r.price : null,
+        sale_mode: "online" as const,
+        start_seconds: null,
+        imported_at: stamp,
+      }));
+      const { data, error: err } = await sb.from("mix_tracks").insert(rows).select();
+      if (err) {
+        fail(t("Import impossible", "Import failed"), `${err.message} (${t("le SQL du lot 22 a-t-il été lancé dans Supabase ?", "has the lot 22 SQL been run in Supabase?")})`);
+        break;
+      }
+      added.push(...((data as MixTrack[] | null) ?? []));
+    }
+    if (added.length > 0) {
+      setTracks((list) => [...list, ...added]);
+      const noPrice = added.filter((x) => x.price == null).length;
+      setInfo(`${added.length} ${t("disque(s) ajouté(s).", "record(s) added.")}${noPrice > 0 ? ` ${noPrice} ${t("sans prix (devise autre que l'euro, ou pas de prix) : le lien d'achat est là.", "without a price (non-euro currency or no price): the purchase link is there.")}` : ""}`);
+    }
   }
 
   async function removeTrack(id: string) {
@@ -171,7 +214,7 @@ export default function MixEditorPage() {
       <Link href="/regie" className="link">← {t("Mon espace", "My space")}</Link>
       <h1 className="display" style={{ marginTop: 10 }}>{mix.title}</h1>
       <p className="muted">
-        {PLATFORM_LABEL[mix.platform]} ·{" "}
+        {mixTypeLabel(mix)} · {PLATFORM_LABEL[mix.platform]} ·{" "}
         <Link href={`/mix/${mix.slug}`} className="link">{t("Voir la page publique", "View the public page")} →</Link>
       </p>
 
@@ -184,6 +227,23 @@ export default function MixEditorPage() {
         <div className="field">
           <label htmlFor="m-url">{t("Lien du mix", "Mix link")}</label>
           <input id="m-url" name="url" type="url" required defaultValue={mix.url} />
+        </div>
+        <div className="field">
+          <label htmlFor="m-kind">{t("Type", "Type")}</label>
+          <select id="m-kind" name="kind" defaultValue={mix.kind === "auto" ? "auto" : "mix"}>
+            <option value="mix">{t("Mix (enregistré par un DJ)", "Mix (recorded by a DJ)")}</option>
+            <option value="auto">{t("Auto mix (mix automatique composé à partir d'une sélection de disques)", "Auto mix (automatic mix built from a selection of records)")}</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="m-style">{t("Style", "Style")}</label>
+          <input id="m-style" name="style" list="mix-styles" maxLength={40} defaultValue={mix.style ?? ""} placeholder={t("Techno, house, disco…", "Techno, house, disco…")} />
+          <datalist id="mix-styles">{MIX_STYLES.map((x) => <option key={x} value={x} />)}</datalist>
+        </div>
+        <div className="field">
+          <label htmlFor="m-duration">{t("Durée (minutes)", "Duration (minutes)")}</label>
+          <input id="m-duration" name="duration" type="number" min="1" max="1440" step="1" inputMode="numeric" defaultValue={mix.duration_minutes ?? ""} placeholder="60" />
+          <span className="hint">{t("Style et durée servent aux filtres d'écoute (par exemple : replay d'1 h de techno).", "Style and duration drive the listening filters (for example: a 1 h techno replay).")}</span>
         </div>
         <div className="control-meta">
           <button className="btn" type="submit">{t("Enregistrer", "Save")}</button>
@@ -263,6 +323,13 @@ export default function MixEditorPage() {
           <button className="btn" type="submit">{t("Ajouter le disque", "Add the record")}</button>
         </form>
         {error && <p className="error">{error}</p>}
+        {info && <p className="info">{info}</p>}
+
+        <ImportBac
+          defaultSeller={parseSellerUsername(dj.discogs_url ?? "") ?? ""}
+          alreadyAdded={new Set(tracks.map((x) => x.discogs_url).filter((u): u is string => Boolean(u)))}
+          onImport={importRecords}
+        />
       </div>
     </div>
   );
