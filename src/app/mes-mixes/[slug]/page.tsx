@@ -1,6 +1,7 @@
 "use client";
 
 import MixcloudPrefill from "@/components/MixcloudPrefill";
+import MixTimeline, { laneOf } from "@/components/MixTimeline";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -178,7 +179,7 @@ export default function MixEditorPage() {
     if (!sb) return;
     setError(null);
     const { error: err } = await sb.from("mix_tracks").update(patch).eq("id", tk.id);
-    if (err) return fail(t("Mise à jour impossible", "Could not update"), err.message);
+    if (err) return fail(t("Mise à jour impossible", "Could not update"), "lane" in patch ? `${err.message} (${t("le SQL du lot 24 a-t-il été lancé dans Supabase ?", "has the lot 24 SQL been run in Supabase?")})` : err.message);
     setTracks((list) => list.map((x) => (x.id === tk.id ? { ...x, ...patch } : x)));
   }
 
@@ -193,6 +194,25 @@ export default function MixEditorPage() {
     const v = parseTimestamp(raw);
     if (v === undefined) return setError(t("Heure invalide : écris par exemple 12:30 ou 1:02:10.", "Invalid time: write for example 12:30 or 1:02:10."));
     await patchTrack(tk, { start_seconds: v });
+  }
+
+  async function placeTrack(tk: MixTrack, spot: { lane: number; start: number } | null) {
+    await patchTrack(tk, spot ? { lane: spot.lane, start_seconds: spot.start } : { lane: null, start_seconds: null });
+  }
+
+  /** Remet la liste dans l'ordre de la timeline : disques placés par heure de passage, puis ceux qui ne le sont pas. */
+  async function sortByTimeline() {
+    if (!sb || !mix) return;
+    const placed = tracks.filter((x) => laneOf(x) != null).sort((a, b) => (a.start_seconds ?? 0) - (b.start_seconds ?? 0) || (laneOf(a) ?? 1) - (laneOf(b) ?? 1));
+    const rest = tracks.filter((x) => laneOf(x) == null);
+    const ordered = [...placed, ...rest];
+    const before = tracks;
+    setTracks(ordered.map((x, i) => ({ ...x, position: i + 1 })));
+    const { error: err } = await sb.rpc("reorder_mix_tracks", { p_mix_id: mix.id, p_ids: ordered.map((x) => x.id) });
+    if (err) {
+      setTracks(before);
+      fail(t("Changement d'ordre impossible", "Could not change the order"), err.message);
+    }
   }
 
   async function move(index: number, delta: -1 | 1) {
@@ -256,6 +276,7 @@ export default function MixEditorPage() {
 
       <h2 className="display">{t("Les disques du mix", "Records in the mix")}</h2>
       <div className="panel">
+        <MixTimeline mix={mix} tracks={tracks} onPlace={placeTrack} onSort={sortByTimeline} />
         {tracks.length === 0 ? (
           <p className="muted">{t("Ajoute les disques dans l'ordre où ils passent. L'heure de passage est facultative, mais elle permet à l'auditeur de sauter directement au disque.", "Add the records in the order they play. The start time is optional, but lets listeners jump straight to the record.")}</p>
         ) : (
