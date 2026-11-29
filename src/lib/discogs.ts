@@ -73,7 +73,7 @@ const str = (v: unknown, max = 200): string | null => (typeof v === "string" && 
 export async function getInventory(username: string, page: number): Promise<{ total: number; pages: number; items: BacItem[] }> {
   const p = Math.min(Math.max(1, Math.floor(page) || 1), 200);
   const data = await get<{ pagination?: { items?: number; pages?: number }; listings?: RawListing[] }>(
-    `/users/${encodeURIComponent(username)}/inventory?status=${encodeURIComponent("For Sale")}&sort=posted&sort_order=desc&per_page=100&page=${p}`,
+    `/users/${encodeURIComponent(username)}/inventory?status=${encodeURIComponent("For Sale")}&sort=listed&sort_order=desc&per_page=100&page=${p}`,
   );
   const items: BacItem[] = [];
   for (const l of data.listings ?? []) {
