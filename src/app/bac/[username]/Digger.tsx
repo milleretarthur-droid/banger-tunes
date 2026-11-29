@@ -124,6 +124,15 @@ export default function Digger({ username, configured }: { username: string; con
     setIndex(target);
   }, []);
 
+  const jumpTo = useCallback((target: number) => {
+    const { items: list } = state.current;
+    if (target < 0 || target >= list.length) return;
+    dir.current = 1;
+    setAtEnd(false);
+    setVIdx(0);
+    setIndex(target);
+  }, []);
+
   const goVideo = useCallback(
     (delta: 1 | -1) => {
       const { items: list, index: i, vIdx: v, media: m } = state.current;
@@ -275,18 +284,26 @@ export default function Digger({ username, configured }: { username: string; con
   };
   const price = current ? money(current.price, current.currency, lang) : null;
   const hasStage = items.length > 0;
+  const crateRef = useRef<HTMLOListElement | null>(null);
+  useEffect(() => {
+    const box = crateRef.current;
+    const row = box?.children[index] as HTMLElement | undefined;
+    if (!box || !row) return;
+    const top = row.offsetTop - box.clientHeight / 2 + row.clientHeight / 2;
+    box.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }, [index, items.length]);
 
   return (
     <div className="digger">
       <header className="digger-top">
         <div>
-          <span className="muted">{t("Le bac de", "The crate of")}</span>
+          <span className="digger-kicker">{t("Le bac de", "The crate of")}</span>
           <h1 className="display">{username}</h1>
         </div>
         {hasStage && (
           <div className="digger-meta">
             <span>{index + 1} / {total || items.length}</span>
-            <button className="chip" onClick={shuffle}>{t("Mélanger", "Shuffle")}</button>
+            <button className="chip" onClick={shuffle}>⤮ {t("Mélanger", "Shuffle")}</button>
           </div>
         )}
       </header>
@@ -296,41 +313,70 @@ export default function Digger({ username, configured }: { username: string; con
       {!loading && !loadError && items.length === 0 && <p className="muted">{t("Aucun disque en vente pour ce vendeur.", "No records for sale from this seller.")}</p>}
 
       <div className="digger-stage" style={hasStage ? undefined : { display: "none" }}>
-        <div className="digger-player" ref={boxRef}>
-          {!started && (
-            <button className="digger-start" onClick={start} disabled={!videoId} aria-label={t("Lancer l'écoute", "Start listening")}>
-              <span className="digger-start-disc" aria-hidden />
-              <span>{videoId ? `▶ ${t("Lancer l'écoute", "Start listening")}` : t("Recherche d'un extrait…", "Looking for a preview…")}</span>
-            </button>
+        <div className="digger-main">
+          <div className="digger-player" ref={boxRef}>
+            {!started && (
+              <button className="digger-start" onClick={start} disabled={!videoId} aria-label={t("Lancer l'écoute", "Start listening")}>
+                <span className="digger-start-disc" aria-hidden />
+                <span>{videoId ? `▶ ${t("Lancer l'écoute", "Start listening")}` : t("Recherche d'un extrait…", "Looking for a preview…")}</span>
+              </button>
+            )}
+          </div>
+
+          {current && (
+            <div className="digger-card" onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
+              <div className="digger-segs" role="tablist" aria-label={t("Pistes du disque", "Tracks of the record")}>
+                {videos.map((v, i) => (
+                  <button key={v.id} className={`digger-seg${i === vIdx ? " on" : ""}${i < vIdx ? " done" : ""}`} onClick={() => setVIdx(i)} title={v.title} aria-label={v.title || `${t("Piste", "Track")} ${i + 1}`} />
+                ))}
+              </div>
+              <p className="digger-track">{videos[vIdx]?.title || (cm === "loading" || !cm ? t("Chargement…", "Loading…") : "")}</p>
+              <h2 className="digger-title">{current.artist}<span>{current.title}</span></h2>
+              <p className="digger-details">{[current.label, current.year, current.format, current.condition].filter(Boolean).join(" · ")}</p>
+
+              <div className="digger-controls">
+                <button className="digger-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")}>⏮</button>
+                <button className="digger-ctl" onClick={() => goVideo(-1)} aria-label={t("Piste précédente", "Previous track")}>◀</button>
+                <button className="digger-ctl big" onClick={togglePlay} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{playing ? "❚❚" : "▶"}</button>
+                <button className="digger-ctl" onClick={() => goVideo(1)} aria-label={t("Piste suivante", "Next track")}>▶</button>
+                <button className="digger-ctl" onClick={() => goRelease(1)} aria-label={t("Disque suivant", "Next record")}>⏭</button>
+              </div>
+
+              {skipped > 0 && <p className="hint">{t(`${skipped} disque(s) ou piste(s) sans extrait lisible ont été sautés.`, `${skipped} record(s) or track(s) without a playable preview were skipped.`)}</p>}
+              {atEnd && <p className="hint">{t("Tu es au bout du bac.", "You've reached the end of the crate.")}</p>}
+            </div>
           )}
         </div>
 
-        {current && (
-          <div className="digger-card" onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
-            <div className="digger-segs" role="tablist" aria-label={t("Pistes du disque", "Tracks of the record")}>
-              {videos.map((v, i) => (
-                <button key={v.id} className={`digger-seg${i === vIdx ? " on" : ""}${i < vIdx ? " done" : ""}`} onClick={() => setVIdx(i)} title={v.title} aria-label={v.title || `${t("Piste", "Track")} ${i + 1}`} />
-              ))}
-            </div>
-            <p className="digger-track">{videos[vIdx]?.title || (cm === "loading" || !cm ? t("Chargement…", "Loading…") : "")}</p>
-            <h2 className="digger-title">{current.artist}<span> — {current.title}</span></h2>
-            <p className="muted">{[current.label, current.year, current.format, current.condition].filter(Boolean).join(" · ")}</p>
-            <div className="digger-buy">
-              {price && <strong className="digger-price">{price}</strong>}
-              <a className="btn" href={current.url} target="_blank" rel="noopener noreferrer">{t("Voir et acheter sur Discogs", "View and buy on Discogs")} ↗</a>
-            </div>
-            <div className="digger-nav">
-              <button className="btn-ghost" onClick={() => goVideo(-1)} aria-label={t("Piste précédente", "Previous track")}>◀</button>
-              <button className="btn-ghost" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")}>▲ {t("Disque", "Record")}</button>
-              <button className="btn" onClick={togglePlay}>{playing ? "❚❚" : "▶"}</button>
-              <button className="btn-ghost" onClick={() => goRelease(1)} aria-label={t("Disque suivant", "Next record")}>▼ {t("Disque", "Record")}</button>
-              <button className="btn-ghost" onClick={() => goVideo(1)} aria-label={t("Piste suivante", "Next track")}>▶</button>
-            </div>
-            {skipped > 0 && <p className="hint">{t(`${skipped} disque(s) ou piste(s) sans extrait lisible ont été sautés.`, `${skipped} record(s) or track(s) without a playable preview were skipped.`)}</p>}
-            {atEnd && <p className="hint">{t("Tu es au bout du bac.", "You've reached the end of the crate.")}</p>}
-          </div>
-        )}
+        <aside className="digger-crate" aria-label={t("Le bac", "The crate")}>
+          <h3 className="digger-crate-title">{t("Dans le bac", "In the crate")}</h3>
+          <ol className="digger-crate-list" ref={crateRef}>
+            {items.map((it, i) => {
+              const pr = money(it.price, it.currency, lang);
+              return (
+                <li key={it.listingId} className={i === index ? "on" : i < index ? "done" : ""}>
+                  <button onClick={() => jumpTo(i)}>
+                    <span className="n">{i === index && playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : i + 1}</span>
+                    <span className="t"><strong>{it.artist}</strong><em>{it.title}</em></span>
+                    {pr && <span className="p">{pr}</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </aside>
       </div>
+
+      {current && (
+        <div className="digger-buybar">
+          <div className="digger-buybar-info">
+            <strong>{current.artist}</strong>
+            <span>{current.title}</span>
+          </div>
+          {price && <b className="digger-price">{price}</b>}
+          <a className="btn" href={current.url} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")} ↗</a>
+        </div>
+      )}
 
       <footer className="digger-legal">
         <p>
