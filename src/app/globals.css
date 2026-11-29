@@ -962,3 +962,12 @@ img { display: block; max-width: 100%; }
 .consent-actions .btn-ghost { min-width: 104px; }
 .consent-gate { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 22px; background: #000; color: var(--paper); min-height: 140px; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; }
 .consent-gate p { margin: 0; color: var(--paper-dim); font-size: 14px; line-height: 1.5; max-width: 520px; }
+
+/* Espace créateur : navigation en haut */
+.regie-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.regie-logout { font-size: 13px; opacity: 0.8; }
+.regie-nav { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 10px 0; margin: 12px 0 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.regie-nav-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.regie-nav .chip { text-decoration: none; display: inline-block; }
+.regie h2[id] { scroll-margin-top: 84px; }
+html:has(.regie-nav) { scroll-behavior: smooth; }
