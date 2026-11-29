@@ -1,6 +1,6 @@
 "use client";
 
-import MixcloudPrefill from "@/components/MixcloudPrefill";
+import MixcloudAuto from "@/components/MixcloudAuto";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -253,41 +253,45 @@ export default function RegiePage() {
 
   return (
     <div className="regie">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 16 }}>
+      <div className="regie-top">
         <div>
           <h1 className="display">{t("Espace créateur", "Creator space")}</h1>
           <p className="muted">
             {dj ? dj.name : session.user.email}
           </p>
         </div>
-        <div className="control-meta">
-          {dj && (
-            <Link href="/guide" className="btn-ghost">
-              {t("📖 Guide du créateur", "📖 Creator guide")}
-            </Link>
-          )}
-          {dj && (
-            <Link href="/tarifs" className="btn-ghost">
-              {t("💳 Offres et tarifs", "💳 Plans and pricing")}
-            </Link>
-          )}
-          <button className="btn-ghost" onClick={logout}>
-            {t("Se déconnecter", "Log out")}
-          </button>
-        </div>
+        <button className="btn-ghost regie-logout" onClick={logout}>
+          {t("Se déconnecter", "Log out")}
+        </button>
       </div>
+
+      {dj && (
+        <nav className="regie-nav" aria-label={t("Aller à", "Jump to")}>
+          <div className="regie-nav-group">
+            <a className="chip" href="#profil">{t("Mon profil", "My profile")}</a>
+            <a className="chip" href="#offre">{t("Mon offre", "My plan")}</a>
+            <a className="chip" href="#mixes">{t("Mes mixes", "My mixes")}</a>
+            <a className="chip" href="#lives">{t("Mes lives", "My lives")}</a>
+            <a className="chip" href="#nouveau-live">{t("Nouveau live", "New live")}</a>
+          </div>
+          <div className="regie-nav-group regie-nav-links">
+            <Link href="/guide" className="btn-ghost">{t("📖 Guide du créateur", "📖 Creator guide")}</Link>
+            <Link href="/tarifs" className="btn-ghost">{t("💳 Offres et tarifs", "💳 Plans and pricing")}</Link>
+          </div>
+        </nav>
+      )}
 
       {djLoaded && !dj && <CreatorSetup userId={session.user.id} notice={autoNotice} onCreated={setDj} />}
 
       {dj && (
         <>
-          <h2 className="display">{t("Mon profil", "My profile")}</h2>
+          <h2 id="profil" className="display">{t("Mon profil", "My profile")}</h2>
           <ProfilePanel dj={dj} onSaved={setDj} />
 
-          <h2 className="display">{t("Mon offre", "My plan")}</h2>
+          <h2 id="offre" className="display">{t("Mon offre", "My plan")}</h2>
           <BillingPanel userId={session.user.id} refreshKey={billingKey} onCanPublish={setCanPublish} />
 
-          <h2 className="display">{t("Mes mixes", "My mixes")}</h2>
+          <h2 id="mixes" className="display">{t("Mes mixes", "My mixes")}</h2>
           <p className="muted" style={{ marginBottom: 14 }}>
             {t(
               "Pas encore prêt pour le direct ? Partage un mix déjà enregistré (Mixcloud, SoundCloud ou YouTube) avec la liste des disques : le public peut les acheter. C'est gratuit et sans limite de live.",
@@ -307,14 +311,14 @@ export default function RegiePage() {
           )}
           <form className="panel form-grid" onSubmit={createMix}>
             <div className="field">
-              <label htmlFor="mix_title">{t("Titre du mix", "Mix title")}</label>
-              <input id="mix_title" name="mix_title" required maxLength={120} />
-            </div>
-            <div className="field">
               <label htmlFor="mix_url">{t("Lien du mix", "Mix link")}</label>
               <input id="mix_url" name="mix_url" type="url" required placeholder="https://www.mixcloud.com/… · soundcloud.com/… · youtube.com/watch…" />
             </div>
-            <MixcloudPrefill ids={{ url: "mix_url", title: "mix_title", style: "mix_style", duration: "mix_duration" }} />
+            <div className="field">
+              <label htmlFor="mix_title">{t("Titre du mix", "Mix title")}</label>
+              <input id="mix_title" name="mix_title" required maxLength={120} />
+            </div>
+            <MixcloudAuto ids={{ url: "mix_url", title: "mix_title", style: "mix_style", duration: "mix_duration" }} cover={{ value: mixCover, set: setMixCover }} />
             <div className="field">
               <label htmlFor="mix_kind">{t("Type", "Type")}</label>
               <select id="mix_kind" name="mix_kind" defaultValue="mix">
@@ -335,7 +339,7 @@ export default function RegiePage() {
               <ImageUpload
                 userId={userId}
                 kind="cover"
-                label={t("Cover du mix (facultatif)", "Mix cover (optional)")}
+                label={t("Cover du mix (reprise de Mixcloud, modifiable)", "Mix cover (taken from Mixcloud, editable)")}
                 value={mixCover}
                 onChange={setMixCover}
               />
@@ -344,7 +348,7 @@ export default function RegiePage() {
           </form>
           {mixError && <p className="error">{mixError}</p>}
 
-          <h2 className="display">{t("Mes lives", "My lives")}</h2>
+          <h2 id="lives" className="display">{t("Mes lives", "My lives")}</h2>
           {lives.length === 0 ? (
             <p className="muted">{t("Aucun live pour l'instant. Crée le premier ci-dessous.", "No live yet. Create your first one below.")}</p>
           ) : (
@@ -364,7 +368,7 @@ export default function RegiePage() {
             </div>
           )}
 
-          <h2 className="display">{t("Nouveau live", "New live")}</h2>
+          <h2 id="nouveau-live" className="display">{t("Nouveau live", "New live")}</h2>
           <form className="panel form-grid" onSubmit={createLive}>
             <div className="field">
               <label htmlFor="title">{t("Titre du live", "Live title")}</label>

@@ -85,8 +85,22 @@ export async function createCreatorProfile(
       .insert({ user_id: userId, slug, ...p })
       .select()
       .single();
-    if (!error) return { dj: data as Dj };
+    if (!error) {
+      void sendWelcome(sb);
+      return { dj: data as Dj };
+    }
     if (error.code !== "23505" || error.message.includes("user_id")) return { error: `${t("Création impossible", "Could not create the profile")} : ${error.message}` };
   }
   return { error: t("Création impossible, réessaie dans un instant.", "Could not create the profile, please try again in a moment.") };
+}
+
+/** Demande l'email de bienvenue (une seule fois par profil, décidé côté serveur) ; sans conséquence si ça échoue. */
+async function sendWelcome(sb: SupabaseClient): Promise<void> {
+  try {
+    const { data } = await sb.auth.getSession();
+    const token = data.session?.access_token;
+    if (token) await fetch("/api/welcome", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+  } catch {
+    /* l'email de bienvenue est un plus : jamais bloquant */
+  }
 }

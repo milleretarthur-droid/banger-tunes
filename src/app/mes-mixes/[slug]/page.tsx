@@ -1,8 +1,9 @@
 "use client";
 
-import MixcloudPrefill from "@/components/MixcloudPrefill";
+import MixcloudAuto from "@/components/MixcloudAuto";
+import ImageUpload from "@/components/ImageUpload";
 import MixTimeline, { laneOf } from "@/components/MixTimeline";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { formatPrice } from "@/lib/format";
@@ -10,6 +11,9 @@ import { cleanStyle, formatTimestamp, MIX_STYLES, mixTypeLabel, parseMixUrl, par
 import { parseSellerUsername } from "@/lib/discogs-url";
 import ImportBac, { type BacRecord } from "./ImportBac";
 import { getSupabase } from "@/lib/supabase";
+import { removeOldImage } from "@/lib/images";
+import { useBac } from "@/lib/useBac";
+import { soldCandidates } from "@/lib/sold-sync";
 import { safeHttpsUrl } from "@/lib/urls";
 import { useSession } from "@/lib/useSession";
 import { useLang, useT } from "@/lib/i18n";
@@ -49,6 +53,48 @@ export default function MixEditorPage() {
     void load();
   }, [load]);
 
+  // Bac Discogs en direct : chargé à l'ouverture depuis le lien enregistré dans le profil du DJ.
+  const bac = useBac();
+  const [seller, setSeller] = useState("");
+  const [cover, setCover] = useState<string | null>(null);
+  const tracksRef = useRef<MixTrack[]>([]);
+  tracksRef.current = tracks;
+  const profileSeller = dj ? parseSellerUsername(dj.discogs_url ?? "") : null;
+
+  useEffect(() => {
+    setCover(mix?.cover_url ?? null);
+  }, [mix?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Dès que le bac du profil est lu en entier : les disques importés qui n'y sont plus passent en « Vendu ».
+  const syncedAt = useRef(0);
+  useEffect(() => {
+    const sbc = getSupabase();
+    const l = bac.loaded;
+    if (!sbc || !l || !l.complete || !profileSeller || l.seller !== profileSeller || l.at === syncedAt.current || state !== "ok") return;
+    syncedAt.current = l.at;
+    const live = new Set(bac.items.map((r) => /\/sell\/item\/(\d+)/.exec(r.url)?.[1]).filter((v): v is string => Boolean(v)));
+    const ids = soldCandidates(tracksRef.current, live);
+    if (ids.length === 0) return;
+    void sbc
+      .from("mix_tracks")
+      .update({ sold: true })
+      .in("id", ids)
+      .then(({ error: err }) => {
+        if (err) return;
+        setTracks((list) => list.map((x) => (ids.includes(x.id) ? { ...x, sold: true } : x)));
+        setInfo(`${ids.length} ${t("disque(s) passé(s) en « Vendu » : ils ne sont plus dans ton bac Discogs.", "record(s) marked “Sold”: they are no longer in your Discogs crate.")}`);
+      });
+  }, [bac.loaded, bac.items, profileSeller, state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Premier chargement automatique du bac du profil.
+  const autoLoaded = useRef(false);
+  useEffect(() => {
+    if (state !== "ok" || autoLoaded.current || !profileSeller) return;
+    autoLoaded.current = true;
+    setSeller(profileSeller);
+    void bac.load(profileSeller);
+  }, [state, profileSeller]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!ready) return <div className="regie muted">{t("Chargement…", "Loading…")}</div>;
   if (!session) {
     return (
@@ -87,8 +133,9 @@ export default function MixEditorPage() {
     if (duration !== null && (!Number.isFinite(duration) || duration < 1 || duration > 1440)) {
       return setError(t("Durée invalide : écris un nombre de minutes entre 1 et 1440.", "Invalid duration: enter a number of minutes between 1 and 1440."));
     }
-    const { data, error: err } = await sb.from("mixes").update({ title, url: parsed.url, platform: parsed.platform, kind, style, duration_minutes: duration }).eq("id", mix.id).select().single();
+    const { data, error: err } = await sb.from("mixes").update({ title, url: parsed.url, platform: parsed.platform, kind, style, duration_minutes: duration, cover_url: cover }).eq("id", mix.id).select().single();
     if (err) return fail(t("Enregistrement impossible", "Could not save"), `${err.message} (${t("le SQL du lot 22 a-t-il été lancé dans Supabase ?", "has the lot 22 SQL been run in Supabase?")})`);
+    if (cover !== mix.cover_url) void removeOldImage(sb, mix.cover_url);
     setMix(data as Mix);
     setInfo(t("Enregistré.", "Saved."));
   }
@@ -196,6 +243,41 @@ export default function MixEditorPage() {
     await patchTrack(tk, { start_seconds: v });
   }
 
+  /** Dépose un disque du bac directement sur une piste : il est créé dans le mix, à l'heure choisie. */
+  async function addFromCrate(r: BacRecord, spot: { lane: number; start: number }) {
+    if (!sb || !mix) return;
+    setError(null);
+    const position = tracks.reduce((max, x) => Math.max(max, x.position), 0) + 1;
+    const { data, error: err } = await sb
+      .from("mix_tracks")
+      .insert({
+        mix_id: mix.id,
+        position,
+        title: r.title.slice(0, 160),
+        artist: r.artist.slice(0, 160),
+        discogs_url: safeHttpsUrl(r.url),
+        price: r.currency === "EUR" && r.price != null && r.price >= 0 ? r.price : null,
+        sale_mode: "online" as const,
+        start_seconds: spot.start,
+        lane: spot.lane,
+        imported_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+    if (err) return fail(t("Ajout impossible", "Could not add"), `${err.message} (${t("les SQL des lots 22 et 24 ont-ils été lancés dans Supabase ?", "have the lot 22 and 24 SQL been run in Supabase?")})`);
+    setTracks((list) => [...list, data as MixTrack]);
+  }
+
+  /** Enregistre le bac saisi dans le profil du DJ (il se charge ensuite tout seul à chaque ouverture). */
+  async function saveCrateInProfile() {
+    const username = parseSellerUsername(seller);
+    if (!sb || !dj || !username) return;
+    const { data, error: err } = await sb.from("djs").update({ discogs_url: `https://www.discogs.com/seller/${username}/profile` }).eq("id", dj.id).select().single();
+    if (err) return fail(t("Enregistrement du bac impossible", "Could not save the crate"), err.message);
+    setDj(data as Dj);
+    setInfo(t("Bac enregistré dans ton profil.", "Crate saved in your profile."));
+  }
+
   async function placeTrack(tk: MixTrack, spot: { lane: number; start: number } | null) {
     await patchTrack(tk, spot ? { lane: spot.lane, start_seconds: spot.start } : { lane: null, start_seconds: null });
   }
@@ -249,7 +331,7 @@ export default function MixEditorPage() {
           <label htmlFor="m-url">{t("Lien du mix", "Mix link")}</label>
           <input id="m-url" name="url" type="url" required defaultValue={mix.url} />
         </div>
-        <MixcloudPrefill ids={{ url: "m-url", title: "m-title", style: "m-style", duration: "m-duration" }} />
+        <MixcloudAuto ids={{ url: "m-url", title: "m-title", style: "m-style", duration: "m-duration" }} cover={{ value: cover, set: setCover }} />
         <div className="field">
           <label htmlFor="m-kind">{t("Type", "Type")}</label>
           <select id="m-kind" name="kind" defaultValue={mix.kind === "auto" ? "auto" : "mix"}>
@@ -267,6 +349,9 @@ export default function MixEditorPage() {
           <input id="m-duration" name="duration" type="number" min="1" max="1440" step="1" inputMode="numeric" defaultValue={mix.duration_minutes ?? ""} placeholder="60" />
           <span className="hint">{t("Style et durée servent aux filtres d'écoute (par exemple : replay d'1 h de techno).", "Style and duration drive the listening filters (for example: a 1 h techno replay).")}</span>
         </div>
+        {userId && (
+          <ImageUpload userId={userId} kind="cover" label={t("Image du mix (reprise de Mixcloud, modifiable)", "Mix image (taken from Mixcloud, editable)")} value={cover} onChange={setCover} />
+        )}
         <div className="control-meta">
           <button className="btn" type="submit">{t("Enregistrer", "Save")}</button>
           <button className="btn-ghost" type="button" onClick={deleteMix}>{t("Supprimer le mix", "Delete the mix")}</button>
@@ -276,7 +361,14 @@ export default function MixEditorPage() {
 
       <h2 className="display">{t("Les disques du mix", "Records in the mix")}</h2>
       <div className="panel">
-        <MixTimeline mix={mix} tracks={tracks} onPlace={placeTrack} onSort={sortByTimeline} />
+        <MixTimeline
+          mix={mix}
+          tracks={tracks}
+          onPlace={placeTrack}
+          onDropCrate={addFromCrate}
+          onSort={sortByTimeline}
+          crate={{ seller, setSeller, onLoad: () => void bac.load(seller), loading: bac.loading, progress: bac.progress, error: bac.error, items: bac.items, profileSeller, onSaveProfile: () => void saveCrateInProfile() }}
+        />
         {tracks.length === 0 ? (
           <p className="muted">{t("Ajoute les disques dans l'ordre où ils passent. L'heure de passage est facultative, mais elle permet à l'auditeur de sauter directement au disque.", "Add the records in the order they play. The start time is optional, but lets listeners jump straight to the record.")}</p>
         ) : (
@@ -348,11 +440,14 @@ export default function MixEditorPage() {
         {error && <p className="error">{error}</p>}
         {info && <p className="info">{info}</p>}
 
+        <details style={{ marginTop: 18 }}>
+          <summary className="muted" style={{ cursor: "pointer" }}>{t("Ajouter plusieurs disques du bac d'un coup (cocher, sans placer)", "Add several crate records at once (tick them, without placing)")}</summary>
         <ImportBac
           defaultSeller={parseSellerUsername(dj.discogs_url ?? "") ?? ""}
           alreadyAdded={new Set(tracks.map((x) => x.discogs_url).filter((u): u is string => Boolean(u)))}
           onImport={importRecords}
         />
+        </details>
       </div>
     </div>
   );

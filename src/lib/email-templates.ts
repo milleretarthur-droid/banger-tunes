@@ -1,13 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { escapeHtml } from "./email";
 
-export type TemplateKey = "subscribe_confirm" | "live_alert";
+export type TemplateKey = "subscribe_confirm" | "live_alert" | "welcome_dj" | "welcome_store";
 export type Template = { subject: string; subject_multi: string | null; body: string; button_label: string | null };
 
-export const TEMPLATE_META: Record<
-  TemplateKey,
-  { label: string; when: string; vars: [string, string][]; blocks: string[]; hasMulti: boolean; hasButton: boolean; sample: Record<string, string> }
-> = {
+type Meta = { label: string; when: string; vars: [string, string][]; blocks: string[]; hasMulti: boolean; hasButton: boolean; sample: Record<string, string> };
+
+const BASE_META: Record<"subscribe_confirm" | "live_alert", Meta> = {
   subscribe_confirm: {
     label: "Confirmation d'alertes",
     when: "Envoyé quand quelqu'un clique sur « Être prévenu » : il doit confirmer son adresse.",
@@ -32,6 +31,22 @@ export const TEMPLATE_META: Record<
   },
 };
 
+const welcomeMeta = (label: string, when: string) => ({
+  label,
+  when,
+  vars: [["dj_name", "Nom du DJ ou du magasin"]] as [string, string][],
+  blocks: ["button"],
+  hasMulti: false,
+  hasButton: true,
+  sample: { dj_name: "Léa Vinyle" },
+});
+
+export const TEMPLATE_META: Record<TemplateKey, Meta> = {
+  ...BASE_META,
+  welcome_dj: welcomeMeta("Bienvenue DJ", "Envoyé une seule fois, quand un DJ crée son profil. Le texte modifié ici sert aux visiteurs en français ; les visiteurs en anglais reçoivent la version anglaise d'origine."),
+  welcome_store: welcomeMeta("Bienvenue disquaire", "Envoyé une seule fois, quand un magasin de vinyles crée son profil. Le texte modifié ici sert aux visiteurs en français ; les visiteurs en anglais reçoivent la version anglaise d'origine."),
+};
+
 export const DEFAULTS: Record<TemplateKey, Template> = {
   subscribe_confirm: {
     subject: "Confirme tes alertes pour {{dj_name}}",
@@ -40,6 +55,26 @@ export const DEFAULTS: Record<TemplateKey, Template> = {
       "Bonjour,\n\nTu as demandé à être prévenu quand {{dj_name}} passe en live sur Banger Tunes.\n\n{{button}}\n\n" +
       "Si ce n'est pas toi, ignore simplement cet email : rien ne sera activé.",
     button_label: "Confirmer mes alertes",
+  },
+  welcome_dj: {
+    subject: "Bienvenue sur Banger Tunes, {{dj_name}}",
+    subject_multi: null,
+    body:
+      "Bonjour {{dj_name}},\n\nTon compte est prêt. Je suis Arthur, le fondateur de Banger Tunes.\n\n" +
+      "Le plus simple pour démarrer : ajoute un mix déjà enregistré (Mixcloud, SoundCloud ou YouTube) avec la liste de tes disques et leurs liens Discogs. C'est gratuit. Ton premier live est offert aussi.\n\n{{button}}\n\n" +
+      "Tu vends sur Discogs ? Essaie le Digger : il fait écouter ton bac disque après disque.\n\n" +
+      "Une question ? Écris à contact@banger-tunes.com, je lis tout.\n\nArthur",
+    button_label: "Aller dans Mon espace",
+  },
+  welcome_store: {
+    subject: "Bienvenue sur Banger Tunes, {{dj_name}}",
+    subject_multi: null,
+    body:
+      "Bonjour {{dj_name}},\n\nLe compte de ton magasin est prêt. Je suis Arthur, le fondateur de Banger Tunes.\n\n" +
+      "Pour commencer : ajoute un mix ou prépare un live avec les disques que tu passes, leur prix et leur lien Discogs. Les disques à vendre sur place peuvent être marqués « En magasin » : ton adresse s'affiche alors sur ta page. Mixes gratuits, premier live offert.\n\n{{button}}\n\n" +
+      "Le Digger fait écouter ton stock Discogs en continu : partage-le à tes clients.\n\n" +
+      "Une question ? Écris à contact@banger-tunes.com, je réponds personnellement.\n\nArthur",
+    button_label: "Aller dans Mon espace",
   },
   live_alert: {
     subject: "{{dj_name}} passe en live : {{live_title}}",
@@ -50,11 +85,36 @@ export const DEFAULTS: Record<TemplateKey, Template> = {
 };
 
 export function isTemplateKey(v: unknown): v is TemplateKey {
-  return v === "subscribe_confirm" || v === "live_alert";
+  return v === "subscribe_confirm" || v === "live_alert" || v === "welcome_dj" || v === "welcome_store";
 }
 
+/** Versions anglaises d'origine des emails de bienvenue (choix D8 : l'email suit la langue du visiteur). */
+export const DEFAULTS_EN: Partial<Record<TemplateKey, Template>> = {
+  welcome_dj: {
+    subject: "Welcome to Banger Tunes, {{dj_name}}",
+    subject_multi: null,
+    body:
+      "Hi {{dj_name}},\n\nYour account is ready. I'm Arthur, the founder of Banger Tunes.\n\n" +
+      "The easiest way to start: add a mix you have already recorded (Mixcloud, SoundCloud or YouTube) with the list of your records and their Discogs links. It's free. Your first live is free too.\n\n{{button}}\n\n" +
+      "Do you sell on Discogs? Try the Digger: it plays your crate record after record.\n\n" +
+      "A question? Write to contact@banger-tunes.com, I read everything.\n\nArthur",
+    button_label: "Go to My space",
+  },
+  welcome_store: {
+    subject: "Welcome to Banger Tunes, {{dj_name}}",
+    subject_multi: null,
+    body:
+      "Hi {{dj_name}},\n\nYour shop's account is ready. I'm Arthur, the founder of Banger Tunes.\n\n" +
+      "To start: add a mix or prepare a live with the records you play, their price and their Discogs link. Records sold in the shop can be marked \"In store\": your address then shows on your page. Mixes are free, your first live is free.\n\n{{button}}\n\n" +
+      "The Digger plays your Discogs stock back to back: share it with your customers.\n\n" +
+      "A question? Write to contact@banger-tunes.com, I answer personally.\n\nArthur",
+    button_label: "Go to My space",
+  },
+};
+
 /** Texte enregistré dans l'administration, sinon texte d'origine (aussi si la table n'existe pas encore). */
-export async function loadTemplate(sb: SupabaseClient, key: TemplateKey): Promise<Template> {
+export async function loadTemplate(sb: SupabaseClient, key: TemplateKey, lang: "fr" | "en" = "fr"): Promise<Template> {
+  if (lang === "en" && DEFAULTS_EN[key]) return DEFAULTS_EN[key] as Template;
   try {
     const { data } = await sb.from("email_templates").select("subject,subject_multi,body,button_label").eq("key", key).maybeSingle();
     if (data) return data as Template;
