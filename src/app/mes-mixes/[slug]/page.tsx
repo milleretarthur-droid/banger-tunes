@@ -9,7 +9,7 @@ import { useParams, useRouter } from "next/navigation";
 import { formatPrice } from "@/lib/format";
 import { cleanStyle, formatTimestamp, MIX_STYLES, mixTypeLabel, parseMixUrl, parseTimestamp, PLATFORM_LABEL } from "@/lib/mixes";
 import { parseSellerUsername } from "@/lib/discogs-url";
-import ImportBac, { type BacRecord } from "./ImportBac";
+import type { BacRecord } from "./ImportBac";
 import { getSupabase } from "@/lib/supabase";
 import { removeOldImage } from "@/lib/images";
 import { useBac } from "@/lib/useBac";
@@ -178,40 +178,6 @@ export default function MixEditorPage() {
     formEl.reset();
     setNewMode("online");
     setTracks((list) => [...list, data as MixTrack]);
-  }
-
-  /** Ajoute des disques du bac Discogs : texte, prix (en €) et lien uniquement, par paquets de 100. */
-  async function importRecords(records: BacRecord[]) {
-    if (!sb || !mix) return;
-    setError(null);
-    setInfo(null);
-    let position = tracks.reduce((max, x) => Math.max(max, x.position), 0);
-    const stamp = new Date().toISOString();
-    const added: MixTrack[] = [];
-    for (let i = 0; i < records.length; i += 100) {
-      const rows = records.slice(i, i + 100).map((r) => ({
-        mix_id: mix.id,
-        position: ++position,
-        title: r.title.slice(0, 160),
-        artist: r.artist.slice(0, 160),
-        discogs_url: safeHttpsUrl(r.url),
-        price: r.currency === "EUR" && r.price != null && r.price >= 0 ? r.price : null,
-        sale_mode: "online" as const,
-        start_seconds: null,
-        imported_at: stamp,
-      }));
-      const { data, error: err } = await sb.from("mix_tracks").insert(rows).select();
-      if (err) {
-        fail(t("Import impossible", "Import failed"), `${err.message} (${t("le SQL du lot 22 a-t-il été lancé dans Supabase ?", "has the lot 22 SQL been run in Supabase?")})`);
-        break;
-      }
-      added.push(...((data as MixTrack[] | null) ?? []));
-    }
-    if (added.length > 0) {
-      setTracks((list) => [...list, ...added]);
-      const noPrice = added.filter((x) => x.price == null).length;
-      setInfo(`${added.length} ${t("disque(s) ajouté(s).", "record(s) added.")}${noPrice > 0 ? ` ${noPrice} ${t("sans prix (devise autre que l'euro, ou pas de prix) : le lien d'achat est là.", "without a price (non-euro currency or no price): the purchase link is there.")}` : ""}`);
-    }
   }
 
   async function removeTrack(id: string) {
@@ -465,14 +431,6 @@ export default function MixEditorPage() {
         {error && <p className="error">{error}</p>}
         {info && <p className="info">{info}</p>}
 
-        <details style={{ marginTop: 18 }}>
-          <summary className="muted" style={{ cursor: "pointer" }}>{t("Ajouter plusieurs disques du bac d'un coup (cocher, sans placer)", "Add several crate records at once (tick them, without placing)")}</summary>
-        <ImportBac
-          defaultSeller={parseSellerUsername(dj.discogs_url ?? "") ?? ""}
-          alreadyAdded={new Set(tracks.map((x) => x.discogs_url).filter((u): u is string => Boolean(u)))}
-          onImport={importRecords}
-        />
-        </details>
       </div>
     </div>
   );
