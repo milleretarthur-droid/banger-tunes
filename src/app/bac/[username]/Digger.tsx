@@ -371,6 +371,7 @@ export default function Digger({ username, configured }: { username: string; con
 
               <div className="digger-controls digger-controls-card">{controls}</div>
 
+              <p className="hint digger-buy-note">{t("« Acheter » ouvre l'annonce du vendeur sur Discogs.", "“Buy” opens the seller's listing on Discogs.")}</p>
               {skipped > 0 && <p className="hint">{t(`${skipped} disque(s) ou piste(s) sans extrait lisible ont été sautés.`, `${skipped} record(s) or track(s) without a playable preview were skipped.`)}</p>}
               {atEnd && <p className="hint">{t("Tu es au bout du bac.", "You've reached the end of the crate.")}</p>}
             </div>
@@ -405,7 +406,7 @@ export default function Digger({ username, configured }: { username: string; con
           </div>
           {price && <b className="digger-price">{price}</b>}
           <button type="button" className="btn-ghost digger-dig" onClick={() => setDigFor(current)}>🔎 {t("Creuser", "Dig deeper")}</button>
-          <a className="btn" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")}>{t("Acheter", "Buy")} ↗</a>
+          <a className="btn" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} title={t("Acheter chez le vendeur, sur Discogs", "Buy from the seller, on Discogs")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>{t("Acheter", "Buy")} ↗</a>
         </div>
       )}
       {digFor && <DigPanel listingId={digFor.listingId} artist={digFor.artist} title={digFor.title} seller={username} onClose={() => setDigFor(null)} />}

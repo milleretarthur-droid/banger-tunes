@@ -1043,3 +1043,8 @@ img { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
+
+/* Lot 37 : maquettes appliquées */
+.tl-summary { margin: 10px 0 6px; }
+.tl-empty { border: 1px dashed var(--line); border-radius: 12px; padding: 14px; color: var(--paper-dim); font-size: 14px; margin-bottom: 10px; }
+.digger-buy-note { font-size: 12px; margin: 0; }

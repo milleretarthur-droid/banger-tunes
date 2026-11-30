@@ -356,6 +356,12 @@ export default function MixTimeline({
         )}
       </div>
 
+      <p className="hint tl-summary">
+        {placed.length} {t(placed.length > 1 ? "disques placés" : "disque placé", placed.length > 1 ? "records placed" : "record placed")} · {laneCount} {t(laneCount > 1 ? "pistes" : "piste", laneCount > 1 ? "tracks" : "track")}
+      </p>
+      {placed.length === 0 && (
+        <div className="tl-empty">{t("Glisse un disque du bac sur une piste, ou touche « + » : chaque disque ajouté ouvre sa piste.", "Drag a record from your crate onto a track, or tap “+”: each record you add opens its own track.")}</div>
+      )}
       <div className={`tl-scroll${dragging ? " is-dragging-any" : ""}`}>
         <div className="tl-row tl-axis">
           <span />
