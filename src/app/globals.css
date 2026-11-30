@@ -1030,3 +1030,16 @@ img { display: block; max-width: 100%; }
 .agent-msgs li.is-me { align-self: flex-end; background: rgba(127,127,127,.2); }
 .agent-compose { display: flex; gap: 8px; align-items: flex-end; }
 .agent-compose textarea { flex: 1; width: auto; resize: vertical; font: inherit; }
+
+/* Règles de qualité (lot 36, inspirées de la liste de contrôle d'UI/UX Pro Max) :
+   cibles tactiles d'au moins 44 px, mouvement réduit respecté partout. Le focus clavier visible (or) est défini plus haut. */
+@media (pointer: coarse) {
+  .btn, .btn-ghost, .chip, .tab { min-height: 44px; }
+  .btn-icon { min-width: 44px; min-height: 44px; }
+  .field input, .field select, .field textarea, .admin-search, .explorer-search { min-height: 44px; }
+  .tl-lane-name { min-height: 44px; display: flex; align-items: center; }
+  .tl-handle-edge { width: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
