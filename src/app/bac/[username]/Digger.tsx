@@ -1,6 +1,7 @@
 "use client";
 
 import { useConsent } from "@/lib/consent";
+import DigPanel from "@/components/DigPanel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, useT } from "@/lib/i18n";
 import type { BacItem, ReleaseMedia } from "@/lib/discogs";
@@ -42,6 +43,7 @@ export default function Digger({ username, configured }: { username: string; con
   const [playerReady, setPlayerReady] = useState(false);
   const [skipped, setSkipped] = useState(0);
   const [atEnd, setAtEnd] = useState(false);
+  const [digFor, setDigFor] = useState<BacItem | null>(null);
 
   const boxRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<any>(null);
@@ -388,9 +390,11 @@ export default function Digger({ username, configured }: { username: string; con
             <span>{current.title}</span>
           </div>
           {price && <b className="digger-price">{price}</b>}
+          <button type="button" className="btn-ghost digger-dig" onClick={() => setDigFor(current)}>🔎 {t("Creuser", "Dig deeper")}</button>
           <a className="btn" href={current.url} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")} ↗</a>
         </div>
       )}
+      {digFor && <DigPanel listingId={digFor.listingId} artist={digFor.artist} title={digFor.title} seller={username} onClose={() => setDigFor(null)} />}
 
       <footer className="digger-legal">
         <p>
