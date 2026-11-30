@@ -16,6 +16,23 @@ const MIN_SEGMENT = 15; // durée minimale d'un disque sur la piste
 /** Piste d'un disque : sa piste enregistrée, ou la piste 1 s'il a seulement une heure de passage (saisie à l'ancienne). */
 export const laneOf = (tk: MixTrack): number | null => (tk.start_seconds == null ? null : tk.lane ?? 1);
 
+/**
+ * Piste libre pour un disque posé en `spot` : la piste visée si rien ne s'y chevauche, sinon la première piste
+ * libre (une nouvelle piste apparaît toute seule, jusqu'à MAX_LANES). `ignoreId` = le disque qu'on déplace.
+ */
+function freeSpot(list: MixTrack[], spot: Spot, ignoreId: string | null, len: number): Spot {
+  const end = spot.start + len;
+  const clash = (lane: number) =>
+    list.some((x) => {
+      if (x.id === ignoreId || x.start_seconds == null || laneOf(x) !== lane) return false;
+      const xe = x.end_seconds ?? x.start_seconds + BLOCK_SECONDS;
+      return x.start_seconds < end && xe > spot.start;
+    });
+  if (!clash(spot.lane)) return spot;
+  for (let n = 1; n <= MAX_LANES; n++) if (!clash(n)) return { ...spot, lane: n };
+  return spot;
+}
+
 const loaded = new Map<string, Promise<void>>();
 function loadScript(src: string): Promise<void> {
   let p = loaded.get(src);
@@ -220,7 +237,7 @@ export default function MixTimeline({
       const moved = Math.hypot(clientX - d.startX, clientY - d.startY) > 5;
       const spot = spotAt(clientX, clientY, d.offset);
       if (d.src.kind === "crate") {
-        if (moved && spot) void onDropCrate(d.src.rec, spot);
+        if (moved && spot) void onDropCrate(d.src.rec, freeSpot(tracks, spot, null, BLOCK_SECONDS));
         return;
       }
       const id = d.src.id;
@@ -230,7 +247,10 @@ export default function MixTimeline({
         if (d.src.fromBlock && tk.start_seconds != null) void seek(tk.start_seconds);
         return;
       }
-      if (spot) return void onPlace(tk, spot);
+      if (spot) {
+        const len = tk.end_seconds != null && tk.start_seconds != null ? tk.end_seconds - tk.start_seconds : BLOCK_SECONDS;
+        return void onPlace(tk, freeSpot(tracks, spot, tk.id, len));
+      }
       const tr = trayRef.current?.getBoundingClientRect();
       if (d.src.fromBlock && tr && clientY >= tr.top && clientY <= tr.bottom && clientX >= tr.left && clientX <= tr.right) void onPlace(tk, null);
     },
@@ -264,10 +284,15 @@ export default function MixTimeline({
   const laneEmpty = (n: number) => !placed.some((x) => (laneOf(x) ?? 1) === n);
   const draggingId = drag?.src.kind === "track" ? drag.src.id : null;
 
-  /** « + » : ajoute le disque à la suite sur la piste 1. */
+  /**
+   * « + » : ajoute le disque à la suite du mix, en alternant les pistes (1, 2, 1, 2…) comme deux platines.
+   * Une piste supplémentaire apparaît toute seule dès qu'un chevauchement l'exige.
+   */
   function quickAdd(rec: BacRecord) {
-    const end = placed.filter((x) => (laneOf(x) ?? 1) === 1).reduce((m, x) => Math.max(m, (x.start_seconds ?? 0) + BLOCK_SECONDS), 0);
-    void onDropCrate(rec, { lane: 1, start: Math.min(end, Math.max(total - SNAP, 0)) });
+    const last = placed.reduce<MixTrack | null>((m, x) => (!m || (x.start_seconds ?? 0) >= (m.start_seconds ?? 0) ? x : m), null);
+    const end = placed.reduce((m, x) => Math.max(m, endOf(x)), 0);
+    const wanted: Spot = { lane: last ? (laneOf(last) === 1 ? 2 : 1) : 1, start: Math.min(end, Math.max(total - SNAP, 0)) };
+    void onDropCrate(rec, freeSpot(tracks, wanted, null, BLOCK_SECONDS));
   }
 
   return (
