@@ -6,7 +6,7 @@ const YT_ID = /^[\w-]{11}$/;
 
 /**
  * Reconnaît un lien de mix Mixcloud, SoundCloud ou YouTube et renvoie son adresse « propre ».
- * Renvoie null si le lien n'est pas pris en charge (les liens courts on.soundcloud.com ne le sont pas).
+ * Renvoie null si le lien n'est pas pris en charge (les liens courts on.soundcloud.com sont d'abord convertis en adresse complète par le remplissage automatique).
  */
 export function parseMixUrl(input: string): { platform: MixPlatform; url: string } | null {
   let u: URL;
