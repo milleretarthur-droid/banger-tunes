@@ -1,13 +1,15 @@
 "use client";
 
 import PilotageTab from "./PilotageTab";
+import { MiniMarkdown } from "@/lib/mini-markdown";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Status = "en_cours" | "a_valider" | "valide" | "a_modifier";
 type Item = { id: string; day: string; agent: string; title: string; summary: string | null; body: string | null; status: Status; note: string | null; created_at: string; updated_at: string };
 type Decision = { id: string; day: string; agent: string; question: string; why: string | null; options: { v: string; label: string }[]; reco: string | null; answer: string | null; note: string | null; created_at: string; answered_at: string | null };
+type Msg = { id: string; journal_id: string; author: string; body: string; created_at: string; read_at: string | null };
 type DayInfo = { day: string; total: number; toValidate: number };
-type Payload = { items: Item[]; decisions: Decision[]; day: string; today: string; days: DayInfo[]; tableMissing: boolean };
+type Payload = { items: Item[]; decisions: Decision[]; day: string; today: string; days: DayInfo[]; tableMissing: boolean; messages?: Msg[]; messagesMissing?: boolean };
 
 const LABEL: Record<Status, string> = { en_cours: "En cours", a_valider: "À valider", valide: "Validé", a_modifier: "À modifier" };
 const AGENT_ORDER = ["Chef de cabinet", "Directeur commercial", "CMO", "CFO", "Service client", "CTO"];
@@ -20,6 +22,8 @@ export default function AgentsTab({ token }: { token: string }) {
   const [day, setDay] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [copied, setCopied] = useState<string | null>(null);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const load = useCallback(async (d: string | null) => {
@@ -66,6 +70,25 @@ export default function AgentsTab({ token }: { token: string }) {
     setData((p) => p && { ...p, items: p.items.map((x) => (x.id === it.id ? { ...x, note: value } : x)) });
     clearTimeout(timers.current[it.id]);
     timers.current[it.id] = setTimeout(() => void post({ id: it.id, note: value }), 700);
+  }
+
+  async function copy(it: Item) {
+    try {
+      await navigator.clipboard.writeText(`${it.title}\n\n${it.body ?? it.summary ?? ""}`);
+      setCopied(it.id);
+      setTimeout(() => setCopied((c) => (c === it.id ? null : c)), 1800);
+    } catch { setMsg("Copie impossible : sélectionne le texte à la main."); }
+  }
+
+  async function send(it: Item) {
+    const text = (drafts[it.id] ?? "").trim();
+    if (!text) return;
+    const res = await fetch("/api/admin/agents", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: "send_message", journal_id: it.id, text }) });
+    const j = (await res.json().catch(() => null)) as { error?: string; message?: Msg } | null;
+    if (!res.ok || !j?.message) return setMsg(j?.error ?? "Envoi impossible.");
+    setMsg(null);
+    setDrafts((d) => ({ ...d, [it.id]: "" }));
+    setData((p) => p && { ...p, messages: [...(p.messages ?? []), j.message!] });
   }
 
   async function validateAll() {
@@ -166,13 +189,35 @@ export default function AgentsTab({ token }: { token: string }) {
                   <button className="btn-ghost" style={{ marginTop: 8 }} onClick={() => setOpen(open === it.id ? null : it.id)}>
                     {open === it.id ? "Masquer le détail" : "Lire le détail"}
                   </button>
-                  {open === it.id && <pre className="agent-body">{it.body}</pre>}
+                  {open === it.id && <div className="agent-body"><button className="btn-ghost agent-copy" onClick={() => void copy(it)}>{copied === it.id ? "Copié ✓" : "Copier le texte"}</button><MiniMarkdown text={it.body} /></div>}
                 </>
               )}
               <div className="admin-filters" style={{ marginTop: 10 }}>
                 <button className={`chip${it.status === "valide" ? " is-selected" : ""}`} onClick={() => void setStatus(it, it.status === "valide" ? "a_valider" : "valide")}>Validé</button>
                 <button className={`chip${it.status === "a_modifier" ? " is-selected" : ""}`} onClick={() => void setStatus(it, it.status === "a_modifier" ? "a_valider" : "a_modifier")}>À modifier</button>
               </div>
+              {!data.messagesMissing && (() => {
+                const thread = (data.messages ?? []).filter((m) => m.journal_id === it.id);
+                return (
+                  <div className="agent-thread">
+                    {thread.length > 0 && (
+                      <ul className="agent-msgs">
+                        {thread.map((m) => (
+                          <li key={m.id} className={m.author === "Arthur" ? "is-me" : "is-agent"}>
+                            <span className="hint">{m.author} · {timeFmt.format(new Date(m.created_at))}{m.author === "Arthur" && !m.read_at ? " · pas encore lu" : ""}</span>
+                            <div style={{ whiteSpace: "pre-wrap" }}>{m.body}</div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="agent-compose">
+                      <textarea className="admin-search" rows={2} maxLength={4000} placeholder={`Écrire à ${it.agent} à propos de ce livrable…`} value={drafts[it.id] ?? ""} onChange={(e) => setDrafts((d) => ({ ...d, [it.id]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send(it); }} />
+                      <button className="btn" disabled={!(drafts[it.id] ?? "").trim()} onClick={() => void send(it)}>Envoyer</button>
+                    </div>
+                    <p className="hint" style={{ marginTop: 4 }}>L&apos;agent lit ton message et répond à son prochain passage planifié (pas en direct).</p>
+                  </div>
+                );
+              })()}
               <input className="admin-search" style={{ width: "100%", marginTop: 8 }} placeholder="Ta consigne pour demain (facultatif)" maxLength={2000} value={it.note ?? ""} onChange={(e) => typing(it, e.target.value)} />
             </div>
           ))}

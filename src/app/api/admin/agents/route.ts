@@ -19,6 +19,11 @@ export async function GET(req: NextRequest) {
     ctx.sb.from("agent_decisions").select("id,day,agent,question,why,options,reco,answer,note,created_at,answered_at").order("created_at", { ascending: false }).limit(40),
   ]);
   if (items.error) return NextResponse.json({ items: [], day, days: [], tableMissing: true });
+  // Fils de conversation (table du lot 31) : absente = fonction simplement masquée, sans casser le reste.
+  const ids = ((items.data ?? []) as { id: string }[]).map((r) => r.id);
+  const msgs = ids.length
+    ? await ctx.sb.from("agent_messages").select("id,journal_id,author,body,created_at,read_at").in("journal_id", ids).order("created_at")
+    : { data: [], error: null };
   const perDay = new Map<string, { total: number; toValidate: number }>();
   for (const r of (days.data ?? []) as { day: string; status: string }[]) {
     const e = perDay.get(r.day) ?? { total: 0, toValidate: 0 };
@@ -27,7 +32,7 @@ export async function GET(req: NextRequest) {
     perDay.set(r.day, e);
   }
   return NextResponse.json({
-    items: items.data ?? [], decisions: decisions.data ?? [], day, today: parisToday(), tableMissing: false,
+    items: items.data ?? [], messages: msgs.error ? [] : msgs.data ?? [], messagesMissing: !!msgs.error, decisions: decisions.data ?? [], day, today: parisToday(), tableMissing: false,
     days: [...perDay.entries()].slice(0, 14).map(([d, v]) => ({ day: d, ...v })),
   });
 }
@@ -47,6 +52,18 @@ export async function POST(req: NextRequest) {
     const { data, error } = await ctx.sb.from("agent_journal").update({ status: "valide", updated_at: now }).eq("day", day).eq("status", "a_valider").select("id");
     if (error) return NextResponse.json({ error: "Validation impossible." }, { status: 500 });
     return NextResponse.json({ ok: true, count: data?.length ?? 0 });
+  }
+
+  if (body?.action === "send_message") {
+    const b = body as { journal_id?: unknown; text?: unknown };
+    const jid = typeof b.journal_id === "string" ? b.journal_id : "";
+    const text = typeof b.text === "string" ? b.text.trim() : "";
+    if (!/^[0-9a-f-]{36}$/.test(jid)) return NextResponse.json({ error: "Livrable inconnu." }, { status: 400 });
+    if (!text) return NextResponse.json({ error: "Message vide." }, { status: 400 });
+    if (text.length > 4000) return NextResponse.json({ error: "Message trop long (4 000 caractères)." }, { status: 400 });
+    const { data, error } = await ctx.sb.from("agent_messages").insert({ journal_id: jid, author: "Arthur", body: text }).select("id,journal_id,author,body,created_at,read_at").single();
+    if (error) return NextResponse.json({ error: "Envoi impossible (lance supabase/lot31.sql)." }, { status: 500 });
+    return NextResponse.json({ ok: true, message: data });
   }
 
   if (body?.action === "answer_decision") {
