@@ -9,7 +9,7 @@ type Ids = { url: string; title: string; style: string; duration: string };
 const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /**
- * Remplissage automatique depuis le lien Mixcloud : dès que le lien est collé, le titre, le style, la durée et la cover sont repris
+ * Remplissage automatique depuis le lien Mixcloud ou SoundCloud (y compris les liens courts on.soundcloud.com de l'appli) : dès que le lien est collé, le titre, le style, la durée et la cover sont repris
  * (lecture publique). Un champ n'est rempli que s'il est vide, ou s'il contient encore ce que Mixcloud y avait mis : ce que le DJ
  * a modifié à la main n'est jamais écrasé.
  */
@@ -38,6 +38,7 @@ export default function MixcloudAuto({ ids, cover }: { ids: Ids; cover: { value:
 
     async function run() {
       const url = input!.value.trim();
+      if (/^https:\/\/(on\.|www\.|m\.)?soundcloud\.com\//i.test(url) && url !== last.current.url) return void runSoundcloud(url);
       if (!/^https:\/\/(www\.|m\.)?mixcloud\.com\/[^/]+\/[^/]+/i.test(url) || url === last.current.url) return;
       const mine = ++seq;
       setBusy(true);
@@ -71,6 +72,37 @@ export default function MixcloudAuto({ ids, cover }: { ids: Ids; cover: { value:
       }
     }
 
+    async function runSoundcloud(url: string) {
+      const mine = ++seq;
+      setBusy(true);
+      setMsg(null);
+      try {
+        const res = await fetch(`/api/soundcloud/info?url=${encodeURIComponent(url)}`);
+        if (mine !== seq) return;
+        if (!res.ok) {
+          setMsg({ ok: false, text: res.status === 404 ? t("Lien SoundCloud non reconnu : ouvre le mix dans ton navigateur et copie l'adresse complète (soundcloud.com/artiste/titre).", "SoundCloud link not recognised: open the mix in your browser and copy the full address (soundcloud.com/artist/title).") : t("SoundCloud ne répond pas pour le moment : remplis les champs à la main.", "SoundCloud is not answering right now: fill in the fields by hand.") });
+          return;
+        }
+        const info = (await res.json()) as { url: string; name: string; picture: string | null };
+        // Le lien court est remplacé par l'adresse complète du mix (c'est elle qui est enregistrée).
+        if (info.url && input!.value.trim() === url) input!.value = info.url;
+        last.current.url = info.url || url;
+        const done: string[] = [];
+        if (fill(ids.title, "title", info.name)) done.push(t("titre", "title"));
+        const c = coverRef.current;
+        if (info.picture && (!c.value || c.value === last.current.cover)) {
+          c.set(info.picture);
+          last.current.cover = info.picture;
+          done.push("cover");
+        }
+        setMsg({ ok: true, text: done.length ? `${t("Repris depuis SoundCloud", "Filled from SoundCloud")} : ${done.join(", ")}. ${t("Style et durée sont à saisir : SoundCloud ne les donne pas.", "Style and duration are yours to fill in: SoundCloud does not provide them.")}` : t("Lien SoundCloud reconnu.", "SoundCloud link recognised.") });
+      } catch {
+        if (mine === seq) setMsg({ ok: false, text: t("SoundCloud ne répond pas pour le moment : remplis les champs à la main.", "SoundCloud is not answering right now: fill in the fields by hand.") });
+      } finally {
+        if (mine === seq) setBusy(false);
+      }
+    }
+
     const schedule = () => {
       clearTimeout(timer);
       timer = setTimeout(() => void run(), 500);
@@ -88,5 +120,5 @@ export default function MixcloudAuto({ ids, cover }: { ids: Ids; cover: { value:
   }, [ids.url, ids.title, ids.style, ids.duration, t]);
 
   if (!busy && !msg) return null;
-  return <p className={msg && !msg.ok ? "error" : "muted"} style={{ gridColumn: "1 / -1", margin: 0 }}>{busy ? t("Lecture du mix sur Mixcloud…", "Reading the mix on Mixcloud…") : msg?.text}</p>;
+  return <p className={msg && !msg.ok ? "error" : "muted"} style={{ gridColumn: "1 / -1", margin: 0 }}>{busy ? t("Lecture du lien du mix…", "Reading the mix link…") : msg?.text}</p>;
 }
