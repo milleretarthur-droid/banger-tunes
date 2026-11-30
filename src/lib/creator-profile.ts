@@ -1,3 +1,4 @@
+import { normalizeCrateInput } from "@/lib/discogs-url";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeHttpsUrl } from "@/lib/urls";
 import { slugify } from "@/lib/slug";
@@ -31,7 +32,8 @@ export function parseCreatorForm(form: FormData, pick: CityPick, t: T = frT): { 
   if (!name) return { error: kind === "store" ? t("Indique le nom de ton magasin.", "Enter your shop name.") : t("Indique ton nom de DJ.", "Enter your DJ name.") };
   if (kind === "store" && address.length < 5) return { error: t("Indique l'adresse du magasin (numéro, rue et code postal).", "Enter the shop address (number, street and postcode).") };
   if (!pick.value) return { error: t("Choisis ta ville dans la liste déroulante : tape quelques lettres puis clique sur la bonne proposition.", "Choose your city from the dropdown: type a few letters, then click the right suggestion.") };
-  if (discogsRaw && !safeHttpsUrl(discogsRaw)) return { error: t("Le lien doit être une adresse web en https://…", "The link must be a web address starting with https://…") };
+  const crate = normalizeCrateInput(discogsRaw);
+  if ("error" in crate) return { error: t("Pour ton bac Discogs, écris ton nom de vendeur ou colle le lien de ta page vendeur.", "For your Discogs crate, enter your seller name or paste the link to your seller page.") };
 
   return {
     profile: {
@@ -42,7 +44,7 @@ export function parseCreatorForm(form: FormData, pick: CityPick, t: T = frT): { 
       city: pick.value.city,
       lat: pick.value.lat,
       lng: pick.value.lng,
-      discogs_url: discogsRaw || null,
+      discogs_url: crate.url,
     },
   };
 }

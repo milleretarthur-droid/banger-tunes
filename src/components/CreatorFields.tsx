@@ -50,8 +50,9 @@ export default function CreatorFields({ idPrefix, onCityChange }: Props) {
         <input id={`${idPrefix}-genre`} name="genre" maxLength={80} placeholder="Disco · Boogie" />
       </div>
       <div className="field">
-        <label htmlFor={`${idPrefix}-discogs`}>{t("Lien de ta boutique en ligne (facultatif)", "Link to your online shop (optional)")}</label>
-        <input id={`${idPrefix}-discogs`} name="discogs_url" type="url" placeholder="https://…" />
+        <label htmlFor={`${idPrefix}-discogs`}>{t("Ton bac Discogs : nom de vendeur ou lien (facultatif)", "Your Discogs crate: seller name or link (optional)")}</label>
+        <input id={`${idPrefix}-discogs`} name="discogs_url" placeholder="zipomax" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+        <span className="hint">{t("Il est gardé en mémoire : plus besoin de le retaper quand tu crées un mix.", "It is remembered: no need to retype it when you build a mix.")}</span>
       </div>
     </>
   );
