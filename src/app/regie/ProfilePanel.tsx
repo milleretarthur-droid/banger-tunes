@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeCrateInput } from "@/lib/discogs-url";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import CityPicker, { type CityValue } from "@/components/CityPicker";
@@ -35,8 +36,9 @@ export default function ProfilePanel({ dj, onSaved }: Props) {
     const name = String(form.get("name") ?? "").trim();
     const { value: cityValue, typed: cityTyped } = cityRef.current;
     const discogsRaw = String(form.get("discogs_url") ?? "").trim();
-    if (discogsRaw && !safeHttpsUrl(discogsRaw)) {
-      setMsg({ ok: false, text: t("Le lien doit être une adresse web en https://…", "The link must be a web address starting with https://…") });
+    const crate = normalizeCrateInput(discogsRaw);
+    if ("error" in crate) {
+      setMsg({ ok: false, text: t("Pour ton bac Discogs, écris ton nom de vendeur ou colle le lien de ta page vendeur.", "For your Discogs crate, enter your seller name or paste the link to your seller page.") });
       return;
     }
 
@@ -51,7 +53,7 @@ export default function ProfilePanel({ dj, onSaved }: Props) {
       address: dj.kind === "store" ? String(form.get("address") ?? "").trim().slice(0, 200) || null : null,
       genre: String(form.get("genre") ?? "").trim() || null,
       bio: String(form.get("bio") ?? "").trim() || null,
-      discogs_url: discogsRaw || null,
+      discogs_url: crate.url,
       photo_url: photo,
       city: cityValue?.city ?? null,
       lat: cityValue?.lat ?? null,
@@ -100,8 +102,9 @@ export default function ProfilePanel({ dj, onSaved }: Props) {
             <CityPicker id="p-city" initial={dj} onChange={(value, typed) => { cityRef.current = { value, typed }; }} />
           </div>
           <div className="field">
-            <label htmlFor="p-discogs">{t("Boutique en ligne (lien)", "Online shop (link)")}</label>
-            <input id="p-discogs" name="discogs_url" type="url" defaultValue={dj.discogs_url ?? ""} placeholder="https://…" />
+            <label htmlFor="p-discogs">{t("Mon bac Discogs (nom de vendeur ou lien)", "My Discogs crate (seller name or link)")}</label>
+            <input id="p-discogs" name="discogs_url" defaultValue={dj.discogs_url ?? ""} placeholder="zipomax" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+            <span className="hint">{t("Il est gardé en mémoire : il se charge tout seul quand tu crées un mix.", "It is remembered: it loads by itself when you build a mix.")}</span>
           </div>
           <ImageUpload
             userId={dj.user_id ?? ""}

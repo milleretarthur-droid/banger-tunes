@@ -89,6 +89,15 @@ export default function MixEditorPage() {
       });
   }, [bac.loaded, bac.items, profileSeller, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Un bac chargé avec succès est gardé en mémoire dans le profil (s'il n'en a pas encore) : plus besoin de le retaper.
+  const autoSaved = useRef(false);
+  useEffect(() => {
+    const l = bac.loaded;
+    if (autoSaved.current || state !== "ok" || !dj || dj.discogs_url || !l || !l.seller || bac.items.length === 0) return;
+    autoSaved.current = true;
+    void saveCrateInProfile(l.seller);
+  }, [bac.loaded, bac.items, profileSeller, state, dj]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Premier chargement automatique du bac du profil.
   const autoLoaded = useRef(false);
   useEffect(() => {
@@ -241,8 +250,8 @@ export default function MixEditorPage() {
   }
 
   /** Enregistre le bac saisi dans le profil du DJ (il se charge ensuite tout seul à chaque ouverture). */
-  async function saveCrateInProfile() {
-    const username = parseSellerUsername(seller);
+  async function saveCrateInProfile(name?: string) {
+    const username = parseSellerUsername(name ?? seller);
     if (!sb || !dj || !username) return;
     const { data, error: err } = await sb.from("djs").update({ discogs_url: `https://www.discogs.com/seller/${username}/profile` }).eq("id", dj.id).select().single();
     if (err) return fail(t("Enregistrement du bac impossible", "Could not save the crate"), err.message);
