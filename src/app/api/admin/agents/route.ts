@@ -13,9 +13,10 @@ export async function GET(req: NextRequest) {
   if (ctx instanceof NextResponse) return ctx;
   const q = req.nextUrl.searchParams.get("day") ?? "";
   const day = DAY.test(q) ? q : parisToday();
-  const [items, days] = await Promise.all([
+  const [items, days, decisions] = await Promise.all([
     ctx.sb.from("agent_journal").select("id,day,agent,title,summary,body,status,note,created_at,updated_at").eq("day", day).order("agent").order("created_at"),
     ctx.sb.from("agent_journal").select("day,status").order("day", { ascending: false }).limit(400),
+    ctx.sb.from("agent_decisions").select("id,day,agent,question,why,options,reco,answer,note,created_at,answered_at").order("created_at", { ascending: false }).limit(40),
   ]);
   if (items.error) return NextResponse.json({ items: [], day, days: [], tableMissing: true });
   const perDay = new Map<string, { total: number; toValidate: number }>();
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
     perDay.set(r.day, e);
   }
   return NextResponse.json({
-    items: items.data ?? [], day, today: parisToday(), tableMissing: false,
+    items: items.data ?? [], decisions: decisions.data ?? [], day, today: parisToday(), tableMissing: false,
     days: [...perDay.entries()].slice(0, 14).map(([d, v]) => ({ day: d, ...v })),
   });
 }
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
-  const body = (await req.json().catch(() => null)) as { id?: unknown; status?: unknown; note?: unknown; action?: unknown; day?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { id?: unknown; status?: unknown; note?: unknown; action?: unknown; day?: unknown; answer?: unknown } | null;
   const now = new Date().toISOString();
 
   if (body?.action === "validate_all") {
@@ -46,6 +47,24 @@ export async function POST(req: NextRequest) {
     const { data, error } = await ctx.sb.from("agent_journal").update({ status: "valide", updated_at: now }).eq("day", day).eq("status", "a_valider").select("id");
     if (error) return NextResponse.json({ error: "Validation impossible." }, { status: 500 });
     return NextResponse.json({ ok: true, count: data?.length ?? 0 });
+  }
+
+  if (body?.action === "answer_decision") {
+    const did = typeof body.id === "string" ? body.id : "";
+    if (!/^[0-9a-f-]{36}$/.test(did)) return NextResponse.json({ error: "Décision inconnue." }, { status: 400 });
+    const patch: Record<string, string | null> = {};
+    for (const f of ["answer", "note"] as const) {
+      const v = (body as Record<string, unknown>)[f];
+      if (v === undefined) continue;
+      if (v !== null && typeof v !== "string") return NextResponse.json({ error: "Valeur invalide." }, { status: 400 });
+      const t = (v ?? "").trim();
+      if (t.length > 2000) return NextResponse.json({ error: "Texte trop long (2 000 caractères)." }, { status: 400 });
+      patch[f] = t || null;
+    }
+    if (patch.answer !== undefined) patch.answered_at = patch.answer ? now : null;
+    const { error } = await ctx.sb.from("agent_decisions").update(patch).eq("id", did);
+    if (error) return NextResponse.json({ error: "Enregistrement impossible." }, { status: 500 });
+    return NextResponse.json({ ok: true });
   }
 
   const id = typeof body?.id === "string" ? body.id : "";
