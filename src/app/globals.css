@@ -996,3 +996,14 @@ img { display: block; max-width: 100%; }
 .dig-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .dig-chips .chip { text-decoration: none; }
 .dig-note { margin-top: 22px; font-size: 12px; }
+
+/* Lot 29 : journal quotidien des agents (admin) */
+.agents-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.agents-counts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.agent-badge { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; white-space: nowrap; background: var(--line); }
+.agent-badge.is-a_valider { background: #e9b949; color: #111; }
+.agent-badge.is-valide { background: #3aa76d; color: #fff; }
+.agent-badge.is-a_modifier { background: var(--red); color: #fff; }
+.agent-card.is-valide { opacity: .65; }
+.agent-card.is-a_modifier { border-color: var(--red); }
+.agent-body { white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; background: rgba(127,127,127,.1); border-radius: 6px; padding: 12px; margin-top: 8px; max-height: 420px; overflow: auto; }
