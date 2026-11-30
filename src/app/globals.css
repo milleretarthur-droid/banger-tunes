@@ -1048,3 +1048,12 @@ img { display: block; max-width: 100%; }
 .tl-summary { margin: 10px 0 6px; }
 .tl-empty { border: 1px dashed var(--line); border-radius: 12px; padding: 14px; color: var(--paper-dim); font-size: 14px; margin-bottom: 10px; }
 .digger-buy-note { font-size: 12px; margin: 0; }
+
+/* Fiche du mix repliée : aperçu + Enregistrer / Modifier */
+.mix-preview { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.mix-preview-art { width: 84px; height: 84px; border-radius: 6px; object-fit: cover; flex: none; }
+.mix-preview-none { display: grid; place-items: center; background: var(--surface-2, var(--line)); font-size: 28px; }
+.mix-preview-body { flex: 1 1 200px; min-width: 0; }
+.mix-preview-title { font-weight: 600; margin: 0 0 4px; overflow-wrap: anywhere; }
+.mix-preview-actions { margin: 0; }
+.add-manual > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

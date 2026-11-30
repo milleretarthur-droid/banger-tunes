@@ -57,6 +57,9 @@ export default function MixEditorPage() {
   const bac = useBac();
   const [seller, setSeller] = useState("");
   const [cover, setCover] = useState<string | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [draft, setDraft] = useState<{ title: string; style: string; duration: string } | null>(null);
   const tracksRef = useRef<MixTrack[]>([]);
   tracksRef.current = tracks;
   const profileSeller = dj ? parseSellerUsername(dj.discogs_url ?? "") : null;
@@ -137,6 +140,8 @@ export default function MixEditorPage() {
     if (err) return fail(t("Enregistrement impossible", "Could not save"), `${err.message} (${t("le SQL du lot 22 a-t-il été lancé dans Supabase ?", "has the lot 22 SQL been run in Supabase?")})`);
     if (cover !== mix.cover_url) void removeOldImage(sb, mix.cover_url);
     setMix(data as Mix);
+    setDraft(null);
+    setEditOpen(false);
     setInfo(t("Enregistré.", "Saved."));
   }
 
@@ -307,7 +312,30 @@ export default function MixEditorPage() {
       </p>
 
       <h2 className="display">{t("Le mix", "The mix")}</h2>
-      <form className="panel form-grid" onSubmit={saveMix}>
+      <form
+        className="panel"
+        onSubmit={saveMix}
+        onInput={(e) => {
+          const f = e.currentTarget;
+          const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | null)?.value ?? "";
+          setDraft({ title: v("title"), style: v("style"), duration: v("duration") });
+        }}
+      >
+        <div className="mix-preview">
+          {cover ? <img className="mix-preview-art" src={cover} alt="" /> : <div className="mix-preview-art mix-preview-none" aria-hidden="true">♪</div>}
+          <div className="mix-preview-body">
+            <p className="mix-preview-title">{draft?.title || mix.title}</p>
+            <p className="muted">
+              {[mixTypeLabel(mix), (draft ? draft.style : mix.style) || null, (draft ? draft.duration : mix.duration_minutes) ? `${draft ? draft.duration : mix.duration_minutes} min` : null, PLATFORM_LABEL[mix.platform]].filter(Boolean).join(" · ")}
+            </p>
+            {info && <p className="info">{info}</p>}
+          </div>
+          <div className="control-meta mix-preview-actions">
+            <button className="btn" type="submit">{t("Enregistrer", "Save")}</button>
+            <button className="btn-ghost" type="button" aria-expanded={editOpen} onClick={() => setEditOpen((o) => !o)}>{editOpen ? t("Replier", "Fold") : t("Modifier", "Edit")}</button>
+          </div>
+        </div>
+        <div className="form-grid" style={{ display: editOpen ? undefined : "none", marginTop: 18 }}>
         <div className="field">
           <label htmlFor="m-title">{t("Titre", "Title")}</label>
           <input id="m-title" name="title" required maxLength={120} defaultValue={mix.title} />
@@ -316,7 +344,7 @@ export default function MixEditorPage() {
           <label htmlFor="m-url">{t("Lien du mix", "Mix link")}</label>
           <input id="m-url" name="url" type="url" required defaultValue={mix.url} />
         </div>
-        <MixcloudAuto ids={{ url: "m-url", title: "m-title", style: "m-style", duration: "m-duration" }} cover={{ value: cover, set: setCover }} />
+        <MixcloudAuto ids={{ url: "m-url", title: "m-title", style: "m-style", duration: "m-duration" }} cover={{ value: cover, set: setCover }} onFilled={(text) => { setInfo(`${text} ${t("Vérifie, puis enregistre.", "Check, then save.")}`); setEditOpen(false); }} />
         <div className="field">
           <label htmlFor="m-kind">{t("Type", "Type")}</label>
           <select id="m-kind" name="kind" defaultValue={mix.kind === "auto" ? "auto" : "mix"}>
@@ -341,7 +369,7 @@ export default function MixEditorPage() {
           <button className="btn" type="submit">{t("Enregistrer", "Save")}</button>
           <button className="btn-ghost" type="button" onClick={deleteMix}>{t("Supprimer le mix", "Delete the mix")}</button>
         </div>
-        {info && <p className="info">{info}</p>}
+        </div>
       </form>
 
       <h2 className="display">{t("Les disques du mix", "Records in the mix")}</h2>
@@ -393,7 +421,9 @@ export default function MixEditorPage() {
           ))
         )}
 
-        <form className="form-grid" onSubmit={addTrack} style={{ marginTop: 22 }}>
+        <details className="add-manual" open={addOpen} onToggle={(e) => setAddOpen(e.currentTarget.open)} style={{ marginTop: 22 }}>
+        <summary className="link">{t("Ajouter un disque à la main (option)", "Add a record by hand (optional)")}</summary>
+        <form className="form-grid" onSubmit={addTrack} style={{ marginTop: 14 }}>
           <div className="field">
             <label htmlFor="mt-title">{t("Titre", "Title")}</label>
             <input id="mt-title" name="title" required maxLength={160} />
@@ -428,6 +458,7 @@ export default function MixEditorPage() {
           )}
           <button className="btn" type="submit">{t("Ajouter le disque", "Add the record")}</button>
         </form>
+        </details>
         {error && <p className="error">{error}</p>}
         {info && <p className="info">{info}</p>}
 
