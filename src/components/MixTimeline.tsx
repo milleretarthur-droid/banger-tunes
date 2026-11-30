@@ -8,7 +8,7 @@ import type { BacRecord } from "@/app/mes-mixes/[slug]/ImportBac";
 import { formatTimestamp, mixEmbedUrl, PLATFORM_LABEL } from "@/lib/mixes";
 import type { Mix, MixTrack } from "@/lib/types";
 
-export const MAX_LANES = 8;
+export const MAX_LANES = 30;
 const BLOCK_SECONDS = 240; // largeur visuelle d'un disque sur la piste
 const SNAP = 5;
 const MIN_SEGMENT = 15; // durée minimale d'un disque sur la piste
@@ -31,6 +31,14 @@ function freeSpot(list: MixTrack[], spot: Spot, ignoreId: string | null, len: nu
   if (!clash(spot.lane)) return spot;
   for (let n = 1; n <= MAX_LANES; n++) if (!clash(n)) return { ...spot, lane: n };
   return spot;
+}
+
+/** Première piste vide, sinon une nouvelle piste à la suite (jusqu'à MAX_LANES). */
+function newLane(list: MixTrack[]): number {
+  const used = new Set(list.filter((x) => x.start_seconds != null).map((x) => laneOf(x) as number));
+  const top = Math.max(0, ...used);
+  for (let n = 1; n <= top; n++) if (!used.has(n)) return n;
+  return Math.min(top + 1, MAX_LANES);
 }
 
 const loaded = new Map<string, Promise<void>>();
@@ -99,6 +107,9 @@ export default function MixTimeline({
   const [extraLanes, setExtraLanes] = useState(2);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [hover, setHover] = useState<Spot | null>(null);
+  const [laneDrag, setLaneDrag] = useState<{ from: number; over: number | null } | null>(null);
+  const laneDragRef = useRef(laneDrag);
+  laneDragRef.current = laneDrag;
   const [resize, setResize] = useState<{ id: string; edge: "start" | "end"; start: number; end: number } | null>(null);
   const resizeRef = useRef(resize);
   resizeRef.current = resize;
@@ -237,7 +248,11 @@ export default function MixTimeline({
       const moved = Math.hypot(clientX - d.startX, clientY - d.startY) > 5;
       const spot = spotAt(clientX, clientY, d.offset);
       if (d.src.kind === "crate") {
-        if (moved && spot) void onDropCrate(d.src.rec, freeSpot(tracks, spot, null, BLOCK_SECONDS));
+        if (moved && spot) {
+          // Chaque disque ajouté au mix a sa propre piste : posé sur une piste déjà occupée, il ouvre une nouvelle piste.
+          const occupied = tracks.some((x) => x.start_seconds != null && laneOf(x) === spot.lane);
+          void onDropCrate(d.src.rec, occupied ? { ...spot, lane: newLane(tracks) } : spot);
+        }
         return;
       }
       const id = d.src.id;
@@ -284,16 +299,52 @@ export default function MixTimeline({
   const laneEmpty = (n: number) => !placed.some((x) => (laneOf(x) ?? 1) === n);
   const draggingId = drag?.src.kind === "track" ? drag.src.id : null;
 
-  /**
-   * « + » : ajoute le disque à la suite du mix, en alternant les pistes (1, 2, 1, 2…) comme deux platines.
-   * Une piste supplémentaire apparaît toute seule dès qu'un chevauchement l'exige.
-   */
+  /** « + » : ajoute le disque à la suite du mix, sur une nouvelle piste (une piste par disque). */
   function quickAdd(rec: BacRecord) {
-    const last = placed.reduce<MixTrack | null>((m, x) => (!m || (x.start_seconds ?? 0) >= (m.start_seconds ?? 0) ? x : m), null);
     const end = placed.reduce((m, x) => Math.max(m, endOf(x)), 0);
-    const wanted: Spot = { lane: last ? (laneOf(last) === 1 ? 2 : 1) : 1, start: Math.min(end, Math.max(total - SNAP, 0)) };
-    void onDropCrate(rec, freeSpot(tracks, wanted, null, BLOCK_SECONDS));
+    void onDropCrate(rec, { lane: newLane(tracks), start: Math.min(end, Math.max(total - SNAP, 0)) });
   }
+
+  /** Permute deux pistes (tous leurs disques changent de piste) : on glisse le nom d'une piste sur une autre. */
+  async function swapLanes(a: number, b: number) {
+    if (a === b) return;
+    const moves = placed.filter((x) => laneOf(x) === a || laneOf(x) === b).map((x) => onPlace(x, { lane: laneOf(x) === a ? b : a, start: x.start_seconds ?? 0 }));
+    await Promise.all(moves);
+  }
+
+  const laneAt = (clientY: number): number | null => {
+    for (let i = 0; i < laneCount; i++) {
+      const r = laneRefs.current[i]?.getBoundingClientRect();
+      if (r && clientY >= r.top - 4 && clientY <= r.bottom + 4) return i + 1;
+    }
+    return null;
+  };
+
+  function beginLaneDrag(e: React.PointerEvent, n: number) {
+    e.preventDefault();
+    setLaneDrag({ from: n, over: n });
+  }
+
+  const laneDragging = laneDrag !== null;
+  useEffect(() => {
+    if (!laneDragging) return;
+    const move = (e: PointerEvent) => setLaneDrag((cur) => (cur ? { ...cur, over: laneAt(e.clientY) } : cur));
+    const up = (e: PointerEvent) => {
+      const cur = laneDragRef.current;
+      setLaneDrag(null);
+      const target = laneAt(e.clientY);
+      if (cur && target != null) void swapLanes(cur.from, target);
+    };
+    const cancel = () => setLaneDrag(null);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+    };
+  }, [laneDragging]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="tl">
@@ -316,8 +367,8 @@ export default function MixTimeline({
         </div>
         {Array.from({ length: laneCount }, (_, i) => i + 1).map((n) => (
           <div key={n} className="tl-row">
-            <span className="tl-lane-name">{t("Piste", "Track")} {n}</span>
-            <div ref={(el) => { laneRefs.current[n - 1] = el; }} className={`tl-lane${hover?.lane === n ? " is-hover" : ""}`}>
+            <span className={`tl-lane-name is-grab${laneDrag?.from === n ? " is-lifted" : ""}`} onPointerDown={(e) => beginLaneDrag(e, n)} title={t("Glisse sur une autre piste pour permuter l'ordre des pistes", "Drag onto another track to swap their order")}>⠿ {t("Piste", "Track")} {n}</span>
+            <div ref={(el) => { laneRefs.current[n - 1] = el; }} className={`tl-lane${hover?.lane === n || (laneDrag && laneDrag.over === n && laneDrag.from !== n) ? " is-hover" : ""}`}>
               {placed
                 .filter((x) => (laneOf(x) ?? 1) === n)
                 .map((tk) => {
