@@ -326,8 +326,8 @@ export default function Digger({ username, configured }: { username: string; con
     <div className="digger">
       <header className="digger-top">
         <div>
-          <span className="digger-kicker">{t("Le bac de", "The crate of")}</span>
-          <h1 className="display">{username}</h1>
+          <h1 className="display">{t("Le bac de", "The crate of")} {username}</h1>
+          {hasStage && <p className="sub">{items.length} {t("disques en vente", "records for sale")}</p>}
         </div>
         {hasStage && (
           <div className="digger-meta">
@@ -366,10 +366,15 @@ export default function Digger({ username, configured }: { username: string; con
                 ))}
               </div>
               <p className="digger-track">{videos[vIdx]?.title || (cm === "loading" || !cm ? t("Chargement…", "Loading…") : "")}</p>
-              <h2 className="digger-title">{current.artist}<span>{current.title}</span></h2>
-              <p className="digger-details">{[current.label, current.year, current.format, current.condition].filter(Boolean).join(" · ")}</p>
+              <h2 className="digger-title">{current.title}</h2>
+              <p className="digger-details">{[current.artist, price, current.condition].filter(Boolean).join(" · ")}</p>
 
-              <div className="digger-controls digger-controls-card">{controls}</div>
+              <div className="digger-controls digger-controls-card">
+                <button className="digger-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")}>◀</button>
+                <a className="btn digger-buy" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>{t("Acheter chez le vendeur", "Buy from the seller")}</a>
+                <button className="digger-ctl" onClick={() => { track("skip"); goRelease(1); }} aria-label={t("Disque suivant", "Next record")}>▶</button>
+              </div>
+              <div className="digger-controls digger-controls-extra">{controls}</div>
 
               <p className="hint digger-buy-note">{t("« Acheter » ouvre l'annonce du vendeur sur Discogs.", "“Buy” opens the seller's listing on Discogs.")}</p>
               {skipped > 0 && <p className="hint">{t(`${skipped} disque(s) ou piste(s) sans extrait lisible ont été sautés.`, `${skipped} record(s) or track(s) without a playable preview were skipped.`)}</p>}
@@ -379,15 +384,15 @@ export default function Digger({ username, configured }: { username: string; con
         </div>
 
         <aside className="digger-crate" aria-label={t("Le bac", "The crate")}>
-          <h3 className="digger-crate-title">{t("Dans le bac", "In the crate")}</h3>
+          <h3 className="digger-crate-title">{t("Dans le bac", "In the crate")} · {items.length}</h3>
           <ol className="digger-crate-list" ref={crateRef}>
             {items.map((it, i) => {
               const pr = money(it.price, it.currency, lang);
               return (
                 <li key={it.listingId} className={i === index ? "on" : i < index ? "done" : ""}>
                   <button onClick={() => jumpTo(i)}>
-                    <span className="n">{i === index && playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : i + 1}</span>
-                    <span className="t"><strong>{it.artist}</strong><em>{it.title}</em></span>
+                    <span className="n">{i === index ? (playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : "▶") : "⠿"}</span>
+                    <span className="t"><strong>{it.title}</strong><em>{it.artist}</em></span>
                     {pr && <span className="p">{pr}</span>}
                   </button>
                 </li>
@@ -406,7 +411,6 @@ export default function Digger({ username, configured }: { username: string; con
           </div>
           {price && <b className="digger-price">{price}</b>}
           <button type="button" className="btn-ghost digger-dig" onClick={() => setDigFor(current)}>🔎 {t("Creuser", "Dig deeper")}</button>
-          <a className="btn" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} title={t("Acheter chez le vendeur, sur Discogs", "Buy from the seller, on Discogs")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>{t("Acheter", "Buy")} ↗</a>
         </div>
       )}
       {digFor && <DigPanel listingId={digFor.listingId} artist={digFor.artist} title={digFor.title} seller={username} onClose={() => setDigFor(null)} />}

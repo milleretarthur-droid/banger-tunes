@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { LiveCard } from "@/components/LiveCard";
-import { MixCard } from "@/components/MixCard";
-import { DURATION_BUCKETS, isAuto } from "@/lib/mixes";
+import Link from "next/link";
+import { DURATION_BUCKETS, formatDuration, isAuto, mixTypeLabel } from "@/lib/mixes";
 import type { LiveWithDj, MixWithDj } from "@/lib/types";
 import { useLang, useT } from "@/lib/i18n";
 
@@ -93,47 +93,19 @@ export default function ExplorerView({ lives, mixes = [], initialStatus = "all" 
 
   return (
     <div className="section">
-      <h1 className="display" style={{ fontSize: "clamp(34px,5vw,56px)", marginBottom: 20 }}>{t("Explorer", "Explore")}</h1>
-
-      <input
-        className="explorer-search"
-        type="search"
-        placeholder={t("Chercher un style, un DJ, un magasin, une ville…", "Search for a style, a DJ, a shop, a city…")}
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        aria-label={t("Rechercher", "Search")}
-      />
+      <h1 className="display" style={{ fontSize: "clamp(34px,5vw,56px)", marginBottom: 6 }}>{t("Écouter", "Listen")}</h1>
+      <p className="sub" style={{ marginTop: 0 }}>{t("Peu de mots, le disque d'abord.", "Few words, the record first.")}</p>
 
       <div className="filter-row" role="group" aria-label={t("Type", "Type")}>
-        {([["all", t("Tous les types", "All types")], ["live", "Live"], ["mix", "Mix"], ["auto", "Auto mix"]] as [TypeFilter, string][]).map(([id, label]) => (
+        {([["all", t("Tous", "All")], ["live", "Live"], ["mix", "Mix"], ["auto", "Auto mix"]] as [TypeFilter, string][]).map(([id, label]) => (
           <button key={id} className={`chip${type === id ? " is-selected" : ""}`} onClick={() => setType(id)}>
-            {label}
-          </button>
-        ))}
-        {mixes.length > 0 && <span className="filter-sep" />}
-        {mixes.length > 0 && DURATION_BUCKETS.map((b) => (
-          <button key={b.id} className={`chip${duration === b.id ? " is-selected" : ""}`} onClick={() => setDuration(duration === b.id ? null : b.id)}>
-            {lang === "en" ? b.en : b.fr}
-          </button>
-        ))}
-      </div>
-
-      <div className="filter-row" role="group" aria-label={t("Statut", "Status")}>
-        {statusTabs.map(([id, label]) => (
-          <button key={id} className={`chip${status === id ? " is-selected" : ""}`} onClick={() => setStatus(id)}>
-            {label}
-          </button>
-        ))}
-        <span className="filter-sep" />
-        {([["all", t("DJ et magasins", "DJs and shops")], ["dj", "DJ"], ["store", t("Magasins", "Shops")]] as [KindFilter, string][]).map(([id, label]) => (
-          <button key={id} className={`chip${kind === id ? " is-selected" : ""}`} onClick={() => setKind(id)}>
             {label}
           </button>
         ))}
       </div>
 
       {genres.length > 0 && (
-        <div className="filter-row" role="group" aria-label={t("Styles", "Styles")}>
+        <div className="filter-row" role="group" aria-label={t("Style", "Style")}>
           {genres.map((g) => (
             <button key={g} className={`chip${genre === g ? " is-selected" : ""}`} onClick={() => setGenre(genre === g ? null : g)}>
               {g}
@@ -141,6 +113,41 @@ export default function ExplorerView({ lives, mixes = [], initialStatus = "all" 
           ))}
         </div>
       )}
+
+      {mixes.length > 0 && (
+        <div className="filter-row" role="group" aria-label={t("Durée", "Duration")}>
+          {DURATION_BUCKETS.map((b) => (
+            <button key={b.id} className={`chip${duration === b.id ? " is-selected" : ""}`} onClick={() => setDuration(duration === b.id ? null : b.id)}>
+              {lang === "en" ? b.en : b.fr}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <details className="more-filters">
+        <summary className="link">{t("Plus de filtres", "More filters")}</summary>
+        <input
+          className="explorer-search"
+          type="search"
+          placeholder={t("Chercher un style, un DJ, un magasin, une ville…", "Search for a style, a DJ, a shop, a city…")}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label={t("Rechercher", "Search")}
+        />
+        <div className="filter-row" role="group" aria-label={t("Statut", "Status")}>
+          {statusTabs.map(([id, label]) => (
+            <button key={id} className={`chip${status === id ? " is-selected" : ""}`} onClick={() => setStatus(id)}>
+              {label}
+            </button>
+          ))}
+          <span className="filter-sep" />
+          {([["all", t("DJ et magasins", "DJs and shops")], ["dj", "DJ"], ["store", t("Magasins", "Shops")]] as [KindFilter, string][]).map(([id, label]) => (
+            <button key={id} className={`chip${kind === id ? " is-selected" : ""}`} onClick={() => setKind(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </details>
 
       <div className="explorer-bar">
         <p className="muted">
@@ -164,14 +171,30 @@ export default function ExplorerView({ lives, mixes = [], initialStatus = "all" 
       )}
 
       {filtered.length + filteredMixes.length > 0 ? (
-        <div className="grid">
-          {filtered.map((l) => (
-            <LiveCard key={l.id} live={l} lang={lang} />
-          ))}
-          {filteredMixes.map((m) => (
-            <MixCard key={m.id} mix={m} djName={m.dj?.name} />
-          ))}
-        </div>
+        <>
+          {filteredMixes.length > 0 && (
+            <ul className="list">
+              {filteredMixes.map((m) => (
+                <li key={m.id}>
+                  <Link href={`/mix/${m.slug}`} className="list-row">
+                    <div>
+                      <div className="t">{m.title} · {mixTypeLabel(m)}</div>
+                      <div className="a">{[m.style, m.duration_minutes ? formatDuration(m.duration_minutes) : null, m.dj?.name ? t(`par ${m.dj.name}`, `by ${m.dj.name}`) : null].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    <span className="p" aria-hidden="true">▶</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {filtered.length > 0 && (
+            <div className="grid" style={filteredMixes.length ? { marginTop: 22 } : undefined}>
+              {filtered.map((l) => (
+                <LiveCard key={l.id} live={l} lang={lang} />
+              ))}
+            </div>
+          )}
+        </>
       ) : (
         <p className="empty">{t("Rien ne correspond à ta recherche.", "Nothing matches your search.")}</p>
       )}

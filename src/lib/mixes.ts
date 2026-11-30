@@ -101,11 +101,9 @@ export function formatDuration(minutes: number): string {
 
 export type DurationBucket = { id: string; min: number; max: number; fr: string; en: string };
 export const DURATION_BUCKETS: DurationBucket[] = [
-  { id: "d30", min: 1, max: 30, fr: "30 min ou moins", en: "30 min or less" },
-  { id: "d60", min: 31, max: 60, fr: "30 min – 1 h", en: "30 min – 1 h" },
-  { id: "d90", min: 61, max: 90, fr: "1 h – 1 h 30", en: "1 h – 1 h 30" },
-  { id: "d120", min: 91, max: 120, fr: "1 h 30 – 2 h", en: "1 h 30 – 2 h" },
-  { id: "d120p", min: 121, max: 1440, fr: "Plus de 2 h", en: "Over 2 h" },
+  { id: "d30", min: 1, max: 45, fr: "30 min", en: "30 min" },
+  { id: "d60", min: 46, max: 90, fr: "1 h", en: "1 h" },
+  { id: "d120p", min: 91, max: 1440, fr: "2 h et +", en: "2 h +" },
 ];
 
 /** Normalise un style saisi : espaces nettoyés, 40 caractères maximum, null si vide. */
