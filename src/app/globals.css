@@ -976,3 +976,23 @@ img { display: block; max-width: 100%; }
 .tl-handle-l { left: -2px; }
 .tl-handle-r { right: -2px; }
 .tl-block .tl-label { left: 18px; }
+
+/* Creuser à partir de ce disque */
+.digger-dig { white-space: nowrap; }
+.dig-overlay { position: fixed; inset: 0; z-index: 950; background: rgba(0, 0, 0, 0.55); display: flex; justify-content: flex-end; align-items: stretch; }
+.dig-panel { width: min(460px, 100%); height: 100%; overflow-y: auto; background: var(--bg); border-left: 1px solid var(--line); padding: 18px 18px 28px; }
+.dig-panel header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.dig-panel h3 { margin: 4px 0 0; font: 700 18px "Inter", sans-serif; line-height: 1.25; }
+.dig-kicker { margin: 0; font: 600 11px "Inter", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.dig-panel h4 { margin: 20px 0 8px; font: 600 12px "Inter", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--paper-dim); }
+.dig-list { list-style: none; margin: 0; padding: 0; }
+.dig-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dig-main { display: flex; flex-direction: column; min-width: 0; }
+.dig-main strong, .dig-main em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; }
+.dig-main em { color: var(--paper-dim); font-size: 13px; }
+.dig-src { grid-column: 1; font-size: 12px; color: var(--paper-dim); }
+.dig-src a { color: var(--gold); }
+.dig-list .chip { grid-row: 1 / span 2; grid-column: 2; text-decoration: none; }
+.dig-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dig-chips .chip { text-decoration: none; }
+.dig-note { margin-top: 22px; font-size: 12px; }
