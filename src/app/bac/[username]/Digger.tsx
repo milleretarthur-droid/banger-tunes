@@ -1,6 +1,7 @@
 "use client";
 
 import { useConsent } from "@/lib/consent";
+import { trackUsage, type UsageEvent } from "@/lib/usage";
 import DigPanel from "@/components/DigPanel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, useT } from "@/lib/i18n";
@@ -159,16 +160,24 @@ export default function Digger({ username, configured }: { username: string; con
   }, [current, cm, goRelease]);
 
   // ---------- Lecteur YouTube ----------
+  const { consent, ready: consentReady, accept: acceptMedia } = useConsent();
+  // Mesure anonyme : uniquement après « Accepter » sur la bannière.
+  const consentRef = useRef(consent);
+  consentRef.current = consent;
+  const track = useCallback((e: UsageEvent) => {
+    if (consentRef.current === "yes") trackUsage(e, username);
+  }, [username]);
   const actions = useRef({ ended: () => {}, broken: () => {} });
   actions.current = {
-    ended: () => goVideo(1),
+    ended: () => {
+      track("listen_complete");
+      goVideo(1);
+    },
     broken: () => {
       setSkipped((s) => s + 1);
       goVideo(dir.current);
     },
   };
-
-  const { consent, ready: consentReady, accept: acceptMedia } = useConsent();
 
   useEffect(() => {
     if (consent !== "yes") return; // rien n'est chargé depuis YouTube avant le consentement
@@ -263,14 +272,14 @@ export default function Digger({ username, configured }: { username: string; con
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.key === "ArrowDown") { e.preventDefault(); goRelease(1); }
+      if (e.key === "ArrowDown") { e.preventDefault(); track("skip"); goRelease(1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); goRelease(-1); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); goVideo(1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); track("skip"); goVideo(1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); goVideo(-1); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goRelease, goVideo]);
+  }, [goRelease, goVideo, track]);
 
   function onTouchEnd(e: React.TouchEvent) {
     const s = touch.current;
@@ -278,8 +287,13 @@ export default function Digger({ username, configured }: { username: string; con
     if (!s) return;
     const dx = e.changedTouches[0].clientX - s.x;
     const dy = e.changedTouches[0].clientY - s.y;
-    if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) goRelease(dy < 0 ? 1 : -1);
-    else if (Math.abs(dx) > 60) goVideo(dx < 0 ? 1 : -1);
+    if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
+      if (dy < 0) track("skip");
+      goRelease(dy < 0 ? 1 : -1);
+    } else if (Math.abs(dx) > 60) {
+      if (dx < 0) track("skip");
+      goVideo(dx < 0 ? 1 : -1);
+    }
   }
 
   const errorText: Record<string, string> = {
@@ -295,8 +309,8 @@ export default function Digger({ username, configured }: { username: string; con
       <button className="digger-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")} title={t("Disque précédent", "Previous record")}>⏮</button>
       <button className="digger-ctl" onClick={() => goVideo(-1)} aria-label={t("Piste précédente", "Previous track")} title={t("Piste précédente", "Previous track")}>◀</button>
       <button className="digger-ctl big" onClick={togglePlay} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{playing ? "❚❚" : "▶"}</button>
-      <button className="digger-ctl" onClick={() => goVideo(1)} aria-label={t("Piste suivante", "Next track")} title={t("Piste suivante", "Next track")}>▶</button>
-      <button className="digger-ctl" onClick={() => goRelease(1)} aria-label={t("Disque suivant", "Next record")} title={t("Disque suivant", "Next record")}>⏭</button>
+      <button className="digger-ctl" onClick={() => { track("skip"); goVideo(1); }} aria-label={t("Piste suivante", "Next track")} title={t("Piste suivante", "Next track")}>▶</button>
+      <button className="digger-ctl" onClick={() => { track("skip"); goRelease(1); }} aria-label={t("Disque suivant", "Next record")} title={t("Disque suivant", "Next record")}>⏭</button>
     </>
   );
   const crateRef = useRef<HTMLOListElement | null>(null);
@@ -391,7 +405,7 @@ export default function Digger({ username, configured }: { username: string; con
           </div>
           {price && <b className="digger-price">{price}</b>}
           <button type="button" className="btn-ghost digger-dig" onClick={() => setDigFor(current)}>🔎 {t("Creuser", "Dig deeper")}</button>
-          <a className="btn" href={current.url} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")} ↗</a>
+          <a className="btn" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")}>{t("Acheter", "Buy")} ↗</a>
         </div>
       )}
       {digFor && <DigPanel listingId={digFor.listingId} artist={digFor.artist} title={digFor.title} seller={username} onClose={() => setDigFor(null)} />}
