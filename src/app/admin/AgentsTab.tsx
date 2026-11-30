@@ -1,11 +1,13 @@
 "use client";
 
+import PilotageTab from "./PilotageTab";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Status = "en_cours" | "a_valider" | "valide" | "a_modifier";
 type Item = { id: string; day: string; agent: string; title: string; summary: string | null; body: string | null; status: Status; note: string | null; created_at: string; updated_at: string };
+type Decision = { id: string; day: string; agent: string; question: string; why: string | null; options: { v: string; label: string }[]; reco: string | null; answer: string | null; note: string | null; created_at: string; answered_at: string | null };
 type DayInfo = { day: string; total: number; toValidate: number };
-type Payload = { items: Item[]; day: string; today: string; days: DayInfo[]; tableMissing: boolean };
+type Payload = { items: Item[]; decisions: Decision[]; day: string; today: string; days: DayInfo[]; tableMissing: boolean };
 
 const LABEL: Record<Status, string> = { en_cours: "En cours", a_valider: "À valider", valide: "Validé", a_modifier: "À modifier" };
 const AGENT_ORDER = ["Chef de cabinet", "Directeur commercial", "CMO", "CFO", "Service client", "CTO"];
@@ -48,6 +50,18 @@ export default function AgentsTab({ token }: { token: string }) {
     void load(day);
   }
 
+  async function answer(d: Decision, v: string | null) {
+    setData((p) => p && { ...p, decisions: p.decisions.map((x) => (x.id === d.id ? { ...x, answer: v, answered_at: v ? new Date().toISOString() : null } : x)) });
+    await post({ action: "answer_decision", id: d.id, answer: v });
+    void load(day);
+  }
+
+  function typingDecision(d: Decision, value: string) {
+    setData((p) => p && { ...p, decisions: p.decisions.map((x) => (x.id === d.id ? { ...x, note: value } : x)) });
+    clearTimeout(timers.current[d.id]);
+    timers.current[d.id] = setTimeout(() => void post({ action: "answer_decision", id: d.id, note: value }), 700);
+  }
+
   function typing(it: Item, value: string) {
     setData((p) => p && { ...p, items: p.items.map((x) => (x.id === it.id ? { ...x, note: value } : x)) });
     clearTimeout(timers.current[it.id]);
@@ -70,6 +84,22 @@ export default function AgentsTab({ token }: { token: string }) {
   if (!data) return <p className="muted">{msg ?? "Chargement…"}</p>;
   if (data.tableMissing) return <p className="error">La table « agent_journal » n&apos;existe pas : lance le SQL du lot 29 (supabase/lot29.sql) dans Supabase.</p>;
 
+  const openDecisions = data.decisions.filter((d) => !d.answered_at);
+  const doneDecisions = data.decisions.filter((d) => d.answered_at).slice(0, 8);
+  const renderDecision = (d: Decision) => (
+    <div className="panel pilot-card" key={d.id}>
+      <p><strong>{d.question}</strong> <span className="hint">· {d.agent}</span></p>
+      {d.why && <p className="hint">{d.why}</p>}
+      <div className="admin-filters" style={{ marginTop: 8 }}>
+        {d.options.map((o) => (
+          <button key={o.v} className={`chip${d.answer === o.v ? " is-selected" : ""}`} onClick={() => void answer(d, d.answer === o.v ? null : o.v)}>
+            {o.label}{d.reco === o.v ? " ★" : ""}
+          </button>
+        ))}
+      </div>
+      <input className="admin-search" style={{ width: "100%", marginTop: 8 }} placeholder="Précision ou autre réponse (facultatif)" maxLength={2000} value={d.note ?? ""} onChange={(e) => typingDecision(d, e.target.value)} />
+    </div>
+  );
   const count = (s: Status) => data.items.filter((i) => i.status === s).length;
   const isToday = data.day === data.today;
   const idx = data.days.findIndex((d) => d.day === data.day);
@@ -83,6 +113,22 @@ export default function AgentsTab({ token }: { token: string }) {
       </p>
       {msg && <p className="info" style={{ marginBottom: 14 }}>{msg}</p>}
 
+      <h2 className="pilot-h" style={{ marginTop: 0 }}>À trancher aujourd&apos;hui{openDecisions.length > 0 ? ` (${openDecisions.length})` : ""}</h2>
+      {openDecisions.length === 0 ? <p className="hint">Aucune décision en attente : les agents avancent seuls.</p> : openDecisions.map(renderDecision)}
+      {doneDecisions.length > 0 && (
+        <details style={{ marginTop: 10 }}>
+          <summary className="hint" style={{ cursor: "pointer" }}>Décisions récentes déjà tranchées ({doneDecisions.length})</summary>
+          {doneDecisions.map(renderDecision)}
+        </details>
+      )}
+
+      <h2 className="pilot-h">Lots de développement</h2>
+      <p className="hint" style={{ marginBottom: 10 }}>
+        Chaque lot se débloque selon tes réponses. Le CTO construit automatiquement le premier lot prêt (chaque jour ouvré) et te donne le lien de fusion dans la journée ci-dessous.
+      </p>
+      <PilotageTab token={token} compact />
+
+      <h2 className="pilot-h">Journée des agents</h2>
       <div className="agents-bar">
         <button className="btn-ghost" disabled={!older} onClick={() => older && setDay(older)}>← Jour précédent</button>
         <strong style={{ textTransform: "capitalize" }}>{niceDay(data.day)}{isToday ? " · aujourd'hui" : ""}</strong>

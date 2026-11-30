@@ -5,7 +5,7 @@ import { DECISIONS, DELIVERABLES, LOTS, NEEDS, lotState, type Answers } from "@/
 
 const BADGE = { deploye: "Déployé", lance: "En cours", pret: "Prêt à lancer", bloque: "Bloqué" } as const;
 
-export default function PilotageTab({ token }: { token: string }) {
+export default function PilotageTab({ token, compact = false }: { token: string; compact?: boolean }) {
   const [answers, setAnswers] = useState<Answers>({});
   const [loaded, setLoaded] = useState(false);
   const [tableMissing, setTableMissing] = useState(false);
@@ -62,11 +62,44 @@ export default function PilotageTab({ token }: { token: string }) {
   const total = DECISIONS.length + NEEDS.length + DELIVERABLES.length;
   const filled = DECISIONS.filter((d) => a(d.key)).length + NEEDS.filter((n) => a(n.key)).length + DELIVERABLES.filter((d) => a(d.key)).length;
 
+  const renderDecision = (d: (typeof DECISIONS)[number]) => (
+    <div className="panel pilot-card" key={d.key}>
+          <p><strong>{d.question}</strong> <span className="hint">· {d.agent}</span></p>
+          <p className="hint">{d.why}</p>
+          <div className="admin-filters" style={{ marginTop: 8 }}>
+            {d.options.map((o) => (
+              <button key={o.v} className={`chip${a(d.key) === o.v ? " is-selected" : ""}`} onClick={() => void save(d.key, { answer: a(d.key) === o.v ? null : o.v })}>
+                {o.label}{d.reco === o.v ? " ★" : ""}
+              </button>
+            ))}
+          </div>
+          <input className="admin-search" style={{ width: "100%", marginTop: 8 }} placeholder="Note (facultatif)" maxLength={2000} value={answers[d.key]?.note ?? ""} onChange={(e) => typing(d.key, "note", e.target.value)} />
+          {saved === d.key && <span className="hint"> Enregistré ✓</span>}
+        </div>
+  );
+  const renderNeed = (n: (typeof NEEDS)[number]) => (
+    <div className="panel pilot-card" key={n.key}>
+          <p><strong>{n.label}</strong></p>
+          <p className="hint">{n.hint}</p>
+          {n.kind === "yesno" ? (
+            <div className="admin-filters" style={{ marginTop: 8 }}>
+              {[["oui", "Oui"], ["non", "Pas encore"]].map(([v, l]) => (
+                <button key={v} className={`chip${a(n.key) === v ? " is-selected" : ""}`} onClick={() => void save(n.key, { answer: a(n.key) === v ? null : v })}>{l}</button>
+              ))}
+            </div>
+          ) : (
+            <input className="admin-search" style={{ width: "100%", marginTop: 8 }} maxLength={2000} value={answers[n.key]?.answer ?? ""} onChange={(e) => typing(n.key, "answer", e.target.value)} />
+          )}
+          {saved === n.key && <span className="hint"> Enregistré ✓</span>}
+        </div>
+  );
+  const answeredCount = DECISIONS.filter((d) => a(d.key)).length + NEEDS.filter((n) => a(n.key)).length;
+
   return (
     <>
-      <p className="hint" style={{ marginBottom: 14 }}>
+      {!compact && <p className="hint" style={{ marginBottom: 14 }}>
         Réponds ici : les lots de développement se débloquent selon tes réponses. Le site ne se déploie pas tout seul : quand un lot est « Prêt à lancer », copie sa consigne et colle-la dans la conversation avec Claude, qui construit sur une branche et te donne le lien de fusion.
-      </p>
+      </p>}
       {tableMissing && <p className="error" style={{ marginBottom: 14 }}>La table « pilotage » n&apos;existe pas encore : lance le SQL du lot 21 dans Supabase, puis recharge.</p>}
       {msg && <p className="info" style={{ marginBottom: 14 }}>{msg}</p>}
 
@@ -100,44 +133,22 @@ export default function PilotageTab({ token }: { token: string }) {
         })}
       </div>
 
-      <h2 className="pilot-h">Décisions à trancher</h2>
-      {DECISIONS.map((d) => (
-        <div className="panel pilot-card" key={d.key}>
-          <p><strong>{d.question}</strong> <span className="hint">· {d.agent}</span></p>
-          <p className="hint">{d.why}</p>
-          <div className="admin-filters" style={{ marginTop: 8 }}>
-            {d.options.map((o) => (
-              <button key={o.v} className={`chip${a(d.key) === o.v ? " is-selected" : ""}`} onClick={() => void save(d.key, { answer: a(d.key) === o.v ? null : o.v })}>
-                {o.label}{d.reco === o.v ? " ★" : ""}
-              </button>
-            ))}
-          </div>
-          <input className="admin-search" style={{ width: "100%", marginTop: 8 }} placeholder="Note (facultatif)" maxLength={2000} value={answers[d.key]?.note ?? ""} onChange={(e) => typing(d.key, "note", e.target.value)} />
-          {saved === d.key && <span className="hint"> Enregistré ✓</span>}
-        </div>
-      ))}
+      <h2 className="pilot-h">{compact ? "En attente de toi" : "Décisions à trancher"}</h2>
+      {(compact ? DECISIONS.filter((d) => !a(d.key)) : DECISIONS).map(renderDecision)}
       <p className="hint">★ = recommandation de l&apos;agent.</p>
 
-      <h2 className="pilot-h">À fournir</h2>
-      {NEEDS.map((n) => (
-        <div className="panel pilot-card" key={n.key}>
-          <p><strong>{n.label}</strong></p>
-          <p className="hint">{n.hint}</p>
-          {n.kind === "yesno" ? (
-            <div className="admin-filters" style={{ marginTop: 8 }}>
-              {[["oui", "Oui"], ["non", "Pas encore"]].map(([v, l]) => (
-                <button key={v} className={`chip${a(n.key) === v ? " is-selected" : ""}`} onClick={() => void save(n.key, { answer: a(n.key) === v ? null : v })}>{l}</button>
-              ))}
-            </div>
-          ) : (
-            <input className="admin-search" style={{ width: "100%", marginTop: 8 }} maxLength={2000} value={answers[n.key]?.answer ?? ""} onChange={(e) => typing(n.key, "answer", e.target.value)} />
-          )}
-          {saved === n.key && <span className="hint"> Enregistré ✓</span>}
-        </div>
-      ))}
+      {!compact && <h2 className="pilot-h">À fournir</h2>}
+      {(compact ? NEEDS.filter((n) => !a(n.key)) : NEEDS).map(renderNeed)}
+      {compact && answeredCount > 0 && (
+        <details style={{ marginTop: 18 }}>
+          <summary className="hint" style={{ cursor: "pointer" }}>Déjà tranché ou fourni ({answeredCount}) : modifier une réponse</summary>
+          {DECISIONS.filter((d) => a(d.key)).map(renderDecision)}
+          {NEEDS.filter((n) => a(n.key)).map(renderNeed)}
+        </details>
+      )}
 
-      <h2 className="pilot-h">Livrables à valider</h2>
-      {DELIVERABLES.map((d) => (
+      {!compact && <h2 className="pilot-h">Livrables à valider</h2>}
+      {!compact && DELIVERABLES.map((d) => (
         <div className="panel pilot-card" key={d.key}>
           <p><strong>{d.agent}</strong> : {d.title}</p>
           <p className="hint">{d.summary}</p>
