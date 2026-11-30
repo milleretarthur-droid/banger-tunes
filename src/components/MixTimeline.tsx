@@ -87,7 +87,6 @@ export default function MixTimeline({
   onPlace,
   onResize,
   onDropCrate,
-  onSort,
   crate,
 }: {
   mix: Mix;
@@ -98,7 +97,7 @@ export default function MixTimeline({
   onResize: (tk: MixTrack, range: { start: number; end: number }) => Promise<void>;
   /** Dépose un disque du bac directement sur une piste : il est créé dans le mix à cet endroit. */
   onDropCrate: (rec: BacRecord, spot: Spot) => Promise<void>;
-  onSort: () => Promise<void>;
+  onSort?: () => Promise<void>;
   crate: CrateProps;
 }) {
   const t = useT();
@@ -413,16 +412,11 @@ export default function MixTimeline({
         <button type="button" className="chip" onClick={() => setExtraLanes(Math.max(1, laneCount - 1))} disabled={laneCount <= 1 || !laneEmpty(laneCount)} title={t("Retire la dernière piste si elle est vide", "Removes the last track if it is empty")}>
           − {t("Retirer la dernière piste", "Remove the last track")}
         </button>
-        <button type="button" className="chip" onClick={() => void onSort()} disabled={placed.length === 0}>
-          {t("Ordonner la liste selon la timeline", "Order the list by the timeline")}
-        </button>
       </div>
 
-      <div ref={trayRef} className="tl-tray">
-        <div className="tl-tray-head">{t("Déjà dans le mix, pas encore placés", "In the mix, not placed yet")} ({tray.length})</div>
-        {tray.length === 0 ? (
-          <p className="muted" style={{ margin: 0, fontSize: 13 }}>{t("Rien ici. Glisse un disque placé dans ce cadre pour le retirer de la piste.", "Nothing here. Drag a placed record into this box to take it off the track.")}</p>
-        ) : (
+      {tray.length > 0 && (
+        <div ref={trayRef} className="tl-tray">
+          <div className="tl-tray-head">{t("Déjà dans le mix, pas encore placés", "In the mix, not placed yet")} ({tray.length})</div>
           <div className="tl-tray-list">
             {tray.map((tk) => (
               <div key={tk.id} className="tl-chip" onPointerDown={(e) => begin(e, { kind: "track", id: tk.id, fromBlock: false }, tk.title)} title={`${tk.artist} — ${tk.title}`}>
@@ -431,8 +425,8 @@ export default function MixTimeline({
               </div>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="tl-crate">
         <div className="tl-tray-head">{t("Mon bac Discogs", "My Discogs crate")}</div>
