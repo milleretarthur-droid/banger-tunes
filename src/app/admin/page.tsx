@@ -17,7 +17,7 @@ type Creator = {
 type AdminLive = { id: string; title: string; slug: string; status: string; scheduled_at: string | null; created_at: string; dj_name: string };
 type AdminSub = { user_id: string; stripe_subscription_id: string; plan: string; status: string; current_period_end: string; cancel_at_period_end: boolean; email: string | null };
 type Overview = {
-  kpis: Kpis; featuredLiveId: string | null; creators: Creator[]; lives: AdminLive[]; subscriptions: AdminSub[];
+  kpis: Kpis; usage?: Record<string, { last7: number; last30: number }>; featuredLiveId: string | null; creators: Creator[]; lives: AdminLive[]; subscriptions: AdminSub[];
   pricing: { configured: { stripe: boolean; webhook: boolean; prices: boolean; email: boolean; cron: boolean } };
 };
 type Tab = "apercu" | "comptes" | "lives" | "offres" | "emails" | "agents";
@@ -125,6 +125,14 @@ export default function AdminPage() {
             <Kpi label="Créateurs ayant fait un live" value={`${k.creators.liveRate} %`} hint={`${k.creators.withLive} sur ${k.withProfile}`} />
             <Kpi label="Créateurs payants" value={`${k.creators.payingRate} %`} hint={`${k.creators.paying} sur ${k.withProfile}`} />
           </div>
+
+          <h2 className="display">Usage du Digger (avec consentement)</h2>
+          <div className="kpi-grid">
+            <Kpi label="Écoutes complètes (30 j)" value={data.usage?.listen_complete?.last30 ?? 0} hint={`${data.usage?.listen_complete?.last7 ?? 0} sur 7 jours`} />
+            <Kpi label="Sauts (30 j)" value={data.usage?.skip?.last30 ?? 0} hint={`${data.usage?.skip?.last7 ?? 0} sur 7 jours`} />
+            <Kpi label="Clics Acheter (30 j)" value={data.usage?.buy_click?.last30 ?? 0} hint={`${data.usage?.buy_click?.last7 ?? 0} sur 7 jours`} />
+          </div>
+          <p className="hint">Mesure anonyme : ni adresse IP, ni identifiant. Seuls les visiteurs ayant cliqué « Accepter » sont comptés, les chiffres sont donc un minimum.</p>
 
           <h2 className="display">Revenus (estimation)</h2>
           <div className="kpi-grid">

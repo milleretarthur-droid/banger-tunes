@@ -39,6 +39,14 @@ export async function GET(req: NextRequest) {
 
     const kpis = computeKpis({ now: new Date(), users, djs: djRows, lives: liveRows, subs: subRows, credits: creditRows });
 
+    // Mesure d'usage (lot 31) : comptes par événement sur 7 et 30 jours, sans donnée personnelle.
+    const since = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+    const usage: Record<string, { last7: number; last30: number }> = {};
+    for (const ev of ["listen_complete", "skip", "buy_click"]) {
+      const [a, b] = await Promise.all([7, 30].map((d) => sb.from("usage_events").select("id", { count: "exact", head: true }).eq("event", ev).gte("created_at", since(d))));
+      usage[ev] = { last7: a.error ? 0 : (a.count ?? 0), last30: b.error ? 0 : (b.count ?? 0) };
+    }
+
     const emailOf = new Map(users.map((u) => [u.id, u.email]));
     const liveCount = new Map<string, number>();
     for (const l of liveRows) liveCount.set(l.dj_id, (liveCount.get(l.dj_id) ?? 0) + 1);
@@ -50,6 +58,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       kpis,
+      usage,
       featuredLiveId: (settings.data as { featured_live_id: string | null } | null)?.featured_live_id ?? null,
       creators: djRows.map((d) => ({
         ...d,

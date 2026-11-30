@@ -48,11 +48,13 @@ const SECTIONS: LegalSection[] = [
     fr: [
       "Strictement nécessaires (sans consentement) : le choix de langue (cookie bt_lang), la session de connexion des créateurs et le mémo de ton choix sur les lecteurs (stockage local de ton navigateur).",
       "Sur accord uniquement : les lecteurs YouTube, Mixcloud et SoundCloud qui diffusent les lives, les mixes et les extraits du Digger. Ces services peuvent déposer des cookies et reçoivent ton adresse IP. Avant ton accord, rien n'est chargé depuis ces services, et un encart te propose d'autoriser le lecteur. Ton choix est conservé 6 mois et peut être changé à tout moment avec « Gérer les cookies » en bas de page.",
+      "Mesure d'usage, sur accord uniquement : quand tu as cliqué « Accepter », le Digger compte de façon anonyme les écoutes menées jusqu'au bout, les sauts de disque et les clics sur « Acheter ». Rien de personnel n'est enregistré (ni adresse IP, ni identifiant, ni cookie) : seulement le type d'événement, le vendeur dont le bac est écouté et le jour. Si tu refuses, rien n'est compté.",
       "Les liens vers Discogs, vers les annonces et vers les plateformes sont de simples liens : leurs propres règles s'appliquent une fois sur leur site.",
     ],
     en: [
       "Strictly necessary (no consent needed): the language choice (bt_lang cookie), creators' login session and the memo of your choice about players (local storage in your browser).",
       "With your consent only: the YouTube, Mixcloud and SoundCloud players that stream lives, mixes and Digger previews. These services may set cookies and receive your IP address. Before your consent nothing is loaded from these services, and a box offers to allow the player. Your choice is kept for 6 months and can be changed at any time with “Cookie settings” at the bottom of the page.",
+      "Usage measurement, with your consent only: once you have clicked “Accept”, Digger anonymously counts fully played tracks, record skips and clicks on “Buy”. Nothing personal is stored (no IP address, no identifier, no cookie): only the event type, the seller whose crate is played and the day. If you decline, nothing is counted.",
       "Links to Discogs, to listings and to platforms are plain links: their own rules apply once you are on their site.",
     ],
   },
