@@ -881,6 +881,8 @@ img { display: block; max-width: 100%; }
 .tl-tick { position: absolute; transform: translateX(-50%); font: 11px "Inter", sans-serif; color: var(--paper-dim); }
 .tl-axis-track .tl-tick:first-child { transform: none; }
 .tl-axis-track .tl-tick:last-child { transform: translateX(-100%); }
+.tl-lane-name.is-grab { cursor: grab; touch-action: none; user-select: none; }
+.tl-lane-name.is-lifted { color: var(--red); }
 .tl-lane-name { font: 600 12px "Inter", sans-serif; color: var(--paper-dim); align-self: center; }
 /* La piste est une forme d'onde en barres, comme celle de la musique d'une story. */
 .tl-lane {
