@@ -13,13 +13,15 @@ const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
  * (lecture publique). Un champ n'est rempli que s'il est vide, ou s'il contient encore ce que Mixcloud y avait mis : ce que le DJ
  * a modifié à la main n'est jamais écrasé.
  */
-export default function MixcloudAuto({ ids, cover }: { ids: Ids; cover: { value: string | null; set: (url: string | null) => void } }) {
+export default function MixcloudAuto({ ids, cover, onFilled }: { ids: Ids; cover: { value: string | null; set: (url: string | null) => void }; onFilled?: (text: string) => void }) {
   const t = useT();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const last = useRef<{ url: string; title?: string; style?: string; duration?: string; cover?: string }>({ url: "" });
   const coverRef = useRef(cover);
   coverRef.current = cover;
+  const onFilledRef = useRef(onFilled);
+  onFilledRef.current = onFilled;
 
   useEffect(() => {
     const input = document.getElementById(ids.url) as HTMLInputElement | null;
@@ -32,6 +34,7 @@ export default function MixcloudAuto({ ids, cover }: { ids: Ids; cover: { value:
       if (!el || !value) return false;
       if (el.value.trim() && el.value !== last.current[key]) return false; // modifié à la main : on n'y touche pas
       el.value = value;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
       last.current[key] = value;
       return true;
     };
@@ -66,6 +69,7 @@ export default function MixcloudAuto({ ids, cover }: { ids: Ids; cover: { value:
           done.push("cover");
         }
         setMsg({ ok: true, text: done.length ? `${t("Repris depuis Mixcloud", "Filled from Mixcloud")} : ${done.join(", ")}. ${t("Tu peux tout modifier.", "You can edit everything.")}` : t("Lien Mixcloud reconnu.", "Mixcloud link recognised.") });
+        if (done.length) onFilledRef.current?.(`${t("Repris depuis Mixcloud", "Filled from Mixcloud")} : ${done.join(", ")}.`);
       } catch {
         if (mine === seq) setMsg({ ok: false, text: t("Mixcloud ne répond pas pour le moment : remplis les champs à la main.", "Mixcloud is not answering right now: fill in the fields by hand.") });
       } finally {
@@ -97,6 +101,7 @@ export default function MixcloudAuto({ ids, cover }: { ids: Ids; cover: { value:
           last.current.cover = info.picture;
           done.push("cover");
         }
+        if (done.length) onFilledRef.current?.(`${t("Repris depuis", "Filled from")} ${label} : ${done.join(", ")}.`);
         setMsg({ ok: true, text: done.length ? `${t("Repris depuis", "Filled from")} ${label} : ${done.join(", ")}. ${t(`Style et durée sont à saisir : ${label} ne les donne pas.`, `Style and duration are yours to fill in: ${label} does not provide them.`)}` : t(`Lien ${label} reconnu.`, `${label} link recognised.`) });
       } catch {
         if (mine === seq) setMsg({ ok: false, text: t(`${label} ne répond pas pour le moment : remplis les champs à la main.`, `${label} is not answering right now: fill in the fields by hand.`) });
