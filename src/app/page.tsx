@@ -220,7 +220,10 @@ export default async function Home() {
             <h2 className="display">Digger</h2>
             <p>{t("Écoute les disques en vente d'un vendeur Discogs, un par un, en continu. Tu entends, tu achètes.", "Listen to a Discogs seller's records for sale, one after another, non-stop. You hear it, you buy it.")}</p>
           </div>
-          <Link className="btn" href="/bac">▶ {t("Écouter un bac", "Listen to a crate")}</Link>
+          <div className="digger-promo-actions">
+            <Link className="btn" href="/bac">▶ {t("Écouter un bac", "Listen to a crate")}</Link>
+            <Link className="btn-ghost" href="/radio">📻 {t("Radio de bacs", "Crate radio")}</Link>
+          </div>
         </div>
       </section>
 
