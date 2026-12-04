@@ -28,7 +28,13 @@ function shuffled<T>(list: T[]): T[] {
   return a;
 }
 
-export default function Digger({ username, configured }: { username: string; configured: boolean }) {
+/** Radio : enchaîne les bacs de plusieurs vendeurs. `onNext` est appelé quand ce bac a assez joué, est fini ou inutilisable. */
+export type RadioProps = { perCrate: number; onNext: (reason: "played" | "error") => void; onRecord?: () => void };
+
+const MAX_GENRE_MISSES = 12;
+const tagsOf = (m: ReleaseMedia): string[] => [...(m.genres ?? []), ...(m.styles ?? [])];
+
+export default function Digger({ username, configured, radio, initialStyle }: { username: string; configured: boolean; radio?: RadioProps; initialStyle?: string | null }) {
   const t = useT();
   const lang = useLang();
   const [items, setItems] = useState<BacItem[]>([]);
@@ -45,6 +51,8 @@ export default function Digger({ username, configured }: { username: string; con
   const [skipped, setSkipped] = useState(0);
   const [atEnd, setAtEnd] = useState(false);
   const [digFor, setDigFor] = useState<BacItem | null>(null);
+  const [genre, setGenre] = useState<string | null>(initialStyle?.trim() || null);
+  const [genreStuck, setGenreStuck] = useState(false);
 
   const boxRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<any>(null);
@@ -54,6 +62,11 @@ export default function Digger({ username, configured }: { username: string; con
   const fetchingPage = useRef(false);
   const dir = useRef<1 | -1>(1);
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const sellerRef = useRef(username);
+  const playedRef = useRef<Set<number>>(new Set());
+  const missRef = useRef(0);
+  const radioRef = useRef(radio);
+  radioRef.current = radio;
   const state = useRef({ items, index, vIdx, media });
   state.current = { items, index, vIdx, media };
 
@@ -64,11 +77,13 @@ export default function Digger({ username, configured }: { username: string; con
       fetchingPage.current = true;
       try {
         const res = await fetch(`/api/discogs/inventory?username=${encodeURIComponent(username)}&page=${p}`);
+        if (sellerRef.current !== username) return; // la radio est passée à un autre bac entre-temps
         if (!res.ok) {
           if (p === 1) setLoadError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "unavailable");
           return;
         }
         const d = (await res.json()) as { items: BacItem[]; pages: number; total: number };
+        if (sellerRef.current !== username) return;
         pageRef.current = p;
         setPages(d.pages);
         setTotal(d.total);
@@ -87,8 +102,17 @@ export default function Digger({ username, configured }: { username: string; con
   );
 
   useEffect(() => {
-    if (configured) void loadPage(1);
-  }, [configured, loadPage]);
+    if (!configured) return;
+    if (sellerRef.current !== username) {
+      // Radio : autre bac, même lecteur (la lecture continue sans nouvelle action)
+      sellerRef.current = username;
+      setItems([]); setIndex(0); setVIdx(0); setPages(1); setTotal(0); setSkipped(0); setAtEnd(false); setDigFor(null);
+      setLoadError(null); setLoading(true); setGenreStuck(false);
+      pageRef.current = 0; fetchingPage.current = false; loadedKey.current = null; missRef.current = 0;
+      playedRef.current = new Set();
+    }
+    void loadPage(1);
+  }, [configured, loadPage, username]);
 
   useEffect(() => {
     if (items.length > 0 && index >= items.length - 8 && pageRef.current < pages) void loadPage(pageRef.current + 1);
@@ -122,7 +146,9 @@ export default function Digger({ username, configured }: { username: string; con
     const target = i + delta;
     dir.current = delta;
     if (target < 0) return;
-    if (target >= list.length) return setAtEnd(true);
+    const r = radioRef.current;
+    if (r && delta === 1 && playedRef.current.size >= r.perCrate) return r.onNext("played");
+    if (target >= list.length) return r ? r.onNext(playedRef.current.size > 0 ? "played" : "error") : setAtEnd(true);
     setAtEnd(false);
     setVIdx(0);
     setIndex(target);
@@ -159,6 +185,33 @@ export default function Digger({ username, configured }: { username: string; con
     }
   }, [current, cm, goRelease]);
 
+  // Filtre par genre : les disques dont le genre ou le style ne correspond pas sont sautés (au plus 12 d'affilée).
+  useEffect(() => {
+    if (!current || !genre || !cm || typeof cm !== "object") return;
+    if (tagsOf(cm).some((x) => x.toLowerCase() === genre.toLowerCase())) {
+      missRef.current = 0;
+      setGenreStuck(false);
+      return;
+    }
+    if (missRef.current >= MAX_GENRE_MISSES) {
+      setGenreStuck(true);
+      radioRef.current?.onNext(playedRef.current.size > 0 ? "played" : "error");
+      return;
+    }
+    missRef.current += 1;
+    goRelease(dir.current);
+  }, [current, cm, genre, goRelease]);
+
+  // Radio : un bac introuvable, privé ou vide ne bloque pas la suite.
+  const isRadio = Boolean(radio);
+  useEffect(() => {
+    if (!isRadio || !configured) return;
+    if (loadError || (!loading && items.length === 0)) {
+      const id = setTimeout(() => radioRef.current?.onNext("error"), 1500);
+      return () => clearTimeout(id);
+    }
+  }, [isRadio, configured, loadError, loading, items.length]);
+
   // ---------- Lecteur YouTube ----------
   const { consent, ready: consentReady, accept: acceptMedia } = useConsent();
   // Mesure anonyme : uniquement après « Accepter » sur la bannière.
@@ -171,7 +224,8 @@ export default function Digger({ username, configured }: { username: string; con
   actions.current = {
     ended: () => {
       track("listen_complete");
-      goVideo(1);
+      if (radioRef.current) goRelease(1); // radio : un extrait par disque
+      else goVideo(1);
     },
     broken: () => {
       setSkipped((s) => s + 1);
@@ -195,6 +249,11 @@ export default function Digger({ username, configured }: { username: string; con
           onReady: () => setPlayerReady(true),
           onStateChange: (e: any) => {
             if (e.data === 1) {
+              const cur = state.current.items[state.current.index];
+              if (cur && !playedRef.current.has(cur.releaseId)) {
+                playedRef.current.add(cur.releaseId);
+                radioRef.current?.onRecord?.();
+              }
               startedRef.current = true;
               setStarted(true);
               setPlaying(true);
@@ -229,7 +288,9 @@ export default function Digger({ username, configured }: { username: string; con
     };
   }, [consent]);
 
-  const videoId = current && videos[vIdx] ? videos[vIdx].id : null;
+  // Un disque hors du genre choisi ne se lance jamais (il est sauté avant que son extrait ne démarre).
+  const genreMismatch = Boolean(genre && cm && typeof cm === "object" && !tagsOf(cm).some((x) => x.toLowerCase() === genre.toLowerCase()));
+  const videoId = current && !genreMismatch && videos[vIdx] ? videos[vIdx].id : null;
   useEffect(() => {
     if (!playerReady || !videoId || !current) return;
     const key = `${current.releaseId}:${videoId}`;
@@ -302,6 +363,20 @@ export default function Digger({ username, configured }: { username: string; con
     rate_limited: t("Trop de demandes pour le moment. Réessaie dans une minute.", "Too many requests right now. Try again in a minute."),
     unavailable: t("Discogs ne répond pas pour le moment. Réessaie dans un instant.", "Discogs is not responding right now. Try again shortly."),
   };
+  const genreOptions = (() => {
+    const count = new Map<string, number>();
+    for (const it of items) {
+      const m = media[it.releaseId];
+      if (m && typeof m === "object") for (const g of new Set(tagsOf(m))) count.set(g, (count.get(g) ?? 0) + 1);
+    }
+    const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([g]) => g);
+    return genre && !top.some((g) => g.toLowerCase() === genre.toLowerCase()) ? [genre, ...top] : top;
+  })();
+  function pickGenre(g: string | null) {
+    missRef.current = 0;
+    setGenreStuck(false);
+    setGenre(g);
+  }
   const price = current ? money(current.price, current.currency, lang) : null;
   const hasStage = items.length > 0;
   const controls = (
@@ -336,6 +411,17 @@ export default function Digger({ username, configured }: { username: string; con
           </div>
         )}
       </header>
+
+      {hasStage && (genreOptions.length > 0 || genre) && (
+        <div className="digger-genres" role="group" aria-label={t("Filtrer par genre", "Filter by genre")}>
+          <button className={`chip${!genre ? " is-selected" : ""}`} onClick={() => pickGenre(null)}>{t("Tous les genres", "All genres")}</button>
+          {genreOptions.map((g) => (
+            <button key={g} className={`chip${genre?.toLowerCase() === g.toLowerCase() ? " is-selected" : ""}`} onClick={() => pickGenre(genre?.toLowerCase() === g.toLowerCase() ? null : g)}>{g}</button>
+          ))}
+          <span className="hint">{t("Les genres apparaissent au fil de l'écoute.", "Genres appear as you listen.")}</span>
+        </div>
+      )}
+      {genre && genreStuck && <p className="hint">{t(`Pas d'autre disque « ${genre} » dans la suite de ce bac pour l'instant.`, `No more “${genre}” records further down this crate for now.`)}</p>}
 
       {loading && <p className="muted">{t("Chargement du bac…", "Loading the crate…")}</p>}
       {loadError && <p className="error">{errorText[loadError] ?? errorText.unavailable}</p>}

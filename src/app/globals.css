@@ -1096,3 +1096,17 @@ img { display: block; max-width: 100%; }
 .tl-block::before { display: none; }
 .tl-block .tl-label { position: static; display: flex; align-items: center; height: 100%; max-width: none; background: transparent; border-radius: 0; padding: 0 20px; font-size: 11px; font-weight: 600; }
 .tl-lane-name.is-grab { color: var(--paper); }
+
+/* Lot 42 : Digger par genres et radio de bacs */
+.digger-genres { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 14px; }
+.digger-promo-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.radio-run .radio-bar { max-width: 1280px; margin: 14px auto 0; width: calc(100% - 8vw); }
+.radio-page { max-width: 760px; margin: 0 auto; padding: 40px 5vw 72px; }
+.radio-page .display { margin-bottom: 8px; }
+.radio-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 14px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 8px; }
+.radio-add { display: flex; gap: 8px; }
+.radio-add input { flex: 1; }
+.radio-list { list-style: none; padding: 0; margin: 0 0 6px; display: grid; gap: 6px; }
+.radio-list li { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+.radio-opts { display: grid; gap: 14px; margin-top: 14px; }
+.radio-opts label { display: grid; gap: 6px; max-width: 360px; }

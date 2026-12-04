@@ -102,6 +102,7 @@ export type ReleaseMedia = {
   videos: { id: string; title: string }[];
   tracks: { position: string; title: string }[];
   styles: string[];
+  genres: string[];
 };
 
 const YT_ID = /^[\w-]{11}$/;
@@ -123,6 +124,7 @@ export async function getReleaseMedia(releaseId: number): Promise<ReleaseMedia> 
     videos?: { uri?: string; title?: string }[];
     tracklist?: { position?: string; title?: string }[];
     styles?: string[];
+    genres?: string[];
   }>(`/releases/${releaseId}`);
   const seen = new Set<string>();
   const videos: ReleaseMedia["videos"] = [];
@@ -137,5 +139,6 @@ export async function getReleaseMedia(releaseId: number): Promise<ReleaseMedia> 
     videos,
     tracks: (d.tracklist ?? []).slice(0, 40).map((t) => ({ position: str(t.position, 8) ?? "", title: str(t.title, 120) ?? "" })).filter((t) => t.title),
     styles: (d.styles ?? []).filter((s) => typeof s === "string").slice(0, 6),
+    genres: (d.genres ?? []).filter((s) => typeof s === "string").slice(0, 4),
   };
 }
