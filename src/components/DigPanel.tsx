@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useT } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n";
 
 type Dig = {
   mixes: { title: string; slug: string; style: string | null; dj: string }[];
@@ -10,9 +10,14 @@ type Dig = {
   djs: { name: string; slug: string; seller: string }[];
 };
 
+type About = { title: string; extract: string; url: string };
+type Infos = { artist: About | null; album: About | null };
+
 /** « Creuser à partir de ce disque » : rebonds vers des disques, des mixes et des bacs proches. */
 export default function DigPanel({ listingId, artist, title, seller, onClose }: { listingId: number; artist: string; title: string; seller: string; onClose: () => void }) {
   const t = useT();
+  const lang = useLang();
+  const [infos, setInfos] = useState<Infos | null>(null);
   const [data, setData] = useState<Dig | null>(null);
   const [error, setError] = useState(false);
 
@@ -23,13 +28,18 @@ export default function DigPanel({ listingId, artist, title, seller, onClose }: 
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: Dig) => alive && setData(d))
       .catch(() => alive && setError(true));
+    const about = new URLSearchParams({ artist, album: title, lang });
+    fetch(`/api/about?${about}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: Infos | null) => alive && setInfos(d))
+      .catch(() => {});
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
     return () => {
       alive = false;
       window.removeEventListener("keydown", esc);
     };
-  }, [listingId, artist, seller, onClose]);
+  }, [listingId, artist, title, seller, lang, onClose]);
 
   const byMix = data?.records.filter((r) => r.reason === "mix") ?? [];
   const byStyle = data?.records.filter((r) => r.reason === "style") ?? [];
@@ -59,6 +69,20 @@ export default function DigPanel({ listingId, artist, title, seller, onClose }: 
           </div>
           <button type="button" className="btn-ghost" onClick={onClose} aria-label={t("Fermer", "Close")}>✕</button>
         </header>
+        {infos && (infos.artist || infos.album) && (
+          <section className="dig-about">
+            {([[t("L'artiste", "The artist"), infos.artist], [t("L'album", "The album"), infos.album]] as const).map(([label, a]) =>
+              a ? (
+                <div key={label}>
+                  <h4>{label} · {a.title}</h4>
+                  <p>{a.extract}</p>
+                  <a href={a.url} target="_blank" rel="noopener noreferrer">{t("Lire sur Wikipédia", "Read on Wikipedia")} ↗</a>
+                </div>
+              ) : null,
+            )}
+            <p className="muted dig-note">{t("Texte de Wikipédia, sous licence CC BY-SA.", "Text from Wikipedia, licensed CC BY-SA.")}</p>
+          </section>
+        )}
         {!data && !error && <p className="muted">{t("Recherche…", "Searching…")}</p>}
         {error && <p className="error">{t("Impossible de charger les suggestions pour le moment.", "Could not load suggestions right now.")}</p>}
         {empty && (

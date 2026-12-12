@@ -1111,6 +1111,12 @@ img { display: block; max-width: 100%; }
 .radio-opts { display: grid; gap: 14px; margin-top: 14px; }
 .radio-opts label { display: grid; gap: 6px; max-width: 360px; }
 
+/* Creuser : infos trouvées en ligne */
+.dig-about { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 0 0 18px; display: grid; gap: 14px; }
+.dig-about h4 { margin: 0 0 4px; }
+.dig-about p { margin: 0 0 6px; line-height: 1.5; color: var(--paper-dim); }
+.dig-about a { font-size: 14px; }
+
 /* Accès rapides sous le hero (accueil) */
 .quick-chips { display: flex; gap: 10px; overflow-x: auto; padding: 18px 5vw 14px; scrollbar-width: none; }
 .quick-chips::-webkit-scrollbar { display: none; }
