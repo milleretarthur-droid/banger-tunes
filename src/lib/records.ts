@@ -29,6 +29,9 @@ function norm(value: string): string {
     .trim();
 }
 
+/** Texte normalisé (sans accents, minuscules, ponctuation retirée). */
+export const normText = (value: string) => norm(value);
+
 export function recordKey(artist: string, title: string): string {
   return `${norm(artist)}~${norm(title)}`.replace(/ /g, "-");
 }
@@ -49,7 +52,7 @@ type MixRow = {
 export const getPlayedRecords = cache(async (): Promise<PlayedRecord[]> => {
   const sb = getSupabase();
   if (!sb) return [];
-  const [liveRes, mixRes] = await Promise.all([
+  const [liveRes, mixRes, coverRes] = await Promise.all([
     sb
       .from("tracklist")
       .select("live_id,title,artist,cover_url,discogs_url,played_at,live:lives(id,title,status,dj:djs(name,slug,suspended))")
@@ -57,7 +60,11 @@ export const getPlayedRecords = cache(async (): Promise<PlayedRecord[]> => {
       .order("played_at", { ascending: false })
       .limit(5000),
     sb.from("mix_tracks").select("mix_id,title,artist,cover_url,discogs_url,mix:mixes(id,slug,title,created_at,dj:djs(name,slug,suspended))").limit(5000),
+    // Pochettes trouvées automatiquement (lot 54). Avant ce SQL, la table n'existe pas : on s'en passe.
+    sb.from("record_covers").select("key,cover_url").not("cover_url", "is", null).limit(10000),
   ]);
+  const autoCovers = new Map<string, string>();
+  if (!coverRes.error) for (const c of (coverRes.data ?? []) as { key: string; cover_url: string }[]) autoCovers.set(c.key, c.cover_url);
   if (liveRes.error) console.error("getPlayedRecords", liveRes.error.message);
   // Avant le SQL du lot 18, la table des mixes n'existe pas : on ignore simplement les mixes.
   const mixRows = mixRes.error ? [] : ((mixRes.data ?? []) as unknown as MixRow[]);
@@ -93,7 +100,9 @@ export const getPlayedRecords = cache(async (): Promise<PlayedRecord[]> => {
       cur.plays++;
     }
   }
-  return [...map.values()];
+  const all = [...map.values()];
+  for (const r of all) r.coverUrl ??= safeImageUrl(autoCovers.get(r.key));
+  return all;
 });
 
 export function topPlayed(records: PlayedRecord[], n = 20): PlayedRecord[] {

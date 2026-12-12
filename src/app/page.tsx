@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { after } from "next/server";
+import { fillSomeCoversInBackground } from "@/lib/covers";
 import HScroll from "@/components/HScroll";
 import { LiveCard } from "@/components/LiveCard";
 import { MixCard } from "@/components/MixCard";
@@ -33,6 +35,8 @@ export default async function Home() {
   const top = topPlayed(records, 20);
   const recent = recentlyPlayed(records, 20);
   const featuredDiscogs = safeHttpsUrl(featuredTrack?.discogs_url);
+  // Après l'envoi de la page : quelques pochettes manquantes sont cherchées (sans ralentir l'affichage).
+  if (records.some((r) => !r.coverUrl)) after(fillSomeCoversInBackground);
 
   return (
     <>
