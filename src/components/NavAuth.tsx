@@ -33,20 +33,20 @@ export default function NavAuth() {
 
   if (!ready) {
     return (
-      <span className="btn-ghost" aria-hidden style={{ visibility: "hidden" }}>
+      <span className="nav-btn nav-btn-primary" aria-hidden style={{ visibility: "hidden" }}>
         {t("Connexion", "Log in")}
       </span>
     );
   }
   return session ? (
     <>
-      {isAdmin && <Link href="/admin">Admin</Link>}
-      <Link href="/regie" className="btn-ghost">
+      {isAdmin && <Link href="/admin" className="nav-btn">Admin</Link>}
+      <Link href="/regie" className="nav-btn nav-btn-primary">
         {t("Mon espace", "My space")}
       </Link>
     </>
   ) : (
-    <Link href="/connexion" className="btn-ghost">
+    <Link href="/connexion" className="nav-btn nav-btn-primary">
       {t("Connexion", "Log in")}
     </Link>
   );

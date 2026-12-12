@@ -52,6 +52,11 @@ img { display: block; max-width: 100%; }
 .stamp-line em { color: var(--red); font-style: normal; }
 .nav-links { display: flex; gap: 20px; align-items: center; font-size: 14px; color: var(--paper-dim); }
 .nav-links a:hover { color: var(--paper); }
+/* Boutons de navigation (Explorer, Admin, Mon espace / Connexion) */
+.nav-links .nav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: #17160f; color: var(--paper); font: 600 14px "Inter", sans-serif; line-height: 1.2; white-space: nowrap; text-decoration: none; transition: background .15s, border-color .15s; }
+.nav-links .nav-btn:hover { background: #231f15; border-color: var(--paper-dim); color: var(--paper); }
+.nav-links .nav-btn-primary { background: var(--paper); border-color: var(--paper); color: #0e0e0c; }
+.nav-links .nav-btn-primary:hover { background: var(--paper); border-color: var(--paper); color: #0e0e0c; filter: brightness(0.92); }
 .site-footer {
   padding: 32px 5vw;
   border-top: 1px solid var(--line);
@@ -680,8 +685,11 @@ img { display: block; max-width: 100%; }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 600px) {
-  .site-nav { padding: 12px 4vw; gap: 8px; }
-  .logo { font-size: 19px; }
+  .site-nav { padding: 14px 5vw 12px; gap: 12px; flex-wrap: wrap; }
+  .logo { font-size: 30px; }
+  .nav-links { width: 100%; }
+  .nav-links .lang-switch { margin-left: auto; }
+  .nav-links .nav-btn { padding: 8px 14px; font-size: 14px; }
   .stamp-name { font-size: 24px; padding: 12px 16px 10px; }
   .stamp-line { padding: 7px 16px; font-size: 10px; }
   .nav-links { gap: 10px; font-size: 13px; }
@@ -690,7 +698,7 @@ img { display: block; max-width: 100%; }
   .lang-switch i { margin: 0 3px; }
   .section { padding-top: 22px; padding-bottom: 22px; }
   .hero { padding-bottom: 28px; }
-  .hero { min-height: 0; padding: 72px 5vw 40px; }
+  .hero { min-height: 0; padding: 22px 5vw 32px; }
   .hero h1 { font-size: clamp(40px, 13vw, 64px); }
   .hero-meta { font-size: 15px; margin: 14px 0 22px; }
   .live-layout { padding-top: 16px; gap: 18px; }
@@ -724,14 +732,7 @@ img { display: block; max-width: 100%; }
 .record-page { max-width: 900px; margin: 0 auto; padding: 40px 0 60px; }
 
 /* Accueil : « Le frisson du direct » */
-.moments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.moment { border-top: 3px solid var(--red); padding-top: 14px; }
-.moment-num { font-family: "Space Mono", monospace; font-weight: 700; font-size: 13px; color: var(--red); letter-spacing: .12em; }
-.moment h3 { font-size: clamp(38px, 5vw, 64px); line-height: .95; margin: 8px 0 14px; text-transform: uppercase; }
-.moment p { font-size: 16px; line-height: 1.55; color: var(--paper); opacity: .78; max-width: 340px; }
 @media (max-width: 860px) {
-  .moments { grid-template-columns: 1fr; gap: 26px; }
-  .moment h3 { font-size: clamp(40px, 12vw, 56px); }
 }
 
 /* Mixes */
