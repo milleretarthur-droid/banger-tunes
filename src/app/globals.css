@@ -52,11 +52,11 @@ img { display: block; max-width: 100%; }
 .stamp-line em { color: var(--red); font-style: normal; }
 .nav-links { display: flex; gap: 20px; align-items: center; font-size: 14px; color: var(--paper-dim); }
 .nav-links a:hover { color: var(--paper); }
-/* Boutons de navigation (Explorer, Admin, Mon espace / Connexion) */
-.nav-links .nav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: #17160f; color: var(--paper); font: 600 14px "Inter", sans-serif; line-height: 1.2; white-space: nowrap; text-decoration: none; transition: background .15s, border-color .15s; }
-.nav-links .nav-btn:hover { background: #231f15; border-color: var(--paper-dim); color: var(--paper); }
-.nav-links .nav-btn-primary { background: var(--paper); border-color: var(--paper); color: #0e0e0c; }
-.nav-links .nav-btn-primary:hover { background: var(--paper); border-color: var(--paper); color: #0e0e0c; filter: brightness(0.92); }
+/* Boutons de navigation : icône + libellé, blanc sur noir (Explorer, Admin, Mon espace / Connexion) */
+.nav-links .nav-icon { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 48px; min-height: 44px; padding: 2px 4px; color: var(--paper); font: 600 12px/1.1 "Inter", sans-serif; white-space: nowrap; text-decoration: none; border-radius: 8px; transition: opacity .15s; }
+.nav-links .nav-icon svg { width: 24px; height: 24px; }
+.nav-links .nav-icon:hover { color: #fff; opacity: .8; }
+.nav-links .nav-icon[aria-current="page"] { color: var(--red); }
 .site-footer {
   padding: 32px 5vw;
   border-top: 1px solid var(--line);
@@ -685,11 +685,15 @@ img { display: block; max-width: 100%; }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 600px) {
-  .site-nav { padding: 14px 5vw 12px; gap: 12px; flex-wrap: wrap; }
-  .logo { font-size: 30px; }
-  .nav-links { width: 100%; }
-  .nav-links .lang-switch { margin-left: auto; }
-  .nav-links .nav-btn { padding: 8px 14px; font-size: 14px; }
+  .site-nav { padding: 12px 4vw; gap: 8px; }
+  .logo { font-size: 26px; }
+  .site-nav:has(.nav-icon-admin) .logo { font-size: 21px; }
+  .nav-links { gap: 2px; }
+  .nav-links .nav-icon { min-width: 42px; font-size: 11px; padding: 2px; }
+  .site-nav:has(.nav-icon-admin) .nav-links .nav-icon { min-width: 38px; }
+  .nav-links .lang-switch { margin-left: 4px; flex-direction: column; gap: 2px; }
+  .nav-links .lang-switch i { display: none; }
+  .nav-links .lang-switch button { padding: 2px 0; }
   .stamp-name { font-size: 24px; padding: 12px 16px 10px; }
   .stamp-line { padding: 7px 16px; font-size: 10px; }
   .nav-links { gap: 10px; font-size: 13px; }
@@ -1124,3 +1128,58 @@ img { display: block; max-width: 100%; }
 .quick-chips .chip { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: #17160f; color: var(--paper); font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; }
 .quick-chips .chip:hover { background: #231f15; border-color: var(--paper-dim); }
 .quick-chips .chip-live { border-color: #ff3b24; }
+
+/* ---------- Cartes disques : pochette + vinyle qui sort (accueil) ---------- */
+.rec-card { flex: none; width: 250px; scroll-snap-align: start; color: var(--paper); }
+.rec-art { position: relative; display: block; width: 250px; height: 210px; }
+.rec-sleeve { position: absolute; left: 0; top: 0; width: 202px; height: 202px; border-radius: 4px; overflow: hidden; box-shadow: 6px 8px 22px rgba(0,0,0,.6); z-index: 1; background: #1d1b13; }
+.rec-cover-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rec-cover-blank { display: flex; align-items: flex-end; width: 100%; height: 100%; box-sizing: border-box; padding: 14px; background: radial-gradient(circle at 75% 25%, rgba(255,59,36,.22), transparent 55%), linear-gradient(135deg, #2a2619, #14130d); font: 800 20px/1 "Inter", sans-serif; letter-spacing: -0.055em; color: var(--paper); }
+.rec-cover-blank i { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--red); margin-left: 2px; }
+.rec-vinyl { position: absolute; left: 62px; top: 8px; width: 186px; height: 186px; border-radius: 50%; background: radial-gradient(circle, #0e0e0c 0 2.5%, var(--red) 3% 15%, transparent 15.5%), repeating-radial-gradient(circle, #161511 0 3px, #2b2921 3px 4px); border: 1px solid #3a372c; box-sizing: border-box; box-shadow: 0 6px 18px rgba(0,0,0,.5); transition: transform .3s ease; }
+.rec-vinyl img { position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%, -50%); border-radius: 50%; object-fit: cover; }
+.rec-vinyl::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #0e0e0c; }
+.rec-art:hover .rec-vinyl { transform: translateX(10px) rotate(25deg); }
+.rec-rank { position: absolute; left: 10px; top: 10px; z-index: 2; background: #0e0e0c; color: var(--paper); font-weight: 800; font-size: 13px; border-radius: 999px; padding: 4px 10px; }
+.rec-title { display: block; margin-top: 14px; font-weight: 600; font-size: 17px; line-height: 1.25; color: var(--paper); }
+.rec-sub { margin-top: 4px; color: var(--paper-dim); font-size: 14px; }
+.rec-actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+.rec-play { display: inline-flex; align-items: center; gap: 6px; background: var(--paper); color: #0e0e0c; border-radius: 999px; padding: 0 16px; min-height: 40px; font-size: 13px; font-weight: 700; }
+.rec-play:hover { filter: brightness(.92); }
+.rec-buy { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; color: var(--gold); }
+.rec-buy:hover { border-color: var(--paper-dim); }
+.rec-buy .cart-ico { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .rec-vinyl { transition: none; } .rec-art:hover .rec-vinyl { transform: none; } }
+
+/* ---------- Classement en liste (Les plus écoutés) ---------- */
+.rec-list { list-style: none; margin: 0; padding: 0; max-width: 820px; }
+.rec-row { display: grid; grid-template-columns: 44px 68px minmax(0, 1fr) 44px; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--paper); }
+.rec-row:hover .rec-row-title { text-decoration: underline; text-underline-offset: 3px; }
+.rec-row-rank { font-family: "Anton", Impact, sans-serif; font-size: 30px; line-height: 1; color: var(--paper-dim); text-align: center; }
+.rec-row.is-first .rec-row-rank { color: var(--red); }
+.rec-row-cover { width: 68px; height: 68px; border-radius: 4px; overflow: hidden; }
+.rec-row-cover .rec-cover-blank { font-size: 0; padding: 10px; }
+.rec-row-cover .rec-cover-blank i { width: 8px; height: 8px; }
+.rec-row-text { min-width: 0; }
+.rec-row-title { display: block; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-row-sub { display: block; margin-top: 3px; color: var(--paper-dim); font-size: 13px; }
+.rec-row-play { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.rec-row:hover .rec-row-play { background: var(--paper); color: #0e0e0c; border-color: var(--paper); }
+
+/* ---------- Pages de liste (Mixes, Lives, Les plus écoutés) ---------- */
+.list-page { padding: 32px 5vw 56px; }
+.list-head { margin-bottom: 24px; }
+.list-head h1 { font-size: clamp(44px, 7vw, 88px); margin: 0 0 10px; }
+.list-head .muted { max-width: 560px; line-height: 1.55; margin: 0; }
+.list-chips { padding: 6px 0 0; margin: 0 -5vw; padding-left: 5vw; padding-right: 5vw; }
+.list-section { padding: 28px 0 8px; scroll-margin-top: 16px; }
+.list-section h2 { font-size: clamp(28px, 4vw, 42px); margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+@media (max-width: 600px) {
+  .list-page { padding: 20px 5vw 40px; }
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .card-grid .card-body { padding: 12px 12px 14px; }
+  .card-grid .card-title { font-size: 15px; }
+  .rec-row { grid-template-columns: 34px 60px minmax(0, 1fr) 44px; gap: 10px; }
+  .rec-row-cover { width: 60px; height: 60px; }
+}

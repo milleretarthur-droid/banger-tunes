@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import { CrateIcon } from "@/components/NavIcons";
 import BrandStamp from "@/components/BrandStamp";
 import NavAuth from "@/components/NavAuth";
 import LangSwitch from "@/components/LangSwitch";
@@ -42,7 +43,7 @@ export default async function RootLayout({ children, modal }: { children: React.
         <nav className="site-nav">
           <Logo />
           <div className="nav-links">
-            <Link href="/explorer" className="nav-btn">{lang === "en" ? "Explore" : "Explorer"}</Link>
+            <Link href="/explorer" className="nav-icon"><CrateIcon />{lang === "en" ? "Explore" : "Explorer"}</Link>
             <NavAuth />
             <LangSwitch />
           </div>
