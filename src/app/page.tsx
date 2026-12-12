@@ -117,9 +117,9 @@ export default async function Home() {
 
       <nav className="quick-chips" aria-label={t("Accès rapides", "Quick links")}>
         <Link href="/explorer" className="chip">{t("Explorer", "Explore")}</Link>
-        {enCours.length > 0 && <Link href="/explorer?statut=en_cours" className="chip chip-live"><span className="dot" />{t("En direct", "Live")}</Link>}
-        <Link href="#a-venir" className="chip">{t("À venir", "Coming up")}</Link>
-        {mixes.length > 0 && <Link href="#mixes" className="chip">Mixes</Link>}
+        {enCours.length > 0 && <Link href="/lives#en-direct" className="chip chip-live"><span className="dot" />{t("En direct", "Live")}</Link>}
+        <Link href="/lives#a-venir" className="chip">{t("À venir", "Coming up")}</Link>
+        {mixes.length > 0 && <Link href="/mixes" className="chip">Mixes</Link>}
         <Link href="/bac" className="chip">Digger</Link>
         <Link href="/radio" className="chip">{t("Radio de bacs", "Crate radio")}</Link>
       </nav>
@@ -128,7 +128,7 @@ export default async function Home() {
         <section className="section">
           <div className="section-head">
             <h2 className="display">{t("En ce moment", "On now")}</h2>
-            <Link href="/explorer?statut=en_cours" className="see-all">{t("Tout afficher", "Show all")}</Link>
+            <Link href="/lives#en-direct" className="see-all">{t("Tout afficher", "Show all")}</Link>
           </div>
           <HScroll>
             {enCours.map((l) => (
@@ -141,7 +141,7 @@ export default async function Home() {
       <section className="section" id="a-venir">
         <div className="section-head">
           <h2 className="display">{t("À venir", "Coming up")}</h2>
-          <Link href="/explorer?statut=a_venir" className="see-all">{t("Tout afficher", "Show all")}</Link>
+          <Link href="/lives#a-venir" className="see-all">{t("Tout afficher", "Show all")}</Link>
         </div>
         {aVenir.length > 0 ? (
           <HScroll>
@@ -158,7 +158,7 @@ export default async function Home() {
         <section className="section">
           <div className="section-head">
             <h2 className="display">{t("Replays", "Replays")}</h2>
-            <Link href="/explorer?statut=termine" className="see-all">{t("Tout afficher", "Show all")}</Link>
+            <Link href="/lives#replays" className="see-all">{t("Tout afficher", "Show all")}</Link>
           </div>
           <HScroll>
             {termines.map((l) => (
@@ -172,6 +172,7 @@ export default async function Home() {
         <section className="section" id="mixes">
           <div className="section-head">
             <h2 className="display">{t("Mixes", "Mixes")}</h2>
+            <Link href="/mixes" className="see-all">{t("Tout afficher", "Show all")}</Link>
           </div>
           <HScroll>
             {mixes.map((m) => (
@@ -186,6 +187,7 @@ export default async function Home() {
           <section className="section">
             <div className="section-head">
               <h2 className="display">{t("Les plus joués", "Most played")}</h2>
+              <Link href="/plus-ecoutes" className="see-all">{t("Tout afficher", "Show all")}</Link>
             </div>
             <HScroll>
               {top.map((r, i) => (

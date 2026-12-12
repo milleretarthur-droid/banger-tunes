@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { useT } from "@/lib/i18n";
+import { PersonIcon, ShieldIcon } from "@/components/NavIcons";
 
 export default function NavAuth() {
   const t = useT();
@@ -33,20 +34,23 @@ export default function NavAuth() {
 
   if (!ready) {
     return (
-      <span className="nav-btn nav-btn-primary" aria-hidden style={{ visibility: "hidden" }}>
+      <span className="nav-icon" aria-hidden style={{ visibility: "hidden" }}>
+        <PersonIcon />
         {t("Connexion", "Log in")}
       </span>
     );
   }
   return session ? (
     <>
-      {isAdmin && <Link href="/admin" className="nav-btn">Admin</Link>}
-      <Link href="/regie" className="nav-btn nav-btn-primary">
+      {isAdmin && <Link href="/admin" className="nav-icon nav-icon-admin"><ShieldIcon />Admin</Link>}
+      <Link href="/regie" className="nav-icon">
+        <PersonIcon />
         {t("Mon espace", "My space")}
       </Link>
     </>
   ) : (
-    <Link href="/connexion" className="nav-btn nav-btn-primary">
+    <Link href="/connexion" className="nav-icon">
+      <PersonIcon />
       {t("Connexion", "Log in")}
     </Link>
   );
