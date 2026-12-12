@@ -1110,3 +1110,9 @@ img { display: block; max-width: 100%; }
 .radio-list li { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
 .radio-opts { display: grid; gap: 14px; margin-top: 14px; }
 .radio-opts label { display: grid; gap: 6px; max-width: 360px; }
+
+/* Creuser : infos trouvées en ligne */
+.dig-about { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 0 0 18px; display: grid; gap: 14px; }
+.dig-about h4 { margin: 0 0 4px; }
+.dig-about p { margin: 0 0 6px; line-height: 1.5; color: var(--paper-dim); }
+.dig-about a { font-size: 14px; }
