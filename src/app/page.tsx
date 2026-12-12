@@ -168,23 +168,6 @@ export default async function Home() {
         </section>
       )}
 
-      <section className="section">
-        <div className="explore-promo">
-          <div>
-            <h2 className="display">{t("Explorer", "Explore")}</h2>
-            <p className="muted">
-              {t(
-                "Trouve des lives près de chez toi sur la carte, filtre par ville ou par style, et découvre les DJ et les magasins de vinyles qui passent en direct.",
-                "Find lives near you on the map, filter by city or style, and discover the DJs and record shops going live.",
-              )}
-            </p>
-          </div>
-          <Link href="/explorer" className="btn">
-            {t("Explorer les lives", "Explore lives")} →
-          </Link>
-        </div>
-      </section>
-
       {mixes.length > 0 && (
         <section className="section" id="mixes">
           <div className="section-head">
@@ -224,6 +207,23 @@ export default async function Home() {
       )}
 
       <section className="section">
+        <div className="explore-promo">
+          <div>
+            <h2 className="display">{t("Explorer", "Explore")}</h2>
+            <p className="muted">
+              {t(
+                "Trouve des lives près de chez toi sur la carte, filtre par ville ou par style, et découvre les DJ et les magasins de vinyles qui passent en direct.",
+                "Find lives near you on the map, filter by city or style, and discover the DJs and record shops going live.",
+              )}
+            </p>
+          </div>
+          <Link href="/explorer" className="btn">
+            {t("Explorer les lives", "Explore lives")} →
+          </Link>
+        </div>
+      </section>
+
+      <section className="section">
         <div className="digger-promo">
           <div>
             <h2 className="display">Digger</h2>
@@ -236,28 +236,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="section moments-section">
-        <div className="section-head">
-          <h2 className="display">{t("Le frisson du direct", "The thrill of live")}</h2>
-        </div>
-        <div className="moments">
-          <div className="moment">
-            <div className="moment-num">01</div>
-            <h3 className="display">{t("Entends-le.", "Hear it.")}</h3>
-            <p>{t("Un DJ lance son set, en direct. Le son te prend avant même que tu aies fini de t'asseoir.", "A DJ drops the needle, live. The sound hits you before you've even sat down.")}</p>
-          </div>
-          <div className="moment">
-            <div className="moment-num">02</div>
-            <h3 className="display">{t("Repère-le.", "Spot it.")}</h3>
-            <p>{t("Ce morceau qui te fait lever la tête ? Il s'affiche à l'écran, à l'instant. Fini le « c'était quoi, ce disque ? ».", "That track that makes you look up? It's on screen, right now. No more “what was that record?”.")}</p>
-          </div>
-          <div className="moment">
-            <div className="moment-num">03</div>
-            <h3 className="display">{t("Emporte-le.", "Take it home.")}</h3>
-            <p>{t("Un clic et le vinyle est à toi. Le coup de cœur de la soirée, sur ton étagère.", "One click and the vinyl is yours. The night's best find, on your shelf.")}</p>
-          </div>
-        </div>
-      </section>
     </>
   );
 }

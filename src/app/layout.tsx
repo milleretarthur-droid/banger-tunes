@@ -42,7 +42,7 @@ export default async function RootLayout({ children, modal }: { children: React.
         <nav className="site-nav">
           <Logo />
           <div className="nav-links">
-            <Link href="/explorer">{lang === "en" ? "Explore" : "Explorer"}</Link>
+            <Link href="/explorer" className="nav-btn">{lang === "en" ? "Explore" : "Explorer"}</Link>
             <NavAuth />
             <LangSwitch />
           </div>
