@@ -1116,3 +1116,10 @@ img { display: block; max-width: 100%; }
 .dig-about h4 { margin: 0 0 4px; }
 .dig-about p { margin: 0 0 6px; line-height: 1.5; color: var(--paper-dim); }
 .dig-about a { font-size: 14px; }
+
+/* Accès rapides sous le hero (accueil) */
+.quick-chips { display: flex; gap: 10px; overflow-x: auto; padding: 18px 5vw 14px; scrollbar-width: none; }
+.quick-chips::-webkit-scrollbar { display: none; }
+.quick-chips .chip { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: #17160f; color: var(--paper); font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.quick-chips .chip:hover { background: #231f15; border-color: var(--paper-dim); }
+.quick-chips .chip-live { border-color: #ff3b24; }
