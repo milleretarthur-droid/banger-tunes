@@ -115,22 +115,14 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="section" style={{ paddingBottom: 0 }}>
-        <div className="explore-promo">
-          <div>
-            <h2 className="display">{t("Explorer", "Explore")}</h2>
-            <p className="muted">
-              {t(
-                "Trouve des lives près de chez toi sur la carte, filtre par ville ou par style, et découvre les DJ et les magasins de vinyles qui passent en direct.",
-                "Find lives near you on the map, filter by city or style, and discover the DJs and record shops going live.",
-              )}
-            </p>
-          </div>
-          <Link href="/explorer" className="btn">
-            {t("Explorer les lives", "Explore lives")} →
-          </Link>
-        </div>
-      </section>
+      <nav className="quick-chips" aria-label={t("Accès rapides", "Quick links")}>
+        <Link href="/explorer" className="chip">{t("Explorer", "Explore")}</Link>
+        {enCours.length > 0 && <Link href="/explorer?statut=en_cours" className="chip chip-live"><span className="dot" />{t("En direct", "Live")}</Link>}
+        <Link href="#a-venir" className="chip">{t("À venir", "Coming up")}</Link>
+        {mixes.length > 0 && <Link href="#mixes" className="chip">Mixes</Link>}
+        <Link href="/bac" className="chip">Digger</Link>
+        <Link href="/radio" className="chip">{t("Radio de bacs", "Crate radio")}</Link>
+      </nav>
 
       {enCours.length > 0 && (
         <section className="section">
@@ -176,8 +168,25 @@ export default async function Home() {
         </section>
       )}
 
+      <section className="section">
+        <div className="explore-promo">
+          <div>
+            <h2 className="display">{t("Explorer", "Explore")}</h2>
+            <p className="muted">
+              {t(
+                "Trouve des lives près de chez toi sur la carte, filtre par ville ou par style, et découvre les DJ et les magasins de vinyles qui passent en direct.",
+                "Find lives near you on the map, filter by city or style, and discover the DJs and record shops going live.",
+              )}
+            </p>
+          </div>
+          <Link href="/explorer" className="btn">
+            {t("Explorer les lives", "Explore lives")} →
+          </Link>
+        </div>
+      </section>
+
       {mixes.length > 0 && (
-        <section className="section">
+        <section className="section" id="mixes">
           <div className="section-head">
             <h2 className="display">{t("Mixes", "Mixes")}</h2>
           </div>
