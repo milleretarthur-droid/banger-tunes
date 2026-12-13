@@ -15,7 +15,7 @@ function Sleeve({ cover }: { cover: string | null }) {
     <img className="rec-cover-img" src={cover} alt="" loading="lazy" />
   ) : (
     <span className="rec-cover-blank" aria-hidden>
-      banger tunes<i />
+      <span>Banger <em className="logo-it">tunes</em></span><i />
     </span>
   );
 }

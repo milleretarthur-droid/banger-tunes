@@ -4,7 +4,7 @@ import Link from "next/link";
 export default function Logo() {
   return (
     <Link href="/" className="logo" aria-label="Banger Tunes, accueil">
-      banger tunes<i className="logo-dot" aria-hidden="true" />
+      <span>Banger <em className="logo-it">tunes</em></span><i className="logo-dot" aria-hidden="true" />
     </Link>
   );
 }

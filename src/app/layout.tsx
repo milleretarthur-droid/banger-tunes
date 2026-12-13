@@ -34,7 +34,7 @@ export default async function RootLayout({ children, modal }: { children: React.
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;800&family=Space+Mono:wght@400;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:ital,wght@0,400;0,500;0,600;0,800;1,800&family=Space+Mono:wght@400;700&display=swap"
           rel="stylesheet"
         />
       </head>

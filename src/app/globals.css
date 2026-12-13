@@ -1250,3 +1250,5 @@ img { display: block; max-width: 100%; }
 .card-wrap > .card { height: 100%; }
 .card-fav { position: absolute; top: 8px; right: 8px; z-index: 2; width: 34px; height: 34px; justify-content: center; border-radius: 999px; background: rgba(15, 14, 10, .78); font-size: 18px; }
 .hrow > .card-wrap { flex: 0 0 clamp(210px, 22vw, 270px); scroll-snap-align: start; }
+
+.logo-it { font-style: italic; font-weight: 800; }
