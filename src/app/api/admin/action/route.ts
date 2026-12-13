@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bad = (msg: string) => NextResponse.json({ error: msg }, { status: 400 });
 
-/** Actions d'administration : suspendre un compte, offrir des lives, supprimer ou clore un live, mettre un live à la une, résilier un abonnement. */
+/** Actions d'administration : suspendre un compte, offrir des lives, supprimer ou clore un live, mettre un live ou un mix à la une, supprimer un mix, résilier un abonnement. */
 export async function POST(req: NextRequest) {
   const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
@@ -59,7 +59,22 @@ export async function POST(req: NextRequest) {
         if (body.liveId !== null && (typeof body.liveId !== "string" || !UUID.test(body.liveId))) return bad("Paramètres invalides.");
         const { error } = await sb
           .from("site_settings")
-          .upsert({ id: true, featured_live_id: body.liveId, updated_at: new Date().toISOString() });
+          .upsert({ id: true, featured_live_id: body.liveId, ...(body.liveId ? { featured_mix_id: null } : {}), updated_at: new Date().toISOString() });
+        if (error) throw error;
+        break;
+      }
+      case "setFeaturedMix": {
+        // mixId = null : retire le mix à la une. Un mix à la une remplace le live à la une (un seul élément en grand).
+        if (body.mixId !== null && (typeof body.mixId !== "string" || !UUID.test(body.mixId))) return bad("Paramètres invalides.");
+        const { error } = await sb
+          .from("site_settings")
+          .upsert({ id: true, featured_mix_id: body.mixId, ...(body.mixId ? { featured_live_id: null } : {}), updated_at: new Date().toISOString() });
+        if (error) throw error;
+        break;
+      }
+      case "deleteMix": {
+        if (typeof body.mixId !== "string" || !UUID.test(body.mixId)) return bad("Paramètres invalides.");
+        const { error } = await sb.from("mixes").delete().eq("id", body.mixId);
         if (error) throw error;
         break;
       }
