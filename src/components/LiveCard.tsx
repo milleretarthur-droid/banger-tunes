@@ -2,11 +2,13 @@ import Link from "next/link";
 import type { LiveWithDj } from "@/lib/types";
 import { formatDate } from "@/lib/format";
 import { safeImageUrl } from "@/lib/images";
+import FavoriteButton from "./FavoriteButton";
 import type { Lang } from "@/lib/lang";
 
 export function LiveCard({ live, lang = "fr" }: { live: LiveWithDj; lang?: Lang }) {
   const cover = safeImageUrl(live.cover_url);
   return (
+    <div className="card-wrap">
     <Link href={`/live/${live.id}`} className="card">
       <div className="card-art">
         {cover && (
@@ -27,5 +29,7 @@ export function LiveCard({ live, lang = "fr" }: { live: LiveWithDj; lang?: Lang 
         </div>
       </div>
     </Link>
+    <FavoriteButton variant="icon" className="card-fav" item={{ kind: "live", ref: live.id, title: live.title, subtitle: live.dj?.name ?? null, url: `/live/${live.id}`, djId: live.dj?.id ?? null }} />
+    </div>
   );
 }

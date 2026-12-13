@@ -186,11 +186,10 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
             {dj.city ? ` · ${dj.city}` : ""}
           </p>
         )}
-        {dj && live.status !== "termine" && (
-          <div className="live-follow">
-            <FollowButton djId={dj.id} djName={dj.name} className="pill-btn" />
-          </div>
-        )}
+        <div className="live-follow">
+          {dj && live.status !== "termine" && <FollowButton djId={dj.id} djName={dj.name} className="pill-btn" />}
+          <FavoriteButton item={{ kind: "live", ref: live.id, title: live.title, subtitle: dj?.name ?? null, url: `/live/${live.id}`, djId: dj?.id ?? null }} />
+        </div>
       </header>
 
       <div className="live-layout">
