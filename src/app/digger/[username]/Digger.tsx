@@ -3,6 +3,7 @@
 import { useConsent } from "@/lib/consent";
 import { trackUsage, type UsageEvent } from "@/lib/usage";
 import DigPanel from "@/components/DigPanel";
+import { useGlobalPlayer } from "@/components/GlobalPlayer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, useT } from "@/lib/i18n";
 import type { BacItem, ReleaseMedia } from "@/lib/discogs";
@@ -47,6 +48,8 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   const [media, setMedia] = useState<Record<number, MediaState>>({});
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const gp = useGlobalPlayer();
+  const handoff = useRef<{ playing: boolean; videoId: string | null; title: string; sub: string; href: string } | null>(null);
   const [playerReady, setPlayerReady] = useState(false);
   const [skipped, setSkipped] = useState(0);
   const [atEnd, setAtEnd] = useState(false);
@@ -233,6 +236,23 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     },
   };
 
+  // Quand l'auditeur quitte la page en pleine écoute, le son continue dans le mini-lecteur global (là où il en était).
+  const gpPlay = useRef(gp?.play);
+  gpPlay.current = gp?.play;
+  useEffect(() => {
+    return () => {
+      const h = handoff.current;
+      if (!h || !h.playing || !h.videoId) return;
+      let t = 0;
+      try {
+        t = Math.floor(playerRef.current?.getCurrentTime?.() ?? 0);
+      } catch {
+        /* position inconnue : on repart du début */
+      }
+      gpPlay.current?.({ key: `digger:${h.videoId}`, kind: "mix", platform: "youtube", url: `https://www.youtube.com/watch?v=${h.videoId}`, title: h.title, subtitle: h.sub, href: h.href }, t || null);
+    };
+  }, []);
+
   useEffect(() => {
     if (consent !== "yes") return; // rien n'est chargé depuis YouTube avant le consentement
     const w = window as any;
@@ -291,6 +311,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   // Un disque hors du genre choisi ne se lance jamais (il est sauté avant que son extrait ne démarre).
   const genreMismatch = Boolean(genre && cm && typeof cm === "object" && !tagsOf(cm).some((x) => x.toLowerCase() === genre.toLowerCase()));
   const videoId = current && !genreMismatch && videos[vIdx] ? videos[vIdx].id : null;
+  handoff.current = { playing, videoId, title: current?.title ?? "", sub: current?.artist ?? "", href: typeof window !== "undefined" ? window.location.pathname : "/digger" };
   useEffect(() => {
     if (!playerReady || !videoId || !current) return;
     const key = `${current.releaseId}:${videoId}`;
