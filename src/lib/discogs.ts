@@ -71,7 +71,7 @@ type RawListing = {
 const str = (v: unknown, max = 200): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 
 export async function getInventory(username: string, page: number): Promise<{ total: number; pages: number; items: BacItem[] }> {
-  const p = Math.min(Math.max(1, Math.floor(page) || 1), 200);
+  const p = Math.min(Math.max(1, Math.floor(page) || 1), 500);
   const data = await get<{ pagination?: { items?: number; pages?: number }; listings?: RawListing[] }>(
     `/users/${encodeURIComponent(username)}/inventory?status=${encodeURIComponent("For Sale")}&sort=listed&sort_order=desc&per_page=100&page=${p}`,
   );
