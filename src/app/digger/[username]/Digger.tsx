@@ -5,9 +5,11 @@ import { trackUsage, type UsageEvent } from "@/lib/usage";
 import DigPanel from "@/components/DigPanel";
 import { useBackgroundDigger, type ParkedApi, type ParkedInfo } from "@/components/BackgroundDigger";
 import type { MutableRefObject } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang, useT } from "@/lib/i18n";
 import type { BacItem, ReleaseMedia } from "@/lib/discogs";
+import BacFilters from "@/components/BacFilters";
+import { emptyFilters, facetCounts, filterCount, matchesItem, matchesMedia, needsMedia, verdict, FACETS, type FacetKey, type Filters } from "@/lib/bac-filters";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type MediaState = ReleaseMedia | "loading" | "error";
@@ -36,7 +38,7 @@ export type RadioProps = { perCrate: number; onNext: (reason: "played" | "error"
 /** Tout ce qu'il faut pour reprendre l'écoute là où elle en était (page quittée, ou retour sur la page). */
 export type DiggerSnap = {
   username: string; items: BacItem[]; index: number; playIdx?: number; vIdx: number; media: Record<number, ReleaseMedia>;
-  pages: number; total: number; page: number; genre: string | null; played: number[];
+  pages: number; total: number; page: number; filters: Filters; played: number[];
   playing: boolean; videoId: string | null; time: number;
 };
 
@@ -75,7 +77,8 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   const [skipped, setSkipped] = useState(0);
   const [atEnd, setAtEnd] = useState(false);
   const [digFor, setDigFor] = useState<BacItem | null>(null);
-  const [genre, setGenre] = useState<string | null>(snap0 ? snap0.genre : initialStyle?.trim() || null);
+  const [filters, setFilters] = useState<Filters>(snap0 ? snap0.filters : { ...emptyFilters(), tag: initialStyle?.trim() ? [initialStyle.trim()] : [] });
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [genreStuck, setGenreStuck] = useState(false);
 
   const boxRef = useRef<HTMLDivElement>(null);
@@ -173,6 +176,27 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     for (const it of [...items.slice(index, index + 3), ...items.slice(playIdx, playIdx + 3)]) void ensureMedia(it.releaseId);
   }, [items, index, playIdx, ensureMedia]);
 
+  // Les genres ne sont pas dans l'inventaire Discogs : on les lit sur la fiche de chaque disque, un par un (sans dépasser la limite de Discogs),
+  // en commençant par ceux qui suivent le disque affiché. Les genres du bac se complètent tout seuls.
+  const ENRICH_MAX = 500;
+  useEffect(() => {
+    if (mini || background || items.length === 0) return;
+    const id = window.setTimeout(() => {
+      const m = state.current.media;
+      let n = 0;
+      for (let k = 0; k < items.length; k++) {
+        const it = items[(index + k) % items.length];
+        if (m[it.releaseId]) {
+          n++;
+          continue;
+        }
+        if (n >= ENRICH_MAX) return;
+        void ensureMedia(it.releaseId);
+        return;
+      }
+    }, 1200);
+    return () => window.clearTimeout(id);
+  }, [items, index, media, mini, background, ensureMedia]);
   const current = items[index] ?? null;
   const cm = current ? media[current.releaseId] : undefined;
   const videos = cm && typeof cm === "object" ? cm.videos : [];
@@ -219,10 +243,16 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     [goRelease],
   );
 
-  // Dès que la fiche du disque visé est connue : il joue (si extrait et genre ok), sinon il est sauté (auto, ou genre) ou simplement affiché.
+  // Dès que le disque visé est connu : il joue (filtres et extrait ok), sinon il est sauté (auto, ou hors filtres) ou simplement affiché.
   useEffect(() => {
     const p = pending.current;
-    if (!p || p.idx !== index || !current || !cm || cm === "loading") return;
+    if (!p || p.idx !== index || !current) return;
+    // Hors filtres d'après l'inventaire (format, année, prix, état) : on passe, sans rien charger.
+    if (!matchesItem(current, filters)) {
+      goRelease(dir.current, p.auto, index);
+      return;
+    }
+    if (!cm || cm === "loading") return;
     const noVideo = cm === "error" || cm.videos.length === 0;
     if (noVideo) {
       if (p.auto) {
@@ -231,7 +261,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
       } else pending.current = null;
       return;
     }
-    if (genre && !tagsOf(cm).some((x) => x.toLowerCase() === genre.toLowerCase())) {
+    if (!matchesMedia(cm, filters)) {
       if (missRef.current >= MAX_GENRE_MISSES) {
         pending.current = null;
         setGenreStuck(true);
@@ -247,7 +277,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     pending.current = null;
     setPlayIdx(index);
     setVIdx(0);
-  }, [index, current, cm, genre, goRelease]);
+  }, [index, current, cm, filters, goRelease]);
 
   // Radio : un bac introuvable, privé ou vide ne bloque pas la suite.
   const isRadio = Boolean(radio);
@@ -365,7 +395,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     }
     const loaded: Record<number, ReleaseMedia> = {};
     for (const [k, v] of Object.entries(media)) if (v && typeof v === "object") loaded[Number(k)] = v;
-    return { username, items, index, playIdx, vIdx, media: loaded, pages, total, page: pageRef.current, genre, played: [...playedRef.current], playing, videoId, time };
+    return { username, items, index, playIdx, vIdx, media: loaded, pages, total, page: pageRef.current, filters, played: [...playedRef.current], playing, videoId, time };
   };
   const ownSnap = useRef<(() => unknown) | null>(null);
   const snapRef = snapOut ?? ownSnap;
@@ -474,20 +504,28 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     rate_limited: t("Trop de demandes pour le moment. Réessaie dans une minute.", "Too many requests right now. Try again in a minute."),
     unavailable: t("Discogs ne répond pas pour le moment. Réessaie dans un instant.", "Discogs is not responding right now. Try again shortly."),
   };
-  const genreOptions = (() => {
-    const count = new Map<string, number>();
-    for (const it of items) {
-      const m = media[it.releaseId];
-      if (m && typeof m === "object") for (const g of new Set(tagsOf(m))) count.set(g, (count.get(g) ?? 0) + 1);
-    }
-    const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([g]) => g);
-    return genre && !top.some((g) => g.toLowerCase() === genre.toLowerCase()) ? [genre, ...top] : top;
-  })();
-  function pickGenre(g: string | null) {
+  const counts = useMemo(() => facetCounts(items, media, filters), [items, media, filters]);
+  function toggleFilter(k: FacetKey, v: string) {
     missRef.current = 0;
     setGenreStuck(false);
-    setGenre(g);
+    setFilters((f) => ({ ...f, [k]: f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v] }));
   }
+  function clearFilters() {
+    missRef.current = 0;
+    setGenreStuck(false);
+    setFilters(emptyFilters());
+  }
+  const cur0 = items[0]?.currency ?? "EUR";
+  const priceLabel = (v: string) => {
+    const f = (n: number) => money(n, cur0, lang)?.replace(/[,.]00\b/, "") ?? String(n);
+    if (v === "0-5") return t(`Moins de ${f(5)}`, `Under ${f(5)}`);
+    if (v === "40+") return t(`Plus de ${f(40)}`, `Over ${f(40)}`);
+    const [lo, hi] = v.split("-").map(Number);
+    return `${f(lo)} – ${f(hi)}`;
+  };
+  const facetLabel = (k: FacetKey, v: string) => (k === "price" ? priceLabel(v) : v);
+  const activeChips: [FacetKey, string][] = [...FACETS.flatMap((k) => filters[k].map((v) => [k, v] as [FacetKey, string])), ...filters.tag.map((v) => ["tag", v] as [FacetKey, string])];
+  const analysed = Object.values(media).filter((m) => m && typeof m === "object").length;
   const price = current ? money(current.price, current.currency, lang) : null;
   const hasStage = items.length > 0;
   const controls = (
@@ -502,7 +540,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   const crateRef = useRef<HTMLOListElement | null>(null);
   useEffect(() => {
     const box = crateRef.current;
-    const row = box?.children[index] as HTMLElement | undefined;
+    const row = box?.querySelector<HTMLElement>(`[data-i="${index}"]`) ?? undefined;
     if (!box || !row) return;
     const top = row.offsetTop - box.clientHeight / 2 + row.clientHeight / 2;
     box.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
@@ -525,16 +563,19 @@ export default function Digger({ username, configured, radio, initialStyle, mini
         )}
       </header>
 
-      {hasStage && (genreOptions.length > 0 || genre) && (
-        <div className="digger-genres" role="group" aria-label={t("Filtrer par genre", "Filter by genre")}>
-          <button className={`chip${!genre ? " is-selected" : ""}`} onClick={() => pickGenre(null)}>{t("Tous les genres", "All genres")}</button>
-          {genreOptions.map((g) => (
-            <button key={g} className={`chip${genre?.toLowerCase() === g.toLowerCase() ? " is-selected" : ""}`} onClick={() => pickGenre(genre?.toLowerCase() === g.toLowerCase() ? null : g)}>{g}</button>
+      {hasStage && (
+        <div className="digger-filterbar" role="group" aria-label={t("Filtres du bac", "Crate filters")}>
+          <button className={`chip${filterCount(filters) > 0 ? " is-selected" : ""}`} onClick={() => setFiltersOpen(true)}>
+            ⚙ {t("Filtres", "Filters")}{filterCount(filters) > 0 && <b>{filterCount(filters)}</b>}
+          </button>
+          {activeChips.map(([k, v]) => (
+            <button key={`${k}:${v}`} className="chip is-selected" onClick={() => toggleFilter(k, v)} aria-label={`${t("Retirer", "Remove")} ${facetLabel(k, v)}`}>{facetLabel(k, v)} ✕</button>
           ))}
-          <span className="hint">{t("Les genres apparaissent au fil de l'écoute.", "Genres appear as you listen.")}</span>
+          {filterCount(filters) > 0 && <button className="chip" onClick={clearFilters}>{t("Tout effacer", "Clear all")}</button>}
         </div>
       )}
-      {genre && genreStuck && <p className="hint">{t(`Pas d'autre disque « ${genre} » dans la suite de ce bac pour l'instant.`, `No more “${genre}” records further down this crate for now.`)}</p>}
+      {filterCount(filters) > 0 && genreStuck && <p className="hint">{t("Pas d'autre disque correspondant aux filtres dans la suite de ce bac pour l'instant.", "No more records matching the filters further down this crate for now.")}</p>}
+      <BacFilters open={filtersOpen} onClose={() => setFiltersOpen(false)} filters={filters} counts={counts} onToggle={toggleFilter} onClear={clearFilters} label={facetLabel} analysed={analysed} total={total || items.length} />
 
       {loading && <p className="muted">{t("Chargement du bac…", "Loading the crate…")}</p>}
       {loadError && <p className="error">{errorText[loadError] ?? errorText.unavailable}</p>}
@@ -586,9 +627,10 @@ export default function Digger({ username, configured, radio, initialStyle, mini
           <h3 className="digger-crate-title">{t("Dans le bac", "In the crate")} · {items.length}</h3>
           <ol className="digger-crate-list" ref={crateRef}>
             {items.map((it, i) => {
+              if (i !== index && i !== playIdx && verdict(it, media[it.releaseId], filters) === "no") return null;
               const pr = money(it.price, it.currency, lang);
               return (
-                <li key={it.listingId} className={i === index ? "on" : i < index ? "done" : ""}>
+                <li key={it.listingId} data-i={i} className={i === index ? "on" : i < index ? "done" : ""}>
                   <button onClick={() => jumpTo(i)}>
                     <span className="n">{i === playIdx ? (playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : "▶") : "⠿"}</span>
                     <span className="t"><strong>{it.title}</strong><em>{it.artist}</em></span>
