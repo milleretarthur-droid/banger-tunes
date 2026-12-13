@@ -97,7 +97,7 @@ export default function ExplorerView({ lives, mixes = [], initialStatus = "all" 
       <p className="sub" style={{ marginTop: 0 }}>{t("Peu de mots, le disque d'abord.", "Few words, the record first.")}</p>
 
       <div className="filter-row" role="group" aria-label={t("Type", "Type")}>
-        {([["all", t("Tous", "All")], ["live", "Live"], ["mix", "Mix"], ["auto", "Auto mix"]] as [TypeFilter, string][]).map(([id, label]) => (
+        {([["all", t("Tous", "All")], ["live", "Live"], ["mix", "Mix"]] as [TypeFilter, string][]).map(([id, label]) => (
           <button key={id} className={`chip${type === id ? " is-selected" : ""}`} onClick={() => setType(id)}>
             {label}
           </button>

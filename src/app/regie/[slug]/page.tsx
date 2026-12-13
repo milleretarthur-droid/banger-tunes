@@ -113,7 +113,7 @@ export default function RegieLivePage({ params }: Props) {
           </p>
         </div>
         <div className="control-meta">
-          <Link href={`/regie/${live.slug}/studio`} className="btn">{t("Lancer mon live", "Start my live")}</Link>
+          {live.status !== "termine" && <Link href={`/regie/${live.slug}/studio`} className="btn">{t("Lancer mon live", "Start my live")}</Link>}
           <Link href={`/live/${live.id}`} className="btn-ghost" target="_blank">{t("Page publique", "Public page")} ↗</Link>
         </div>
       </div>

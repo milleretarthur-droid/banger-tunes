@@ -152,7 +152,6 @@ export default function BillingPanel({ userId, refreshKey, onCanPublish }: Props
           {lang === "en"
             ? `${allowance.credits} live${allowance.credits === 1 ? "" : "s"} in reserve`
             : `${allowance.credits} live${allowance.credits > 1 ? "s" : ""} en réserve`}
-          <span className="muted"> · {t(allowance.credits > 1 ? "utilisés quand ton abonnement est épuisé" : "utilisé quand ton abonnement est épuisé", "used when your subscription runs out")}</span>
         </p>
       )}
       {!hasAnything && <p className="big-line">{t("Aucun live disponible pour le moment.", "No live available at the moment.")}</p>}
