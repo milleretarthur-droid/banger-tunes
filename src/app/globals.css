@@ -1244,3 +1244,9 @@ img { display: block; max-width: 100%; }
 .now-inner .now-title { font-size: 17px; }
 .now-inner .now-artist { margin-bottom: 4px; font-size: 14px; }
 .now-inner { gap: 10px; padding: 14px 18px; }
+
+/* Cœur sur les cartes de lives (à venir, en cours, passés) */
+.card-wrap { position: relative; min-width: 0; }
+.card-wrap > .card { height: 100%; }
+.card-fav { position: absolute; top: 8px; right: 8px; z-index: 2; width: 34px; height: 34px; justify-content: center; border-radius: 999px; background: rgba(15, 14, 10, .78); font-size: 18px; }
+.hrow > .card-wrap { flex: 0 0 clamp(210px, 22vw, 270px); scroll-snap-align: start; }
