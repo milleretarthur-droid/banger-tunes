@@ -5,7 +5,7 @@ import HScroll from "@/components/HScroll";
 import { LiveCard } from "@/components/LiveCard";
 import { MixCard } from "@/components/MixCard";
 import { RecordCard } from "@/components/RecordCard";
-import { getFeaturedLive, getLives, getRecentMixes, getTracks } from "@/lib/data";
+import { getFeaturedLive, getFeaturedMix, getLives, getRecentMixes, getTracks } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { getPlayedRecords, recentlyPlayed, topPlayed } from "@/lib/records";
 import { safeImageUrl } from "@/lib/images";
@@ -25,8 +25,10 @@ export default async function Home() {
   const termines = lives.filter((l) => l.status === "termine").slice(0, 20);
 
   // Le live mis à la une par l'administration passe en premier, sinon le premier live en direct.
-  const featured = (await getFeaturedLive()) ?? enCours[0] ?? null;
-  const featuredCover = safeImageUrl(featured?.cover_url);
+  // Un mix mis à la une remplace le live à la une.
+  const featuredMix = await getFeaturedMix();
+  const featured = featuredMix ? null : ((await getFeaturedLive()) ?? enCours[0] ?? null);
+  const featuredCover = safeImageUrl(featuredMix?.cover_url ?? featured?.cover_url);
   const featuredTrack = featured?.status === "en_cours"
     ? ((await getTracks(featured.id)).find((t) => t.position === featured.current_index) ?? null)
     : null;
@@ -53,7 +55,19 @@ export default async function Home() {
         )}
         <div className="hero-grid">
           <div>
-            {featured ? (
+            {featuredMix ? (
+              <>
+                <div className="live-badge">{t("À écouter · Mix", "Listen now · Mix")}</div>
+                <h1 className="display">{featuredMix.title}</h1>
+                <p className="hero-meta">
+                  {featuredMix.dj ? `${t("par", "by")} ${featuredMix.dj.name}. ` : ""}
+                  {t("Chaque disque du mix est listé, disponible à l'achat.", "Every record in the mix is listed, available to buy.")}
+                </p>
+                <Link href={`/mix/${featuredMix.slug}`} className="btn">
+                  {t("Écouter le mix", "Listen to the mix")}
+                </Link>
+              </>
+            ) : featured ? (
               <>
                 <div className="live-badge">
                   {featured.status === "en_cours" && <span className="dot" />}

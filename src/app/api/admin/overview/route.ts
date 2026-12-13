@@ -23,14 +23,17 @@ export async function GET(req: NextRequest) {
       if (data.users.length < 1000) break;
     }
 
-    const [djs, lives, subs, credits, settings] = await Promise.all([
+    const [djs, lives, subs, credits, settings, mixes] = await Promise.all([
       sb.from("djs").select("id,user_id,name,slug,kind,genre,city,suspended,created_at").order("created_at", { ascending: false }).limit(2000),
       sb.from("lives").select("id,dj_id,title,slug,status,scheduled_at,created_at").order("created_at", { ascending: false }).limit(5000),
       sb.from("subscriptions").select("user_id,stripe_subscription_id,plan,status,current_period_end,cancel_at_period_end").limit(5000),
       sb.from("live_credits").select("user_id,source,used_at").limit(20000),
-      sb.from("site_settings").select("featured_live_id").eq("id", true).maybeSingle(),
+      sb.from("site_settings").select("featured_live_id,featured_mix_id").eq("id", true).maybeSingle(),
+      sb.from("mixes").select("id,dj_id,title,slug,platform,kind,created_at").order("created_at", { ascending: false }).limit(300),
     ]);
     for (const r of [djs, lives, subs, credits, settings]) if (r.error) throw r.error;
+    // Avant le SQL du lot 18, la table des mixes n'existe pas : on s'en passe.
+    const mixRows = mixes.error ? [] : ((mixes.data ?? []) as { id: string; dj_id: string; title: string; slug: string; platform: string; kind?: string; created_at: string }[]);
 
     const djRows = (djs.data ?? []) as KpiDj[];
     const liveRows = (lives.data ?? []) as KpiLive[];
@@ -60,6 +63,8 @@ export async function GET(req: NextRequest) {
       kpis,
       usage,
       featuredLiveId: (settings.data as { featured_live_id: string | null } | null)?.featured_live_id ?? null,
+      featuredMixId: (settings.data as { featured_mix_id?: string | null } | null)?.featured_mix_id ?? null,
+      mixes: mixRows.map((m) => ({ ...m, dj_name: djName.get(m.dj_id) ?? "?" })),
       creators: djRows.map((d) => ({
         ...d,
         email: d.user_id ? (emailOf.get(d.user_id) ?? null) : null,

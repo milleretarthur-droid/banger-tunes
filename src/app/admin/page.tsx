@@ -15,12 +15,13 @@ type Creator = {
   suspended: boolean; created_at: string; email: string | null; lives: number; plan: string | null; credits: number;
 };
 type AdminLive = { id: string; title: string; slug: string; status: string; scheduled_at: string | null; created_at: string; dj_name: string };
+type AdminMix = { id: string; title: string; slug: string; platform: string; kind?: string; created_at: string; dj_name: string };
 type AdminSub = { user_id: string; stripe_subscription_id: string; plan: string; status: string; current_period_end: string; cancel_at_period_end: boolean; email: string | null };
 type Overview = {
-  kpis: Kpis; usage?: Record<string, { last7: number; last30: number }>; featuredLiveId: string | null; creators: Creator[]; lives: AdminLive[]; subscriptions: AdminSub[];
+  kpis: Kpis; usage?: Record<string, { last7: number; last30: number }>; featuredLiveId: string | null; featuredMixId?: string | null; mixes?: AdminMix[]; creators: Creator[]; lives: AdminLive[]; subscriptions: AdminSub[];
   pricing: { configured: { stripe: boolean; webhook: boolean; prices: boolean; email: boolean; cron: boolean } };
 };
-type Tab = "apercu" | "comptes" | "lives" | "offres" | "emails" | "agents";
+type Tab = "apercu" | "comptes" | "lives" | "mixes" | "offres" | "emails" | "agents";
 
 const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
 const STATUS = { a_venir: "À venir", en_cours: "En direct", termine: "Terminé" } as Record<string, string>;
@@ -89,7 +90,7 @@ export default function AdminPage() {
 
   const k = data.kpis;
   const total = (o: { dj: number; store: number; none: number }) => o.dj + o.store + o.none;
-  const tabs: [Tab, string][] = [["apercu", "Aperçu"], ["comptes", `Comptes (${data.creators.length})`], ["lives", `Lives (${k.lives.total})`], ["offres", "Offres"], ["emails", "Emails"], ["agents", "Agents et pilotage"]];
+  const tabs: [Tab, string][] = [["apercu", "Aperçu"], ["comptes", `Comptes (${data.creators.length})`], ["lives", `Lives (${k.lives.total})`], ["mixes", `Mixes (${data.mixes?.length ?? 0})`], ["offres", "Offres"], ["emails", "Emails"], ["agents", "Agents et pilotage"]];
 
   return (
     <div className="admin">
@@ -200,7 +201,7 @@ export default function AdminPage() {
       {tab === "lives" && (
         <div className="table-wrap">
           <p className="hint" style={{ marginBottom: 12 }}>
-            « Mettre à la une » affiche ce live en grand sur la page d&apos;accueil (avec sa cover). Sans live à la une, l&apos;accueil montre le premier live en direct.
+            « Mettre à la une » affiche ce live en grand sur la page d&apos;accueil (avec sa cover) et retire le mix à la une. Sans rien à la une, l&apos;accueil montre le premier live en direct.
           </p>
           <table className="admin-table">
             <thead><tr><th>Live</th><th>Créateur</th><th>Statut</th><th>Date</th><th>Actions</th></tr></thead>
@@ -229,6 +230,38 @@ export default function AdminPage() {
                 </tr>
               ))}
               {data.lives.length === 0 && <tr><td colSpan={5} className="muted">Aucun live.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === "mixes" && (
+        <div className="table-wrap">
+          <p className="hint" style={{ marginBottom: 12 }}>
+            « Mettre à la une » affiche ce mix en grand sur la page d&apos;accueil (avec sa cover) à la place du live à la une. Un seul élément à la une à la fois : choisir un mix retire le live à la une, et inversement.
+          </p>
+          <table className="admin-table">
+            <thead><tr><th>Mix</th><th>Créateur</th><th>Plateforme</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody>
+              {(data.mixes ?? []).map((m) => (
+                <tr key={m.id}>
+                  <td>
+                    {data.featuredMixId === m.id && <span className="feat-badge">★ À la une </span>}
+                    <Link href={`/mix/${m.slug}`} className="link">{m.title}</Link>
+                    {m.kind === "auto" && <span className="muted"> · auto mix</span>}
+                  </td>
+                  <td>{m.dj_name}</td>
+                  <td>{m.platform}</td>
+                  <td>{dateFmt.format(new Date(m.created_at))}</td>
+                  <td className="row-actions">
+                    <button className="btn-ghost" onClick={() => act({ type: "setFeaturedMix", mixId: data.featuredMixId === m.id ? null : m.id })}>
+                      {data.featuredMixId === m.id ? "Retirer de la une" : "Mettre à la une"}
+                    </button>
+                    <button className="btn-ghost" onClick={() => act({ type: "deleteMix", mixId: m.id }, `Supprimer définitivement « ${m.title} » et sa liste de disques ?`)}>Supprimer</button>
+                  </td>
+                </tr>
+              ))}
+              {(data.mixes ?? []).length === 0 && <tr><td colSpan={5} className="muted">Aucun mix.</td></tr>}
             </tbody>
           </table>
         </div>

@@ -42,6 +42,19 @@ export const getFeaturedLive = cache(async (): Promise<LiveWithDj | null> => {
   return id ? getLive(id) : null;
 });
 
+/** Mix choisi par l'administrateur pour l'affiche de l'accueil (null s'il n'y en a pas). Avant le SQL du lot 65, la colonne n'existe pas. */
+export const getFeaturedMix = cache(async (): Promise<MixWithDj | null> => {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data, error } = await sb.from("site_settings").select("featured_mix_id").eq("id", true).maybeSingle();
+  if (error) return null;
+  const id = (data as { featured_mix_id: string | null } | null)?.featured_mix_id;
+  if (!id) return null;
+  const { data: mix } = await sb.from("mixes").select("*, dj:djs(*)").eq("id", id).maybeSingle();
+  const m = (mix as MixWithDj | null) ?? null;
+  return m && m.dj && !m.dj.suspended ? m : null;
+});
+
 export async function getTracks(liveId: string): Promise<Track[]> {
   const sb = getSupabase();
   if (!sb) return [];
