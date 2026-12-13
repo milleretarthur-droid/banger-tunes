@@ -1209,3 +1209,38 @@ img { display: block; max-width: 100%; }
 .stat-grid .stat { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #17160f; }
 .stat-grid .stat-n { font-family: "Anton", sans-serif; font-size: 34px; line-height: 1; }
 .stat-grid .stat-l { font-size: 12px; color: var(--paper-dim); text-transform: uppercase; letter-spacing: .05em; }
+/* Mes mixes : éditeur du disque sélectionné + explication du glisser-déposer */
+.tl-block.is-selected, .tl-chip.is-selected { outline: 2px solid var(--gold); outline-offset: 1px; }
+.tl-edit { margin: 14px 0; padding: 14px 16px; border: 1px solid var(--gold); border-radius: 8px; background: #17160f; }
+.tl-edit-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.tl-edit-fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.tl-edit-fields label { display: grid; gap: 4px; }
+.tl-edit-fields input { width: 110px; }
+.tl-howto { margin: 10px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #17160f; }
+.tl-howto-title { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+.tl-howto ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; color: var(--paper); }
+.tl-howto b { color: var(--gold); }
+/* Page live / replay : disque en cours + liste des disques à côté du lecteur */
+.now-panel { position: relative; padding: 0; }
+.now-inner { display: flex; flex-direction: column; padding: 18px 20px; gap: 14px; }
+.now-inner .now-body { margin-bottom: 0; }
+.track-section { position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.track-section .panel-label { margin-bottom: 6px; }
+.track-scroll { max-height: min(46vh, 420px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
+.track-scroll .track-row { padding: 10px 0; gap: 12px; grid-template-columns: 28px 1fr auto; }
+.track-scroll .track-right { flex-wrap: wrap; justify-content: flex-end; }
+.track-down { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-raised); color: var(--paper); font-size: 20px; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+.track-down:hover { border-color: var(--gold); color: var(--gold); }
+@media (min-width: 861px) {
+  /* Sur ordinateur, la colonne a la hauteur du lecteur : seule la liste défile. */
+  .now-panel { align-self: stretch; }
+  .now-inner { position: absolute; inset: 0; overflow: hidden; }
+  .track-scroll { max-height: none; flex: 1; min-height: 0; }
+}
+@media (max-width: 860px) {
+  .track-scroll { max-height: 48vh; }
+}
+.now-inner .now-body .vinyl-disc, .now-inner .now-cover { width: 64px; height: 64px; }
+.now-inner .now-title { font-size: 17px; }
+.now-inner .now-artist { margin-bottom: 4px; font-size: 14px; }
+.now-inner { gap: 10px; padding: 14px 18px; }

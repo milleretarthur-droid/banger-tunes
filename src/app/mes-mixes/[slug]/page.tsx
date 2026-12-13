@@ -53,6 +53,22 @@ export default function MixEditorPage() {
     void load();
   }, [load]);
 
+  // L'ordre des disques suit la timeline (par heure de passage) : remis à jour tout seul après chaque changement.
+  useEffect(() => {
+    const sbc = getSupabase();
+    if (!sbc || !mix || state !== "ok" || tracks.length < 2) return;
+    const byPos = [...tracks].sort((a, b) => a.position - b.position);
+    const placed = byPos.filter((x) => laneOf(x) != null).sort((a, b) => (a.start_seconds ?? 0) - (b.start_seconds ?? 0) || (laneOf(a) ?? 1) - (laneOf(b) ?? 1));
+    const ordered = [...placed, ...byPos.filter((x) => laneOf(x) == null)];
+    if (ordered.every((x, i) => x.id === byPos[i].id)) return;
+    const timer = setTimeout(() => {
+      void sbc.rpc("reorder_mix_tracks", { p_mix_id: mix.id, p_ids: ordered.map((x) => x.id) }).then(({ error: err }) => {
+        if (!err) setTracks(ordered.map((x, i) => ({ ...x, position: i + 1 })));
+      });
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [tracks, mix, state]);
+
   // Bac Discogs en direct : chargé à l'ouverture depuis le lien enregistré dans le profil du DJ.
   const bac = useBac();
   const [seller, setSeller] = useState("");
@@ -215,15 +231,6 @@ export default function MixEditorPage() {
     await patchTrack(tk, mode === "unreleased" ? { sale_mode: mode, discogs_url: null, price: null } : { sale_mode: mode });
   }
 
-  async function changeStart(tk: MixTrack) {
-    const raw = window.prompt(t("Heure de passage (ex. 12:30 ou 1:02:10). Vide = aucune.", "Start time (e.g. 12:30 or 1:02:10). Empty = none."), formatTimestamp(tk.start_seconds));
-    if (raw === null) return;
-    const v = parseTimestamp(raw);
-    if (v === undefined) return setError(t("Heure invalide : écris par exemple 12:30 ou 1:02:10.", "Invalid time: write for example 12:30 or 1:02:10."));
-    const end = v !== null && tk.end_seconds != null && tk.end_seconds <= v ? null : tk.end_seconds;
-    await patchTrack(tk, v === null ? { start_seconds: null, lane: null, end_seconds: null } : { start_seconds: v, end_seconds: end ?? null });
-  }
-
   /** Dépose un disque du bac directement sur une piste : il est créé dans le mix, à l'heure choisie. */
   async function addFromCrate(r: BacRecord, spot: { lane: number; start: number }) {
     if (!sb || !mix) return;
@@ -271,14 +278,16 @@ export default function MixEditorPage() {
     await patchTrack(tk, { start_seconds: range.start, end_seconds: range.end });
   }
 
-  async function changeEnd(tk: MixTrack) {
-    if (tk.start_seconds == null) return setError(t("Place d'abord le disque (heure de passage), puis règle sa fin.", "First place the record (start time), then set its end."));
-    const raw = window.prompt(t("Fin du disque (ex. 16:30 ou 1:08:00). Vide = durée par défaut (4 min).", "Record end (e.g. 16:30 or 1:08:00). Empty = default length (4 min)."), formatTimestamp(tk.end_seconds ?? null));
-    if (raw === null) return;
-    const v = parseTimestamp(raw);
-    if (v === undefined) return setError(t("Heure invalide : écris par exemple 16:30 ou 1:08:00.", "Invalid time: write for example 16:30 or 1:08:00."));
-    if (v !== null && v <= tk.start_seconds) return setError(t("La fin doit être après le début.", "The end must be after the start."));
-    await patchTrack(tk, { end_seconds: v });
+  /** Tout est déjà enregistré à chaque changement ; ce bouton relit les disques depuis la base pour le confirmer. */
+  async function saveTracks() {
+    if (!sb || !mix) return;
+    setError(null);
+    setInfo(null);
+    const { data, error: err } = await sb.from("mix_tracks").select("*").eq("mix_id", mix.id).order("position");
+    if (err) return fail(t("Enregistrement impossible", "Could not save"), err.message);
+    const list = (data as MixTrack[] | null) ?? [];
+    setTracks(list);
+    setInfo(`${t("Mix enregistré", "Mix saved")} · ${list.length} ${t(list.length > 1 ? "disques" : "disque", list.length > 1 ? "records" : "record")}.`);
   }
 
   /** Remet la liste dans l'ordre de la timeline : disques placés par heure de passage, puis ceux qui ne le sont pas. */
@@ -287,21 +296,6 @@ export default function MixEditorPage() {
     const placed = tracks.filter((x) => laneOf(x) != null).sort((a, b) => (a.start_seconds ?? 0) - (b.start_seconds ?? 0) || (laneOf(a) ?? 1) - (laneOf(b) ?? 1));
     const rest = tracks.filter((x) => laneOf(x) == null);
     const ordered = [...placed, ...rest];
-    const before = tracks;
-    setTracks(ordered.map((x, i) => ({ ...x, position: i + 1 })));
-    const { error: err } = await sb.rpc("reorder_mix_tracks", { p_mix_id: mix.id, p_ids: ordered.map((x) => x.id) });
-    if (err) {
-      setTracks(before);
-      fail(t("Changement d'ordre impossible", "Could not change the order"), err.message);
-    }
-  }
-
-  async function move(index: number, delta: -1 | 1) {
-    if (!sb || !mix) return;
-    const target = index + delta;
-    if (target < 0 || target >= tracks.length) return;
-    const ordered = [...tracks];
-    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
     const before = tracks;
     setTracks(ordered.map((x, i) => ({ ...x, position: i + 1 })));
     const { error: err } = await sb.rpc("reorder_mix_tracks", { p_mix_id: mix.id, p_ids: ordered.map((x) => x.id) });
@@ -390,46 +384,13 @@ export default function MixEditorPage() {
           onResize={resizeTrack}
           onDropCrate={addFromCrate}
           onSort={sortByTimeline}
+          onEdit={patchTrack}
+          onMode={changeMode}
+          onDelete={removeTrack}
+          onSave={saveTracks}
+          djKind={dj.kind}
           crate={{ seller, setSeller, onLoad: () => void bac.load(seller), loading: bac.loading, progress: bac.progress, error: bac.error, items: bac.items, profileSeller, onSaveProfile: () => void saveCrateInProfile() }}
         />
-        {tracks.length === 0 ? (
-          <p className="muted">{t("Ajoute les disques dans l'ordre où ils passent. L'heure de passage est facultative, mais elle permet à l'auditeur de sauter directement au disque.", "Add the records in the order they play. The start time is optional, but lets listeners jump straight to the record.")}</p>
-        ) : (
-          tracks.map((tk, i) => (
-            <div key={tk.id} className="edit-row">
-              <span className="track-pos">{i + 1}</span>
-              <div>
-                <div>{tk.title}</div>
-                <div className="track-artist">
-                  {tk.artist}
-                  {tk.price != null ? ` · ${formatPrice(tk.price, lang)}` : ""}
-                </div>
-              </div>
-              <div className="row-actions">
-                <button className="chip" onClick={() => void changeStart(tk)} title={t("Modifier l'heure de passage", "Edit the start time")}>
-                  ⏱ {tk.start_seconds != null ? formatTimestamp(tk.start_seconds) : t("heure", "time")}
-                </button>
-                {tk.start_seconds != null && (
-                  <button className="chip" onClick={() => void changeEnd(tk)} title={t("Modifier la fin du disque", "Edit the record end")}>
-                    → {tk.end_seconds != null ? formatTimestamp(tk.end_seconds) : t("fin", "end")}
-                  </button>
-                )}
-                <select className="mode-select" value={tk.sale_mode} onChange={(e) => void changeMode(tk, e.target.value as MixTrack["sale_mode"])} aria-label={t("Mode de vente", "Sale mode")}>
-                  <option value="online">{t("En ligne", "Online")}</option>
-                  {(dj.kind === "store" || tk.sale_mode === "store") && <option value="store">{t("En magasin", "In store")}</option>}
-                  <option value="unreleased">Unreleased</option>
-                </select>
-                <button className={`chip${tk.sold ? " is-selected" : ""}`} onClick={() => void patchTrack(tk, { sold: !tk.sold })} aria-pressed={tk.sold}>
-                  {tk.sold ? t("Vendu", "Sold") : t("Disponible", "Available")}
-                </button>
-                <button className="btn-ghost btn-icon" onClick={() => void move(i, -1)} disabled={i === 0} aria-label={`${t("Monter", "Move up")} ${tk.title}`}>▲</button>
-                <button className="btn-ghost btn-icon" onClick={() => void move(i, 1)} disabled={i === tracks.length - 1} aria-label={`${t("Descendre", "Move down")} ${tk.title}`}>▼</button>
-                <button className="btn-ghost" onClick={() => void removeTrack(tk.id)}>{t("Supprimer", "Delete")}</button>
-              </div>
-            </div>
-          ))
-        )}
-
         <details className="add-manual" open={addOpen} onToggle={(e) => setAddOpen(e.currentTarget.open)} style={{ marginTop: 22 }}>
         <summary className="link">{t("Ajouter un disque à la main (option)", "Add a record by hand (optional)")}</summary>
         <form className="form-grid" onSubmit={addTrack} style={{ marginTop: 14 }}>

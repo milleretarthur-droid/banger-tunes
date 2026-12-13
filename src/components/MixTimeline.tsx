@@ -5,7 +5,7 @@ import { useLang, useT } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
 import { ConsentGate } from "@/lib/consent";
 import type { BacRecord } from "@/app/mes-mixes/[slug]/ImportBac";
-import { formatTimestamp, mixEmbedUrl, PLATFORM_LABEL } from "@/lib/mixes";
+import { formatTimestamp, mixEmbedUrl, parseTimestamp, PLATFORM_LABEL } from "@/lib/mixes";
 import type { Mix, MixTrack } from "@/lib/types";
 
 export const MAX_LANES = 30;
@@ -87,6 +87,11 @@ export default function MixTimeline({
   onPlace,
   onResize,
   onDropCrate,
+  onEdit,
+  onMode,
+  onDelete,
+  onSave,
+  djKind,
   crate,
 }: {
   mix: Mix;
@@ -98,6 +103,15 @@ export default function MixTimeline({
   /** Dépose un disque du bac directement sur une piste : il est créé dans le mix à cet endroit. */
   onDropCrate: (rec: BacRecord, spot: Spot) => Promise<void>;
   onSort?: () => Promise<void>;
+  /** Modifie un disque (heures, vendu…). */
+  onEdit: (tk: MixTrack, patch: Partial<MixTrack>) => Promise<void>;
+  /** Change le mode de vente d'un disque. */
+  onMode: (tk: MixTrack, mode: MixTrack["sale_mode"]) => Promise<void>;
+  /** Supprime un disque du mix. */
+  onDelete: (id: string) => Promise<void>;
+  /** Enregistre le mix (relit les disques depuis la base et confirme). */
+  onSave: () => Promise<void>;
+  djKind: "dj" | "store";
   crate: CrateProps;
 }) {
   const t = useT();
@@ -113,6 +127,9 @@ export default function MixTimeline({
   const resizeRef = useRef(resize);
   resizeRef.current = resize;
   const [ytStart, setYtStart] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [timeError, setTimeError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const laneRefs = useRef<(HTMLDivElement | null)[]>([]);
   const trayRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -258,6 +275,8 @@ export default function MixTimeline({
       const tk = tracks.find((x) => x.id === id);
       if (!tk) return;
       if (!moved) {
+        setSelectedId(tk.id);
+        setTimeError(null);
         if (d.src.fromBlock && tk.start_seconds != null) void seek(tk.start_seconds);
         return;
       }
@@ -297,6 +316,24 @@ export default function MixTimeline({
 
   const laneEmpty = (n: number) => !placed.some((x) => (laneOf(x) ?? 1) === n);
   const draggingId = drag?.src.kind === "track" ? drag.src.id : null;
+
+
+  const selected = selectedId ? tracks.find((x) => x.id === selectedId) ?? null : null;
+  /** Début ou fin saisis à la main dans l'éditeur du disque sélectionné. */
+  async function commitTime(tk: MixTrack, edge: "start" | "end", raw: string) {
+    const v = parseTimestamp(raw);
+    if (v === undefined) return setTimeError(t("Heure invalide : écris par exemple 12:30 ou 1:02:10.", "Invalid time: write for example 12:30 or 1:02:10."));
+    setTimeError(null);
+    if (edge === "start") {
+      if (v === null) return;
+      if (tk.start_seconds == null) return void onPlace(tk, freeSpot(tracks, { lane: newLane(tracks), start: v }, tk.id, BLOCK_SECONDS));
+      const end = tk.end_seconds != null && tk.end_seconds <= v ? null : tk.end_seconds;
+      return void onEdit(tk, { start_seconds: v, end_seconds: end ?? null });
+    }
+    if (tk.start_seconds == null) return setTimeError(t("Place d'abord le disque (heure de début), puis règle sa fin.", "First place the record (start time), then set its end."));
+    if (v !== null && v <= tk.start_seconds) return setTimeError(t("La fin doit être après le début.", "The end must be after the start."));
+    void onEdit(tk, { end_seconds: v });
+  }
 
   /** « + » : ajoute le disque à la suite du mix, sur une nouvelle piste (une piste par disque). */
   function quickAdd(rec: BacRecord) {
@@ -384,7 +421,7 @@ export default function MixTimeline({
                   return (
                     <div
                       key={tk.id}
-                      className={`tl-block${draggingId === tk.id ? " is-dragging" : ""}${tk.sold ? " is-sold" : ""}`}
+                      className={`tl-block${draggingId === tk.id ? " is-dragging" : ""}${tk.sold ? " is-sold" : ""}${selectedId === tk.id ? " is-selected" : ""}`}
                       style={{ left: `${(start / total) * 100}%`, width: `${(w / total) * 100}%` }}
                       onPointerDown={(e) => begin(e, { kind: "track", id: tk.id, fromBlock: true }, tk.title)}
                       title={`${formatTimestamp(start)} · ${tk.artist} — ${tk.title}`}
@@ -405,12 +442,59 @@ export default function MixTimeline({
         ))}
       </div>
 
+      {selected && (
+        <div className="tl-edit" role="group" aria-label={`${t("Modifier", "Edit")} ${selected.title}`}>
+          <div className="tl-edit-head">
+            <div>
+              <strong>{selected.title}</strong>
+              <span className="muted"> · {selected.artist}{selected.price != null ? ` · ${formatPrice(selected.price, lang)}` : ""}</span>
+            </div>
+            <button type="button" className="btn-ghost btn-icon" onClick={() => setSelectedId(null)} aria-label={t("Fermer", "Close")}>✕</button>
+          </div>
+          <div className="tl-edit-fields">
+            <label>
+              <span className="hint">{t("Début", "Start")}</span>
+              <input key={`s-${selected.id}-${selected.start_seconds}`} defaultValue={selected.start_seconds != null ? formatTimestamp(selected.start_seconds) : ""} placeholder="12:30" inputMode="numeric" maxLength={8}
+                onBlur={(e) => { if (e.currentTarget.value !== (selected.start_seconds != null ? formatTimestamp(selected.start_seconds) : "")) void commitTime(selected, "start", e.currentTarget.value); }}
+                onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+            </label>
+            <label>
+              <span className="hint">{t("Fin", "End")}</span>
+              <input key={`e-${selected.id}-${selected.end_seconds}-${selected.start_seconds}`} defaultValue={selected.end_seconds != null ? formatTimestamp(selected.end_seconds) : ""} placeholder={t("4 min par défaut", "default 4 min")} inputMode="numeric" maxLength={8} disabled={selected.start_seconds == null}
+                onBlur={(e) => { if (e.currentTarget.value !== (selected.end_seconds != null ? formatTimestamp(selected.end_seconds) : "")) void commitTime(selected, "end", e.currentTarget.value); }}
+                onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+            </label>
+            <label>
+              <span className="hint">{t("Mode de vente", "Sale mode")}</span>
+              <select className="mode-select" value={selected.sale_mode} onChange={(e) => void onMode(selected, e.target.value as MixTrack["sale_mode"])}>
+                <option value="online">{t("En ligne", "Online")}</option>
+                {(djKind === "store" || selected.sale_mode === "store") && <option value="store">{t("En magasin", "In store")}</option>}
+                <option value="unreleased">Unreleased</option>
+              </select>
+            </label>
+            <button type="button" className={`chip${selected.sold ? " is-selected" : ""}`} onClick={() => void onEdit(selected, { sold: !selected.sold })} aria-pressed={selected.sold}>
+              {selected.sold ? t("Vendu", "Sold") : t("Disponible", "Available")}
+            </button>
+          </div>
+          {timeError && <p className="error" style={{ margin: "8px 0 0" }}>{timeError}</p>}
+          <div className="control-meta">
+            {selected.start_seconds != null && (
+              <button type="button" className="btn-ghost" onClick={() => void onPlace(selected, null)}>{t("Retirer de la piste", "Take off the track")}</button>
+            )}
+            <button type="button" className="btn-ghost" onClick={() => { if (window.confirm(t("Supprimer ce disque du mix ?", "Delete this record from the mix?"))) { setSelectedId(null); void onDelete(selected.id); } }}>{t("Supprimer le disque", "Delete the record")}</button>
+          </div>
+        </div>
+      )}
+
       <div className="control-meta">
         <button type="button" className="chip" onClick={() => setExtraLanes(Math.min(MAX_LANES, laneCount + 1))} disabled={laneCount >= MAX_LANES}>
           + {t("Ajouter une piste", "Add a track")}
         </button>
         <button type="button" className="chip" onClick={() => setExtraLanes(Math.max(1, laneCount - 1))} disabled={laneCount <= 1 || !laneEmpty(laneCount)} title={t("Retire la dernière piste si elle est vide", "Removes the last track if it is empty")}>
           − {t("Retirer la dernière piste", "Remove the last track")}
+        </button>
+        <button type="button" className="btn" disabled={saving} onClick={() => { setSaving(true); void onSave().finally(() => setSaving(false)); }}>
+          {saving ? t("Enregistrement…", "Saving…") : t("Enregistrer", "Save")}
         </button>
       </div>
 
@@ -419,7 +503,7 @@ export default function MixTimeline({
           <div className="tl-tray-head">{t("Déjà dans le mix, pas encore placés", "In the mix, not placed yet")} ({tray.length})</div>
           <div className="tl-tray-list">
             {tray.map((tk) => (
-              <div key={tk.id} className="tl-chip" onPointerDown={(e) => begin(e, { kind: "track", id: tk.id, fromBlock: false }, tk.title)} title={`${tk.artist} — ${tk.title}`}>
+              <div key={tk.id} className={`tl-chip${selectedId === tk.id ? " is-selected" : ""}`} onPointerDown={(e) => begin(e, { kind: "track", id: tk.id, fromBlock: false }, tk.title)} title={`${tk.artist} — ${tk.title}`}>
                 <strong>{tk.title}</strong>
                 <span>{tk.artist}</span>
               </div>
@@ -449,9 +533,14 @@ export default function MixTimeline({
         {crate.items.length > 0 && (
           <>
             <input className="tl-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher un artiste ou un titre dans mon bac", "Search an artist or a title in my crate")} aria-label={t("Chercher dans mon bac", "Search my crate")} />
-            <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>
-              {visibleCrate.length} / {crate.items.length} {t("disques. Glisse-les sur une piste (au doigt : par la poignée ⠿), ou clique sur « + ».", "records. Drag them onto a track (on touch: by the ⠿ handle), or tap “+”.")}
-            </p>
+            <div className="tl-howto">
+              <p className="tl-howto-title">{visibleCrate.length} / {crate.items.length} {t("disques dans ton bac. Comment les ajouter au mix ?", "records in your crate. How do you add them to the mix?")}</p>
+              <ol>
+                <li><b>{t("Sur ordinateur :", "On a computer:")}</b> {t("clique sur un disque, garde le bouton enfoncé et glisse-le sur une piste de la frise ci-dessus, à l'endroit où il passe.", "click a record, keep the button pressed and drag it onto a track above, where it plays.")}</li>
+                <li><b>{t("Sur mobile :", "On mobile:")}</b> {t("pose le doigt sur la poignée ⠿ à gauche du disque, garde-le appuyé et glisse-le sur une piste (le reste de la liste défile normalement).", "put your finger on the ⠿ handle left of the record, hold it down and drag it onto a track (the rest of the list scrolls normally).")}</li>
+                <li><b>{t("Le plus simple :", "Easiest:")}</b> {t("touche « + » : le disque est ajouté à la fin du mix, sur sa propre piste. Tu pourras ensuite le déplacer ou régler ses heures en le sélectionnant.", "tap “+”: the record is added at the end of the mix on its own track. You can then move it or set its times by selecting it.")}</li>
+              </ol>
+            </div>
             <div className="tl-crate-list">
               {visibleCrate.slice(0, 300).map((r) => {
                 const inMix = used.has(r.url);
