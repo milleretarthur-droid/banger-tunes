@@ -61,7 +61,7 @@ export const DEFAULTS: Record<TemplateKey, Template> = {
     subject_multi: null,
     body:
       "Bonjour {{dj_name}},\n\nTon compte est prêt. Je suis Arthur, le fondateur de Banger Tunes.\n\n" +
-      "Le plus simple pour démarrer : ajoute un mix déjà enregistré (Mixcloud, SoundCloud ou YouTube) avec la liste de tes disques et leurs liens Discogs. C'est gratuit. Ton premier live est offert aussi.\n\n{{button}}\n\n" +
+      "Le plus simple pour démarrer : ajoute un mix déjà enregistré (Mixcloud, SoundCloud ou YouTube) avec la liste de tes disques et leurs liens Discogs. C'est gratuit. Tes 3 premiers lives sont offerts aussi.\n\n{{button}}\n\n" +
       "Tu vends sur Discogs ? Essaie le Digger : il fait écouter ton bac disque après disque.\n\n" +
       "Une question ? Écris à contact@banger-tunes.com, je lis tout.\n\nArthur",
     button_label: "Aller dans Mon espace",
@@ -71,7 +71,7 @@ export const DEFAULTS: Record<TemplateKey, Template> = {
     subject_multi: null,
     body:
       "Bonjour {{dj_name}},\n\nLe compte de ton magasin est prêt. Je suis Arthur, le fondateur de Banger Tunes.\n\n" +
-      "Pour commencer : ajoute un mix ou prépare un live avec les disques que tu passes, leur prix et leur lien Discogs. Les disques à vendre sur place peuvent être marqués « En magasin » : ton adresse s'affiche alors sur ta page. Mixes gratuits, premier live offert.\n\n{{button}}\n\n" +
+      "Pour commencer : ajoute un mix ou prépare un live avec les disques que tu passes, leur prix et leur lien Discogs. Les disques à vendre sur place peuvent être marqués « En magasin » : ton adresse s'affiche alors sur ta page. Mixes gratuits, 3 premiers lives offerts.\n\n{{button}}\n\n" +
       "Le Digger fait écouter ton stock Discogs en continu : partage-le à tes clients.\n\n" +
       "Une question ? Écris à contact@banger-tunes.com, je réponds personnellement.\n\nArthur",
     button_label: "Aller dans Mon espace",

@@ -2,12 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getStripe, planForPriceId } from "@/lib/stripe";
+import { PRICING } from "@/lib/pricing";
 
 export const runtime = "nodejs";
 
 const iso = (unixSeconds: number) => new Date(unixSeconds * 1000).toISOString();
 
-/** Achat à l'unité : ajoute autant de crédits de live que la quantité payée. */
+/** Achat de packs : chaque pack payé ajoute 5 crédits de live. */
 async function grantCredits(session: Stripe.Checkout.Session) {
   if (session.payment_status !== "paid") return;
   const userId = session.client_reference_id ?? session.metadata?.user_id;
@@ -17,9 +18,10 @@ async function grantCredits(session: Stripe.Checkout.Session) {
   }
 
   const items = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 10 });
-  const quantity = items.data
-    .filter((i) => i.price && planForPriceId(i.price.id) === "live")
+  const packs = items.data
+    .filter((i) => i.price && planForPriceId(i.price.id) === "pack")
     .reduce((sum, i) => sum + (i.quantity ?? 0), 0);
+  const quantity = packs * PRICING.packLives;
   if (quantity <= 0) return;
 
   const rows = Array.from({ length: quantity }, (_, unit_index) => ({

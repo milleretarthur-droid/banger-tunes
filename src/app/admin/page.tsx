@@ -137,7 +137,7 @@ export default function AdminPage() {
           <h2 className="display">Revenus (estimation)</h2>
           <div className="kpi-grid">
             <Kpi label="Revenu mensuel récurrent" value={eur(k.revenue.mrrCents)} hint={`${k.revenue.monthlySubs} mensuels · ${k.revenue.annualSubs} annuels`} />
-            <Kpi label="Lives achetés à l'unité" value={k.revenue.purchasedLives} hint={eur(k.revenue.purchasesCents)} />
+            <Kpi label="Lives achetés (packs)" value={k.revenue.purchasedLives} hint={eur(k.revenue.purchasesCents)} />
           </div>
           <p className="hint">Estimation à partir des abonnements actifs et des crédits achetés. Les montants exacts, remboursements et promotions sont dans Stripe.</p>
         </>
@@ -241,10 +241,10 @@ export default function AdminPage() {
             <table className="admin-table">
               <thead><tr><th>Offre</th><th>Prix</th><th>Contenu</th></tr></thead>
               <tbody>
-                <tr><td>Au live</td><td>{eur(PRICING.liveCents)}</td><td>1 live (1 à 10 à l&apos;achat)</td></tr>
-                <tr><td>Mensuel</td><td>{eur(PRICING.monthlyCents)} / mois</td><td>{PRICING.monthlyLives} lives par mois</td></tr>
-                <tr><td>Annuel</td><td>{eur(PRICING.annualCents)} / an</td><td>Lives illimités</td></tr>
-                <tr><td>Premier live</td><td>Offert</td><td>1 par compte</td></tr>
+                <tr><td>Lives offerts</td><td>Gratuit</td><td>{PRICING.freeLives} par compte</td></tr>
+                <tr><td>Formule 1 : pack</td><td>{eur(PRICING.packCents)}</td><td>{PRICING.packLives} lives (1 à 10 packs à l&apos;achat, sans expiration)</td></tr>
+                <tr><td>Formule 2 : mensuel</td><td>{eur(PRICING.monthlyCents)} / mois</td><td>Lives illimités</td></tr>
+                <tr><td>Formule 2 : annuel</td><td>{eur(PRICING.annualCents)} / an</td><td>Lives illimités, remise sur 12 mois</td></tr>
               </tbody>
             </table>
           </div>

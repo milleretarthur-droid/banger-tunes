@@ -4,14 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
-import { PRICING } from "@/lib/pricing";
 import { useLang, useT } from "@/lib/i18n";
 
 type Allowance = {
   plan: "monthly" | "annual" | null;
   periodEnd: string | null;
   cancelAtPeriodEnd: boolean;
-  monthlyRemaining: number;
   credits: number;
 };
 
@@ -54,26 +52,14 @@ export default function BillingPanel({ userId, refreshKey, onCanPublish }: Props
       .eq("user_id", userId)
       .is("used_at", null);
 
-    let monthlyRemaining = 0;
-    if (sub?.plan === "monthly") {
-      const { count: used } = await sb
-        .from("live_usage")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .eq("source", "monthly")
-        .gte("created_at", sub.current_period_start);
-      monthlyRemaining = Math.max(0, PRICING.monthlyLives - (used ?? 0));
-    }
-
     const next: Allowance = {
       plan: sub?.plan ?? null,
       periodEnd: sub?.current_period_end ?? null,
       cancelAtPeriodEnd: sub?.cancel_at_period_end ?? false,
-      monthlyRemaining,
       credits: credits ?? 0,
     };
     setAllowance(next);
-    onCanPublish(next.plan === "annual" || next.monthlyRemaining > 0 || next.credits > 0);
+    onCanPublish(next.plan !== null || next.credits > 0);
   }, [userId, onCanPublish]);
 
   useEffect(() => {
@@ -125,21 +111,9 @@ export default function BillingPanel({ userId, refreshKey, onCanPublish }: Props
       )}
       <p className="panel-label">{t("Mon offre", "My plan")}</p>
 
-      {allowance.plan === "annual" && (
+      {allowance.plan && (
         <p className="big-line">
-          {t("Annuel · lives illimités", "Yearly · unlimited lives")}
-          {renewal && (
-            <span className="muted">
-              {allowance.cancelAtPeriodEnd ? ` · ${t("se termine le", "ends on")} ${renewal}` : ` · ${t("renouvelé le", "renews on")} ${renewal}`}
-            </span>
-          )}
-        </p>
-      )}
-      {allowance.plan === "monthly" && (
-        <p className="big-line">
-          {lang === "en"
-            ? `Monthly · ${allowance.monthlyRemaining} live${allowance.monthlyRemaining === 1 ? "" : "s"} left out of ${PRICING.monthlyLives}`
-            : `Mensuel · ${allowance.monthlyRemaining} live${allowance.monthlyRemaining > 1 ? "s" : ""} restant${allowance.monthlyRemaining > 1 ? "s" : ""} sur ${PRICING.monthlyLives}`}
+          {allowance.plan === "annual" ? t("Annuel · lives illimités", "Yearly · unlimited lives") : t("Mensuel · lives illimités", "Monthly · unlimited lives")}
           {renewal && (
             <span className="muted">
               {allowance.cancelAtPeriodEnd ? ` · ${t("se termine le", "ends on")} ${renewal}` : ` · ${t("renouvelé le", "renews on")} ${renewal}`}
@@ -150,8 +124,8 @@ export default function BillingPanel({ userId, refreshKey, onCanPublish }: Props
       {allowance.credits > 0 && (
         <p className="big-line">
           {lang === "en"
-            ? `${allowance.credits} live${allowance.credits === 1 ? "" : "s"} in reserve`
-            : `${allowance.credits} live${allowance.credits > 1 ? "s" : ""} en réserve`}
+            ? `${allowance.credits} live${allowance.credits === 1 ? "" : "s"} left (free or from packs)`
+            : `${allowance.credits} live${allowance.credits > 1 ? "s" : ""} restant${allowance.credits > 1 ? "s" : ""} (offerts ou packs)`}
         </p>
       )}
       {!hasAnything && <p className="big-line">{t("Aucun live disponible pour le moment.", "No live available at the moment.")}</p>}

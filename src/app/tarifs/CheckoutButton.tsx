@@ -6,7 +6,7 @@ import { useSession } from "@/lib/useSession";
 import { useT } from "@/lib/i18n";
 
 type Props = {
-  plan: "live" | "monthly" | "annual";
+  plan: "pack" | "monthly" | "annual";
   label: string;
   highlight?: boolean;
 };

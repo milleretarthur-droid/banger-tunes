@@ -24,8 +24,8 @@ const FAQ: QA[] = [
   {
     qFr: "C'est gratuit ?",
     qEn: "Is it free?",
-    aFr: "Écouter, explorer et utiliser le Digger est gratuit, sans compte. Publier des mixes est gratuit. Publier des lives est payant, avec un premier live offert. Pour l'instant les paiements sont en mode test : aucun argent réel n'est débité.",
-    aEn: "Listening, exploring and using the Digger is free, no account needed. Publishing mixes is free. Publishing lives is paid, with your first live free. For now payments are in test mode: no real money is charged.",
+    aFr: "Écouter, explorer et utiliser le Digger est gratuit, sans compte. Publier des mixes est gratuit. Publier des lives est payant après 3 lives offerts. Pour l'instant les paiements sont en mode test : aucun argent réel n'est débité.",
+    aEn: "Listening, exploring and using the Digger is free, no account needed. Publishing mixes is free. Publishing lives is paid after your first 3 free lives. For now payments are in test mode: no real money is charged.",
   },
   {
     qFr: "Où j'achète un disque ?",
