@@ -1183,3 +1183,29 @@ img { display: block; max-width: 100%; }
   .rec-row { grid-template-columns: 34px 60px minmax(0, 1fr) 44px; gap: 10px; }
   .rec-row-cover { width: 60px; height: 60px; }
 }
+
+/* Favoris et wantlist */
+.fav-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: transparent; color: var(--paper); cursor: pointer; text-decoration: none; font: inherit; }
+.fav-pill { padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.fav-icon { width: 34px; height: 34px; justify-content: center; border-radius: 50%; font-size: 18px; line-height: 1; padding: 0; flex: none; }
+.fav-btn:hover { border-color: var(--gold); }
+.fav-btn.is-on { color: var(--red); border-color: var(--red); }
+.live-follow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.fav-page { max-width: 880px; margin: 0 auto; padding: 32px 5vw 64px; }
+.fav-page h2 { margin: 34px 0 12px; }
+.fav-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.fav-row.is-bought .fav-title { text-decoration: line-through; color: var(--paper-dim); }
+.fav-title { font-weight: 600; }
+.fav-sub { color: var(--paper-dim); font-size: 14px; margin-top: 2px; }
+.fav-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.fav-add { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top: 12px; align-items: end; }
+.impact-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.impact-table th, .impact-table td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.impact-table th:first-child, .impact-table td:first-child { text-align: left; }
+.impact-table th { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--paper-dim); font-weight: 500; }
+.impact-sub td { color: var(--paper-dim); font-size: 13px; padding-left: 24px; }
+@media (max-width: 600px) { .impact-wrap { overflow-x: auto; } }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.stat-grid .stat { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #17160f; }
+.stat-grid .stat-n { font-family: "Anton", sans-serif; font-size: 34px; line-height: 1; }
+.stat-grid .stat-l { font-size: 12px; color: var(--paper-dim); text-transform: uppercase; letter-spacing: .05em; }

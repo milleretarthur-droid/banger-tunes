@@ -4,6 +4,7 @@ import Logo from "@/components/Logo";
 import { CrateIcon } from "@/components/NavIcons";
 import BrandStamp from "@/components/BrandStamp";
 import NavAuth from "@/components/NavAuth";
+import { FavoritesProvider } from "@/components/FavoritesProvider";
 import LangSwitch from "@/components/LangSwitch";
 import { ConsentProvider, ConsentReopen } from "@/lib/consent";
 import { LangProvider } from "@/lib/i18n";
@@ -40,6 +41,7 @@ export default async function RootLayout({ children, modal }: { children: React.
       <body>
         <LangProvider lang={lang}>
         <ConsentProvider>
+        <FavoritesProvider>
         <nav className="site-nav">
           <Logo />
           <div className="nav-links">
@@ -69,6 +71,7 @@ export default async function RootLayout({ children, modal }: { children: React.
           </div>
         </footer>
         {modal}
+        </FavoritesProvider>
         </ConsentProvider>
         </LangProvider>
       </body>

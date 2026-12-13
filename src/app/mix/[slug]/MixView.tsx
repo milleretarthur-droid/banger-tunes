@@ -1,11 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import CartIcon from "@/components/CartIcon";
 import FollowButton from "@/components/FollowButton";
+import FavoriteButton from "@/components/FavoriteButton";
+import { trackImpact } from "@/lib/impact";
 import { formatPrice } from "@/lib/format";
-import { ConsentGate } from "@/lib/consent";
+import { ConsentGate, useConsent } from "@/lib/consent";
 import { formatDuration, formatTimestamp, isAuto, mixEmbedUrl, mixTypeLabel, PLATFORM_LABEL } from "@/lib/mixes";
 import { safeHttpsUrl } from "@/lib/urls";
 import { useLang } from "@/lib/i18n";
@@ -37,6 +39,20 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
   const playerBox = useRef<HTMLDivElement>(null);
   const widgetRef = useRef<any>(null);
   const [ytStart, setYtStart] = useState<number | null>(null);
+  const { consent } = useConsent();
+
+  // Impact pour le DJ : une vue par session de navigation, avec le consentement uniquement (aucun identifiant).
+  useEffect(() => {
+    if (consent !== "yes") return;
+    try {
+      const k = `bt_view_${mix.id}`;
+      if (window.sessionStorage.getItem(k)) return;
+      window.sessionStorage.setItem(k, "1");
+    } catch {
+      /* stockage indisponible : on compte quand même */
+    }
+    trackImpact("mix", mix.id, "view");
+  }, [consent, mix.id]);
 
   const src = mixEmbedUrl(mix.platform, mix.url, mix.platform === "youtube" && ytStart != null ? { start: ytStart, autoplay: true } : {});
 
@@ -73,6 +89,17 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
     }
   }
 
+  /** Cœur « wantlist » d'un disque : il garde le mix d'origine pour que le DJ voie l'impact de son passage. */
+  function wish(tk: MixTrack) {
+    if (tk.sale_mode === "unreleased") return null;
+    return (
+      <FavoriteButton
+        variant="icon"
+        item={{ kind: "record", ref: safeHttpsUrl(tk.discogs_url) ?? `${tk.artist} — ${tk.title}`, title: `${tk.artist} — ${tk.title}`.slice(0, 200), subtitle: mix.title, url: safeHttpsUrl(tk.discogs_url), price: tk.price, djId: dj?.id ?? null, sourceKind: "mix", sourceId: mix.id }}
+      />
+    );
+  }
+
   function saleTag(tk: MixTrack, link: string | null) {
     if (tk.sale_mode === "unreleased") return <span className="unrel-tag">Unreleased</span>;
     if (tk.sold) return <span className="sold-tag">{t("Vendu", "Sold")}</span>;
@@ -80,7 +107,7 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
       return dj ? <Link className="store-tag" href={`/dj/${dj.slug}`}>{t("En magasin", "In store")}</Link> : <span className="store-tag">{t("En magasin", "In store")}</span>;
     if (link)
       return (
-        <a className="buy-tag" href={link} target="_blank" rel="noopener noreferrer" aria-label={t("Acheter ce disque", "Buy this record")} title={t("Acheter ce disque", "Buy this record")}>
+        <a className="buy-tag" href={link} target="_blank" rel="noopener noreferrer" aria-label={t("Acheter ce disque", "Buy this record")} title={t("Acheter ce disque", "Buy this record")} onClick={() => { if (consent === "yes") trackImpact("mix", mix.id, "buy_click", `${tk.artist} — ${tk.title}`); }}>
           <CartIcon />
         </a>
       );
@@ -105,11 +132,10 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
             {dj.city ? ` · ${dj.city}` : ""}
           </p>
         )}
-        {dj && (
-          <div className="live-follow">
-            <FollowButton djId={dj.id} djName={dj.name} className="pill-btn" />
-          </div>
-        )}
+        <div className="live-follow">
+          {dj && <FollowButton djId={dj.id} djName={dj.name} className="pill-btn" />}
+          <FavoriteButton item={{ kind: "mix", ref: mix.id, title: mix.title, subtitle: dj?.name ?? null, url: `/mix/${mix.slug}`, djId: dj?.id ?? null }} />
+        </div>
       </header>
 
       <div className="mix-layout">
@@ -155,6 +181,7 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
                 </div>
                 <div className="track-right">
                   {!tk.sold && tk.sale_mode !== "unreleased" && p && <span className="track-price">{p}</span>}
+                  {wish(tk)}
                   {saleTag(tk, link)}
                 </div>
               </div>
