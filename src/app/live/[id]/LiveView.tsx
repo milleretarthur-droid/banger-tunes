@@ -28,6 +28,8 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
   const [replayStart, setReplayStart] = useState<number | null>(null);
   const liveId = initialLive.id;
   const playerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
 
   const refresh = useCallback(async () => {
     const sb = getSupabase();
@@ -88,6 +90,17 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
   }, [tracks, live.status, live.current_index]);
 
   const isReplay = live.status === "termine";
+
+  // La flèche « vers le bas » n'apparaît que s'il reste des disques hors de vue dans la liste.
+  const measureList = useCallback(() => {
+    const el = listRef.current;
+    setMoreBelow(Boolean(el && el.scrollHeight - el.scrollTop - el.clientHeight > 8));
+  }, []);
+  useEffect(() => {
+    measureList();
+    window.addEventListener("resize", measureList);
+    return () => window.removeEventListener("resize", measureList);
+  }, [measureList, played.length, current?.id]);
   const embed = youtubeEmbedUrl(
     live.youtube_url,
     replayStart != null ? { start: replayStart, autoplay: true } : {},
@@ -170,82 +183,90 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
           )}
         </div>
 
-        <aside className="now-panel" aria-live="polite">
-          {current ? (
-            <>
-              <p className="panel-label">
-                {t("En cours", "Now playing")} · {t("disque", "record")} {currentRank}/{tracks.length}
-              </p>
-              <div className="now-body">
-                {cover ? (
-                  <img className="now-cover" src={cover} alt={`${t("Pochette de", "Cover of")} ${current.title}`} />
-                ) : (
-                  <div className="vinyl-disc" aria-hidden />
-                )}
-                <div>
-                  <h2 className="now-title">{current.title}</h2>
-                  <p className="now-artist">{current.artist}</p>
-                  <div className="sale-line">
-                    {price && current.sale_mode !== "unreleased" && <span className="now-price">{price}</span>}
-                    {saleTag(current, curLink)}
+        <aside className="now-panel">
+          <div className="now-inner">
+            {current ? (
+              <>
+                <p className="panel-label">
+                  {t("En cours", "Now playing")} · {t("disque", "record")} {currentRank}/{tracks.length}
+                </p>
+                <div className="now-body">
+                  {cover ? (
+                    <img className="now-cover" src={cover} alt={`${t("Pochette de", "Cover of")} ${current.title}`} />
+                  ) : (
+                    <div className="vinyl-disc" aria-hidden />
+                  )}
+                  <div>
+                    <h2 className="now-title">{current.title}</h2>
+                    <p className="now-artist">{current.artist}</p>
+                    <div className="sale-line">
+                      {price && current.sale_mode !== "unreleased" && <span className="now-price">{price}</span>}
+                      {saleTag(current, curLink)}
+                    </div>
                   </div>
                 </div>
-              </div>
-              {current.sale_mode === "unreleased" && (
-                <p className="muted" style={{ marginTop: 14 }}>{t("Disque inédit : pas encore à vendre. Reste à l'écoute !", "Unreleased record: not for sale yet. Stay tuned!")}</p>
-              )}
-              {current.sale_mode === "store" && !current.sold && (
-                <p className="muted" style={{ marginTop: 14 }}>
-                  {t("Disponible uniquement en magasin", "Available in store only")}
-                  {dj?.address ? ` · 📍 ${dj.address}${dj.city && !dj.address.includes(dj.city) ? `, ${dj.city}` : ""}` : dj?.city ? ` · 📍 ${dj.city}` : ""}
+                {current.sale_mode === "unreleased" && (
+                  <p className="muted" style={{ marginTop: 14 }}>{t("Disque inédit : pas encore à vendre. Reste à l'écoute !", "Unreleased record: not for sale yet. Stay tuned!")}</p>
+                )}
+                {current.sale_mode === "store" && !current.sold && (
+                  <p className="muted" style={{ marginTop: 14 }}>
+                    {t("Disponible uniquement en magasin", "Available in store only")}
+                    {dj?.address ? ` · 📍 ${dj.address}${dj.city && !dj.address.includes(dj.city) ? `, ${dj.city}` : ""}` : dj?.city ? ` · 📍 ${dj.city}` : ""}
+                  </p>
+                )}
+              </>
+            ) : !isReplay ? (
+              <>
+                <p className="panel-label">{t("Vinyle en cours", "Now playing")}</p>
+                <p className="muted">
+                  {live.status === "a_venir" && t("Le live n'a pas encore commencé.", "The live has not started yet.")}
+                  {live.status === "en_cours" && t("Le premier disque arrive dans un instant…", "The first record is coming up in a moment…")}
+                  </p>
+              </>
+            ) : null}
+            {played.length > 0 && (
+              <section className="track-section">
+                <p className="panel-label">
+                  {isReplay ? t("Tracklist du replay", "Replay tracklist") : t("Déjà passés", "Already played")} · {played.length}
                 </p>
-              )}
-            </>
-          ) : (
-            <>
-              <p className="panel-label">{t("Vinyle en cours", "Now playing")}</p>
-              <p className="muted">
-                {live.status === "a_venir" && t("Le live n'a pas encore commencé.", "The live has not started yet.")}
-                {live.status === "en_cours" && t("Le premier disque arrive dans un instant…", "The first record is coming up in a moment…")}
-                {live.status === "termine" && t("Le live est terminé. Retrouve ci-dessous tous les disques : clique sur « Écouter » pour reprendre la vidéo au bon moment.", "The live has ended. Every record is listed below: click “Listen” to jump to the right moment in the video.")}
-              </p>
-            </>
-          )}
+                <div className="track-scroll" ref={listRef} onScroll={measureList}>
+                  {played.map((tk) => {
+                    const link = safeHttpsUrl(tk.discogs_url);
+                    const p = formatPrice(tk.price, lang);
+                    const offset = isReplay && embed ? replayOffsetFor(tk) : null;
+                    return (
+                      <div key={tk.id} className={`track-row${tk.id === current?.id ? " is-current" : ""}${tk.sold ? " is-sold" : ""}`}>
+                        <span className="track-pos">{tk.position}</span>
+                        <div>
+                          <div>{tk.title}</div>
+                          <div className="track-artist">
+                            {tk.artist}
+                            {offset != null && (
+                              <button className="replay-btn" onClick={() => { setReplayStart(offset); playerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                                ▶ {t("Écouter", "Listen")}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="track-right">
+                          {!tk.sold && tk.sale_mode !== "unreleased" && p && <span className="track-price">{p}</span>}
+                          {saleTag(tk, link)}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {moreBelow && (
+                  <button type="button" className="track-down" aria-label={t("Voir les disques suivants", "Show more records")} onClick={() => listRef.current?.scrollBy({ top: (listRef.current?.clientHeight ?? 200) * 0.8, behavior: "smooth" })}>
+                    ↓
+                  </button>
+                )}
+              </section>
+            )}
+          </div>
         </aside>
       </div>
 
-      {played.length > 0 && (
-        <section className="history">
-          <h2 className="display">{isReplay ? t("Tracklist du replay", "Replay tracklist") : t("Déjà passés", "Already played")}</h2>
-          <div>
-            {played.map((tk) => {
-              const link = safeHttpsUrl(tk.discogs_url);
-              const p = formatPrice(tk.price, lang);
-              const offset = isReplay && embed ? replayOffsetFor(tk) : null;
-              return (
-                <div key={tk.id} className={`track-row${tk.id === current?.id ? " is-current" : ""}${tk.sold ? " is-sold" : ""}`}>
-                  <span className="track-pos">{tk.position}</span>
-                  <div>
-                    <div>{tk.title}</div>
-                    <div className="track-artist">
-                      {tk.artist}
-                      {offset != null && (
-                        <button className="replay-btn" onClick={() => { setReplayStart(offset); playerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-                          ▶ {t("Écouter", "Listen")}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="track-right">
-                    {!tk.sold && tk.sale_mode !== "unreleased" && p && <span className="track-price">{p}</span>}
-                    {saleTag(tk, link)}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
     </>
   );
 }
