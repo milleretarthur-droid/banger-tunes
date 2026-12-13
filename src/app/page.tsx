@@ -4,6 +4,9 @@ import { fillSomeCoversInBackground } from "@/lib/covers";
 import HScroll from "@/components/HScroll";
 import { LiveCard } from "@/components/LiveCard";
 import { MixCard } from "@/components/MixCard";
+import HomeDigger from "@/components/HomeDigger";
+import { getPublishedCrates } from "@/lib/crates";
+import { discogsConfigured } from "@/lib/discogs";
 import { RecordCard } from "@/components/RecordCard";
 import { getFeaturedLive, getLives, getRecentMixes, getTracks } from "@/lib/data";
 import { formatDate } from "@/lib/format";
@@ -31,6 +34,7 @@ export default async function Home() {
     ? ((await getTracks(featured.id)).find((t) => t.position === featured.current_index) ?? null)
     : null;
   const mixes = await getRecentMixes(20);
+  const crates = await getPublishedCrates();
   const records = await getPlayedRecords();
   const top = topPlayed(records, 20);
   const recent = recentlyPlayed(records, 20);
@@ -124,7 +128,7 @@ export default async function Home() {
         {enCours.length > 0 && <Link href="/lives#en-direct" className="chip chip-live"><span className="dot" />{t("En direct", "Live")}</Link>}
         <Link href="/lives#a-venir" className="chip">{t("À venir", "Coming up")}</Link>
         {mixes.length > 0 && <Link href="/mixes" className="chip">Mixes</Link>}
-        <Link href="/bac" className="chip">Digger</Link>
+        <Link href="/digger" className="chip">Digger</Link>
         <Link href="/radio" className="chip">{t("Radio de bacs", "Crate radio")}</Link>
       </nav>
 
@@ -230,16 +234,7 @@ export default async function Home() {
       </section>
 
       <section className="section">
-        <div className="digger-promo">
-          <div>
-            <h2 className="display">Digger</h2>
-            <p>{t("Écoute les disques en vente d'un vendeur Discogs, un par un, en continu. Tu entends, tu achètes.", "Listen to a Discogs seller's records for sale, one after another, non-stop. You hear it, you buy it.")}</p>
-          </div>
-          <div className="digger-promo-actions">
-            <Link className="btn" href="/bac">▶ {t("Écouter un bac", "Listen to a crate")}</Link>
-            <Link className="btn-ghost" href="/radio">📻 {t("Radio de bacs", "Crate radio")}</Link>
-          </div>
-        </div>
+        <HomeDigger crates={crates} configured={discogsConfigured()} />
       </section>
 
     </>

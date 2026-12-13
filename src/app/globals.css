@@ -1277,3 +1277,30 @@ body.has-dock { padding-bottom: 260px; }
 @media (max-width: 700px) { .gp-dock { right: 8px; bottom: 8px; width: calc(100vw - 16px); max-width: none; } body.has-dock { padding-bottom: 240px; } }
 
 button.rec-play { border: 0; font-family: inherit; cursor: pointer; }
+
+/* Digger sur l'accueil (version compacte) et liste des bacs publiés */
+.digger-promo-live { display: block; }
+.digger-promo-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+.digger-promo-crates { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.digger-promo-player { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 6px; }
+.digger-promo-more { font-size: 13px; color: var(--paper-dim); margin-top: 6px; }
+.digger-mini { max-width: none; margin: 0; padding: 10px 0 0; }
+.digger-mini .digger-top { margin-bottom: 10px; }
+.digger-mini .digger-mini-title { font: 700 18px/1.2 "Inter", sans-serif; }
+.digger-mini .digger-meta { font-size: 12px; }
+.digger-mini .digger-stage { grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr); gap: 18px; }
+.digger-mini .digger-player { width: 100%; box-shadow: none; }
+.digger-mini .digger-crate { position: static; }
+.digger-mini .digger-crate-list { max-height: 300px; }
+.digger-mini .digger-genres, .digger-mini .digger-buy-note, .digger-mini .digger-controls-extra, .digger-mini .digger-legal p:nth-child(2) { display: none; }
+.digger-mini .digger-buybar { position: static; padding: 10px 0 0; background: transparent; backdrop-filter: none; border-top: 0; }
+.digger-mini .digger-legal { margin-top: 10px; }
+@media (max-width: 860px) { .digger-mini .digger-stage { grid-template-columns: 1fr; } .digger-mini .digger-crate-list { max-height: 220px; } }
+.crate-list { margin: 8px 0 0; }
+.crate-list h2 { font-size: 28px; }
+.crate-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+.crate-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--paper); text-decoration: none; }
+.crate-card:hover { border-color: var(--paper-dim); }
+.crate-kind { font: 12px "Space Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--paper-dim); }
+.crate-go { color: var(--red); font-weight: 700; font-size: 14px; }
+.digger-mini .digger-stage { grid-template-columns: minmax(0, 1.2fr) minmax(220px, 1fr); }

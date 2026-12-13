@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Digger from "@/app/bac/[username]/Digger";
+import Digger from "@/app/digger/[username]/Digger";
 import { parseSellerUsername } from "@/lib/discogs-url";
 import { useT } from "@/lib/i18n";
 
