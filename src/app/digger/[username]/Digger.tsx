@@ -35,7 +35,7 @@ export type RadioProps = { perCrate: number; onNext: (reason: "played" | "error"
 
 /** Tout ce qu'il faut pour reprendre l'écoute là où elle en était (page quittée, ou retour sur la page). */
 export type DiggerSnap = {
-  username: string; items: BacItem[]; index: number; vIdx: number; media: Record<number, ReleaseMedia>;
+  username: string; items: BacItem[]; index: number; playIdx?: number; vIdx: number; media: Record<number, ReleaseMedia>;
   pages: number; total: number; page: number; genre: string | null; played: number[];
   playing: boolean; videoId: string | null; time: number;
 };
@@ -65,6 +65,9 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   const [loadError, setLoadError] = useState<string | null>(configured ? null : "not_configured");
   const [index, setIndex] = useState(snap0?.index ?? 0);
   const [vIdx, setVIdx] = useState(snap0?.vIdx ?? 0);
+  // `index` : le disque affiché (fiche, achat). `playIdx` : le disque dont la vidéo joue. Un disque sans extrait s'affiche sans couper le son.
+  const [playIdx, setPlayIdx] = useState(snap0?.playIdx ?? snap0?.index ?? 0);
+  const pending = useRef<{ idx: number; auto: boolean } | null>(snap0 ? null : { idx: 0, auto: true });
   const [media, setMedia] = useState<Record<number, MediaState>>(snap0?.media ?? {});
   const [started, setStarted] = useState(Boolean(snap0));
   const [playing, setPlaying] = useState(false);
@@ -89,8 +92,8 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   const missRef = useRef(0);
   const radioRef = useRef(radio);
   radioRef.current = radio;
-  const state = useRef({ items, index, vIdx, media });
-  state.current = { items, index, vIdx, media };
+  const state = useRef({ items, index, playIdx, vIdx, media });
+  state.current = { items, index, playIdx, vIdx, media };
 
   // ---------- Inventaire (pages de 100, la suite se charge au fil de l'écoute) ----------
   const loadPage = useCallback(
@@ -128,7 +131,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     if (sellerRef.current !== username) {
       // Radio : autre bac, même lecteur (la lecture continue sans nouvelle action)
       sellerRef.current = username;
-      setItems([]); setIndex(0); setVIdx(0); setPages(1); setTotal(0); setSkipped(0); setAtEnd(false); setDigFor(null);
+      setItems([]); setIndex(0); setPlayIdx(0); setVIdx(0); pending.current = { idx: 0, auto: true }; setPages(1); setTotal(0); setSkipped(0); setAtEnd(false); setDigFor(null);
       setLoadError(null); setLoading(true); setGenreStuck(false);
       pageRef.current = 0; fetchingPage.current = false; loadedKey.current = null; missRef.current = 0;
       playedRef.current = new Set();
@@ -141,8 +144,16 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   }, [configured, loadPage, username]);
 
   useEffect(() => {
-    if (items.length > 0 && index >= items.length - 8 && pageRef.current < pages) void loadPage(pageRef.current + 1);
-  }, [index, items.length, pages, loadPage]);
+    if (items.length === 0 || pageRef.current >= pages) return;
+    // Tout le bac s'affiche : la suite de l'inventaire se charge page après page (au fil de la lecture sur l'accueil).
+    if (mini) {
+      if (Math.max(index, playIdx) >= items.length - 8) void loadPage(pageRef.current + 1);
+      return;
+    }
+    if (pageRef.current >= 30) return;
+    const id = window.setTimeout(() => void loadPage(pageRef.current + 1), 700);
+    return () => window.clearTimeout(id);
+  }, [index, playIdx, items.length, pages, loadPage, mini]);
 
   // ---------- Vidéos des disques (préchargées pour le disque en cours et les deux suivants) ----------
   const ensureMedia = useCallback(async (releaseId: number) => {
@@ -159,24 +170,26 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   }, []);
 
   useEffect(() => {
-    for (const it of items.slice(index, index + 3)) void ensureMedia(it.releaseId);
-  }, [items, index, ensureMedia]);
+    for (const it of [...items.slice(index, index + 3), ...items.slice(playIdx, playIdx + 3)]) void ensureMedia(it.releaseId);
+  }, [items, index, playIdx, ensureMedia]);
 
   const current = items[index] ?? null;
   const cm = current ? media[current.releaseId] : undefined;
   const videos = cm && typeof cm === "object" ? cm.videos : [];
 
   // ---------- Navigation ----------
-  const goRelease = useCallback((delta: 1 | -1) => {
-    const { items: list, index: i } = state.current;
-    const target = i + delta;
+  // auto : enchaînement automatique (fin de vidéo, vidéo cassée) : on repart du disque qui joue et on saute ceux sans extrait.
+  // manuel : on affiche le disque demandé, même sans extrait, et le son en cours n'est pas coupé.
+  const goRelease = useCallback((delta: 1 | -1, auto = false, from?: number) => {
+    const { items: list, index: i, playIdx: pi } = state.current;
+    const target = (from ?? (auto ? pi : i)) + delta;
     dir.current = delta;
     if (target < 0) return;
     const r = radioRef.current;
     if (r && delta === 1 && playedRef.current.size >= r.perCrate) return r.onNext("played");
     if (target >= list.length) return r ? r.onNext(playedRef.current.size > 0 ? "played" : "error") : setAtEnd(true);
     setAtEnd(false);
-    setVIdx(0);
+    pending.current = { idx: target, auto };
     setIndex(target);
   }, []);
 
@@ -185,48 +198,56 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     if (target < 0 || target >= list.length) return;
     dir.current = 1;
     setAtEnd(false);
-    setVIdx(0);
+    pending.current = { idx: target, auto: false };
     setIndex(target);
   }, []);
 
+  // Piste suivante / précédente : d'abord dans les vidéos du disque qui joue, sinon on passe au disque voisin.
   const goVideo = useCallback(
-    (delta: 1 | -1) => {
-      const { items: list, index: i, vIdx: v, media: m } = state.current;
-      const cur = list[i];
+    (delta: 1 | -1, auto = false) => {
+      const { items: list, playIdx: pi, vIdx: v, media: m } = state.current;
+      const cur = list[pi];
       const mm = cur ? m[cur.releaseId] : undefined;
       const count = mm && typeof mm === "object" ? mm.videos.length : 0;
       const target = v + delta;
-      if (target >= 0 && target < count) return setVIdx(target);
-      goRelease(delta);
+      if (target >= 0 && target < count) {
+        setIndex(pi);
+        return setVIdx(target);
+      }
+      goRelease(delta, auto);
     },
     [goRelease],
   );
 
-  // Disque sans vidéo (ou fiche introuvable) : on passe au suivant, dans le sens de l'écoute.
+  // Dès que la fiche du disque visé est connue : il joue (si extrait et genre ok), sinon il est sauté (auto, ou genre) ou simplement affiché.
   useEffect(() => {
-    if (!current) return;
-    if (cm === "error" || (cm && typeof cm === "object" && cm.videos.length === 0)) {
-      setSkipped((s) => s + 1);
-      goRelease(dir.current);
-    }
-  }, [current, cm, goRelease]);
-
-  // Filtre par genre : les disques dont le genre ou le style ne correspond pas sont sautés (au plus 12 d'affilée).
-  useEffect(() => {
-    if (!current || !genre || !cm || typeof cm !== "object") return;
-    if (tagsOf(cm).some((x) => x.toLowerCase() === genre.toLowerCase())) {
-      missRef.current = 0;
-      setGenreStuck(false);
+    const p = pending.current;
+    if (!p || p.idx !== index || !current || !cm || cm === "loading") return;
+    const noVideo = cm === "error" || cm.videos.length === 0;
+    if (noVideo) {
+      if (p.auto) {
+        setSkipped((s) => s + 1);
+        goRelease(dir.current, true, index);
+      } else pending.current = null;
       return;
     }
-    if (missRef.current >= MAX_GENRE_MISSES) {
-      setGenreStuck(true);
-      radioRef.current?.onNext(playedRef.current.size > 0 ? "played" : "error");
+    if (genre && !tagsOf(cm).some((x) => x.toLowerCase() === genre.toLowerCase())) {
+      if (missRef.current >= MAX_GENRE_MISSES) {
+        pending.current = null;
+        setGenreStuck(true);
+        radioRef.current?.onNext(playedRef.current.size > 0 ? "played" : "error");
+        return;
+      }
+      missRef.current += 1;
+      goRelease(dir.current, p.auto, index);
       return;
     }
-    missRef.current += 1;
-    goRelease(dir.current);
-  }, [current, cm, genre, goRelease]);
+    missRef.current = 0;
+    setGenreStuck(false);
+    pending.current = null;
+    setPlayIdx(index);
+    setVIdx(0);
+  }, [index, current, cm, genre, goRelease]);
 
   // Radio : un bac introuvable, privé ou vide ne bloque pas la suite.
   const isRadio = Boolean(radio);
@@ -250,12 +271,12 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   actions.current = {
     ended: () => {
       track("listen_complete");
-      if (radioRef.current) goRelease(1); // radio : un extrait par disque
-      else goVideo(1);
+      if (radioRef.current) goRelease(1, true); // radio : un extrait par disque
+      else goVideo(1, true);
     },
     broken: () => {
       setSkipped((s) => s + 1);
-      goVideo(dir.current);
+      goVideo(dir.current, true);
     },
   };
 
@@ -275,7 +296,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
           onReady: () => setPlayerReady(true),
           onStateChange: (e: any) => {
             if (e.data === 1) {
-              const cur = state.current.items[state.current.index];
+              const cur = state.current.items[state.current.playIdx];
               if (cur && !playedRef.current.has(cur.releaseId)) {
                 playedRef.current.add(cur.releaseId);
                 radioRef.current?.onRecord?.();
@@ -315,8 +336,11 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   }, [consent]);
 
   // Un disque hors du genre choisi ne se lance jamais (il est sauté avant que son extrait ne démarre).
-  const genreMismatch = Boolean(genre && cm && typeof cm === "object" && !tagsOf(cm).some((x) => x.toLowerCase() === genre.toLowerCase()));
-  const videoId = current && !genreMismatch && videos[vIdx] ? videos[vIdx].id : null;
+  const playRec = items[playIdx] ?? null;
+  const pm = playRec ? media[playRec.releaseId] : undefined;
+  const pvideos = pm && typeof pm === "object" ? pm.videos : [];
+  const videoId = playRec && pvideos[vIdx] ? pvideos[vIdx].id : null;
+  const viewingPlaying = index === playIdx;
   // Reprise / mise en arrière-plan : voir BackgroundDigger.
   const timeRef = useRef(snap0?.time ?? 0);
   useEffect(() => {
@@ -341,7 +365,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     }
     const loaded: Record<number, ReleaseMedia> = {};
     for (const [k, v] of Object.entries(media)) if (v && typeof v === "object") loaded[Number(k)] = v;
-    return { username, items, index, vIdx, media: loaded, pages, total, page: pageRef.current, genre, played: [...playedRef.current], playing, videoId, time };
+    return { username, items, index, playIdx, vIdx, media: loaded, pages, total, page: pageRef.current, genre, played: [...playedRef.current], playing, videoId, time };
   };
   const ownSnap = useRef<(() => unknown) | null>(null);
   const snapRef = snapOut ?? ownSnap;
@@ -368,14 +392,14 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [standalone, myKey]);
   useEffect(() => {
-    if (apiRef) apiRef.current = { toggle: togglePlay, next: () => goRelease(1) };
+    if (apiRef) apiRef.current = { toggle: togglePlay, next: () => goRelease(1, true) };
   });
   useEffect(() => {
-    onInfo?.({ playing, title: current?.title ?? "", artist: current?.artist ?? "" });
-  }, [playing, current, onInfo]);
+    onInfo?.({ playing, title: playRec?.title ?? "", artist: playRec?.artist ?? "" });
+  }, [playing, playRec, onInfo]);
   useEffect(() => {
-    if (!playerReady || !videoId || !current) return;
-    const key = `${current.releaseId}:${videoId}`;
+    if (!playerReady || !videoId || !playRec) return;
+    const key = `${playRec.releaseId}:${videoId}`;
     if (loadedKey.current === key) return;
     loadedKey.current = key;
     timeRef.current = 0;
@@ -388,7 +412,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     } catch {
       /* lecteur pas prêt : l'effet repartira au prochain changement */
     }
-  }, [playerReady, videoId, current]);
+  }, [playerReady, videoId, playRec]);
 
   function start() {
     startedRef.current = true;
@@ -491,7 +515,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
       <header className="digger-top">
         <div>
           {mini ? <h3 className="digger-mini-title">{t("Le bac de", "The crate of")} {username}</h3> : <h1 className="display">{t("Le bac de", "The crate of")} {username}</h1>}
-          {hasStage && <p className="sub">{items.length} {t("disques en vente", "records for sale")}</p>}
+          {hasStage && <p className="sub">{total || items.length} {t("disques en vente", "records for sale")}</p>}
         </div>
         {hasStage && (
           <div className="digger-meta">
@@ -536,11 +560,11 @@ export default function Digger({ username, configured, radio, initialStyle, mini
           {current && (
             <div className="digger-card" onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
               <div className="digger-segs" role="tablist" aria-label={t("Pistes du disque", "Tracks of the record")}>
-                {videos.map((v, i) => (
+                {(viewingPlaying ? videos : []).map((v, i) => (
                   <button key={v.id} className={`digger-seg${i === vIdx ? " on" : ""}${i < vIdx ? " done" : ""}`} onClick={() => setVIdx(i)} title={v.title} aria-label={v.title || `${t("Piste", "Track")} ${i + 1}`} />
                 ))}
               </div>
-              <p className="digger-track">{videos[vIdx]?.title || (cm === "loading" || !cm ? t("Chargement…", "Loading…") : "")}</p>
+              <p className="digger-track">{!viewingPlaying && cm && typeof cm === "object" && cm.videos.length === 0 ? t("Pas d'extrait trouvé en ligne · la lecture continue", "No preview found online · playback continues") : viewingPlaying ? videos[vIdx]?.title || (cm === "loading" || !cm ? t("Chargement…", "Loading…") : "") : cm === "loading" || !cm ? t("Chargement…", "Loading…") : ""}</p>
               <h2 className="digger-title">{current.title}</h2>
               <p className="digger-details">{[current.artist, price, current.condition].filter(Boolean).join(" · ")}</p>
 
@@ -566,7 +590,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
               return (
                 <li key={it.listingId} className={i === index ? "on" : i < index ? "done" : ""}>
                   <button onClick={() => jumpTo(i)}>
-                    <span className="n">{i === index ? (playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : "▶") : "⠿"}</span>
+                    <span className="n">{i === playIdx ? (playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : "▶") : "⠿"}</span>
                     <span className="t"><strong>{it.title}</strong><em>{it.artist}</em></span>
                     {pr && <span className="p">{pr}</span>}
                   </button>
