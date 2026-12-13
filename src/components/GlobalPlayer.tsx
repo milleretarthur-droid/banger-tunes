@@ -94,6 +94,7 @@ export function GlobalPlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const play = useCallback((source: PlayerSource, from?: number | null) => {
+    window.dispatchEvent(new Event("bt:stop-bg")); // le Digger / la Radio en arrière-plan se taisent
     if (activeRef.current?.key !== source.key) widgetRef.current = null;
     setActive(source);
     setStart(from ?? null);
@@ -108,6 +109,12 @@ export function GlobalPlayerProvider({ children }: { children: ReactNode }) {
     setNonce(0);
     setInteracted(false);
   }, []);
+
+  useEffect(() => {
+    const stop = () => close();
+    window.addEventListener("bt:stop-global", stop);
+    return () => window.removeEventListener("bt:stop-global", stop);
+  }, [close]);
 
   const conflictWith = useCallback((source: PlayerSource) => (active && interacted && active.key !== source.key ? active : null), [active, interacted]);
 
