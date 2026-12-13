@@ -1184,6 +1184,17 @@ img { display: block; max-width: 100%; }
   .rec-row-cover { width: 60px; height: 60px; }
 }
 
+/* Mes mixes : éditeur du disque sélectionné + explication du glisser-déposer */
+.tl-block.is-selected, .tl-chip.is-selected { outline: 2px solid var(--gold); outline-offset: 1px; }
+.tl-edit { margin: 14px 0; padding: 14px 16px; border: 1px solid var(--gold); border-radius: 8px; background: #17160f; }
+.tl-edit-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.tl-edit-fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.tl-edit-fields label { display: grid; gap: 4px; }
+.tl-edit-fields input { width: 110px; }
+.tl-howto { margin: 10px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #17160f; }
+.tl-howto-title { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+.tl-howto ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; color: var(--paper); }
+.tl-howto b { color: var(--gold); }
 /* Page live / replay : disque en cours + liste des disques à côté du lecteur */
 .now-panel { position: relative; padding: 0; }
 .now-inner { display: flex; flex-direction: column; padding: 18px 20px; gap: 14px; }
