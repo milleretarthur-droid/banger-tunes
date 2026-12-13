@@ -56,7 +56,7 @@ function srcFor(source: PlayerSource, start: number | null, autoplay: boolean): 
   return source.kind === "live" ? youtubeEmbedUrl(source.url, opts) : mixEmbedUrl(source.platform, source.url, source.platform === "youtube" ? opts : {});
 }
 
-type Box = { top: number; left: number; width: number; height: number };
+type Box = { top: number; left: number; width: number; height: number; fixed?: boolean };
 
 export function GlobalPlayerProvider({ children }: { children: ReactNode }) {
   const t = useT();
@@ -139,18 +139,24 @@ export function GlobalPlayerProvider({ children }: { children: ReactNode }) {
     }
     const measure = () => {
       const r = slot.el.getBoundingClientRect();
-      const next = { top: Math.round(r.top + window.scrollY), left: Math.round(r.left + window.scrollX), width: Math.round(r.width), height: Math.round(r.height) };
-      setBox((b) => (b && b.top === next.top && b.left === next.left && b.width === next.width && b.height === next.height ? b : next));
+      // Dans un overlay (live, mix, disque) : la page défile dans l'overlay, le lecteur se cale sur l'écran, au-dessus de l'overlay.
+      const fixed = Boolean(slot.el.closest(".overlay-backdrop"));
+      const next: Box = fixed
+        ? { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height), fixed: true }
+        : { top: Math.round(r.top + window.scrollY), left: Math.round(r.left + window.scrollX), width: Math.round(r.width), height: Math.round(r.height) };
+      setBox((b) => (b && b.top === next.top && b.left === next.left && b.width === next.width && b.height === next.height && b.fixed === next.fixed ? b : next));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(slot.el);
     ro.observe(document.body);
     window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
     const timer = window.setInterval(measure, 400);
     return () => {
       ro.disconnect();
       window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
       window.clearInterval(timer);
     };
   }, [inline, slot]);
@@ -206,7 +212,7 @@ export function GlobalPlayerProvider({ children }: { children: ReactNode }) {
 
   const src = active ? srcFor(active, start, nonce > 0) : null;
   const frameKey = active ? `${active.key}:${active.platform === "youtube" ? nonce : 0}` : "";
-  const style = inline && box ? { top: box.top, left: box.left, width: box.width, height: box.height } : undefined;
+  const style = inline && box ? { top: box.top, left: box.left, width: box.width, height: box.height, ...(box.fixed ? { position: "fixed" as const, zIndex: 110 } : {}) } : undefined;
 
   const player =
     active && (!inline || box) ? (
