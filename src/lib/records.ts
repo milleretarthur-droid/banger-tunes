@@ -2,9 +2,14 @@ import { cache } from "react";
 import { getSupabase } from "./supabase";
 import { safeHttpsUrl } from "./urls";
 import { safeImageUrl } from "./images";
+import { youtubeEmbedUrl } from "./youtube";
+import { mixEmbedUrl } from "./mixes";
+import type { PlayerSource } from "@/components/GlobalPlayer";
 
 /** Un passage du disque : dans un live (replay compris) ou dans un mix. */
-export type RecordPlay = { kind: "live" | "mix"; id: string; href: string; title: string; status: string; djName: string; djSlug: string; playedAt: string };
+export type RecordPlay = { kind: "live" | "mix"; id: string; href: string; title: string; status: string; djName: string; djSlug: string; playedAt: string;
+  /** Où écouter ce passage (plateforme, lien, seconde de départ), quand c'est possible. */
+  media?: { platform: "youtube" | "mixcloud" | "soundcloud"; url: string; start: number } | null };
 
 /** Un disque (même artiste + même titre), tous lives confondus. */
 export type PlayedRecord = {
@@ -38,11 +43,12 @@ export function recordKey(artist: string, title: string): string {
 
 type LiveRow = {
   live_id: string; title: string; artist: string; cover_url: string | null; discogs_url: string | null; played_at: string;
-  live: { id: string; title: string; status: string; dj: { name: string; slug: string; suspended: boolean } | null } | null;
+  live: { id: string; title: string; status: string; youtube_url: string | null; started_at: string | null; replay_offset: number | null; dj: { name: string; slug: string; suspended: boolean } | null } | null;
 };
 type MixRow = {
+  start_seconds: number | null;
   mix_id: string; title: string; artist: string; cover_url: string | null; discogs_url: string | null;
-  mix: { id: string; slug: string; title: string; created_at: string; dj: { name: string; slug: string; suspended: boolean } | null } | null;
+  mix: { id: string; slug: string; title: string; created_at: string; platform: "youtube" | "mixcloud" | "soundcloud"; url: string; dj: { name: string; slug: string; suspended: boolean } | null } | null;
 };
 
 /**
@@ -55,11 +61,11 @@ export const getPlayedRecords = cache(async (): Promise<PlayedRecord[]> => {
   const [liveRes, mixRes, coverRes] = await Promise.all([
     sb
       .from("tracklist")
-      .select("live_id,title,artist,cover_url,discogs_url,played_at,live:lives(id,title,status,dj:djs(name,slug,suspended))")
+      .select("live_id,title,artist,cover_url,discogs_url,played_at,live:lives(id,title,status,youtube_url,started_at,replay_offset,dj:djs(name,slug,suspended))")
       .not("played_at", "is", null)
       .order("played_at", { ascending: false })
       .limit(5000),
-    sb.from("mix_tracks").select("mix_id,title,artist,cover_url,discogs_url,mix:mixes(id,slug,title,created_at,dj:djs(name,slug,suspended))").limit(5000),
+    sb.from("mix_tracks").select("mix_id,title,artist,start_seconds,cover_url,discogs_url,mix:mixes(id,slug,title,created_at,platform,url,dj:djs(name,slug,suspended))").limit(5000),
     // Pochettes trouvées automatiquement (lot 54). Avant ce SQL, la table n'existe pas : on s'en passe.
     sb.from("record_covers").select("key,cover_url").not("cover_url", "is", null).limit(10000),
   ]);
@@ -72,11 +78,18 @@ export const getPlayedRecords = cache(async (): Promise<PlayedRecord[]> => {
   const plays: { r: { title: string; artist: string; cover_url: string | null; discogs_url: string | null }; play: RecordPlay }[] = [];
   for (const r of (liveRes.data ?? []) as unknown as LiveRow[]) {
     if (!r.live || !r.live.dj || r.live.dj.suspended) continue;
-    plays.push({ r, play: { kind: "live", id: r.live.id, href: `/live/${r.live.id}`, title: r.live.title, status: r.live.status, djName: r.live.dj.name, djSlug: r.live.dj.slug, playedAt: r.played_at } });
+    // Seconde de la vidéo où le disque a été lancé (heure de passage − heure de démarrage + décalage), 5 s avant.
+    let media: RecordPlay["media"] = null;
+    if (r.live.youtube_url && youtubeEmbedUrl(r.live.youtube_url) && r.live.started_at) {
+      const secs = (new Date(r.played_at).getTime() - new Date(r.live.started_at).getTime()) / 1000 + (r.live.replay_offset ?? 0);
+      if (Number.isFinite(secs)) media = { platform: "youtube", url: r.live.youtube_url, start: Math.max(0, Math.round(secs) - 5) };
+    }
+    plays.push({ r, play: { kind: "live", id: r.live.id, href: `/live/${r.live.id}`, title: r.live.title, status: r.live.status, djName: r.live.dj.name, djSlug: r.live.dj.slug, playedAt: r.played_at, media } });
   }
   for (const r of mixRows) {
     if (!r.mix || !r.mix.dj || r.mix.dj.suspended) continue;
-    plays.push({ r, play: { kind: "mix", id: r.mix.id, href: `/mix/${r.mix.slug}`, title: r.mix.title, status: "mix", djName: r.mix.dj.name, djSlug: r.mix.dj.slug, playedAt: r.mix.created_at } });
+    const media: RecordPlay["media"] = r.start_seconds != null && mixEmbedUrl(r.mix.platform, r.mix.url) ? { platform: r.mix.platform, url: r.mix.url, start: r.start_seconds } : null;
+    plays.push({ r, play: { kind: "mix", id: r.mix.id, href: `/mix/${r.mix.slug}`, title: r.mix.title, status: "mix", djName: r.mix.dj.name, djSlug: r.mix.dj.slug, playedAt: r.mix.created_at, media } });
   }
 
   const map = new Map<string, PlayedRecord>();
@@ -95,7 +108,10 @@ export const getPlayedRecords = cache(async (): Promise<PlayedRecord[]> => {
     cur.discogsUrl ??= safeHttpsUrl(r.discogs_url);
     if (play.playedAt > cur.lastPlayedAt) cur.lastPlayedAt = play.playedAt;
     // Un disque rejoué dans le même live ou le même mix ne compte qu'une fois.
-    if (!cur.appearances.some((a) => a.kind === play.kind && a.id === play.id)) {
+    // Le même disque dans un live puis dans un mix : on garde l'écoute possible si la première version n'en avait pas.
+    const same = cur.appearances.find((a) => a.kind === play.kind && a.id === play.id);
+    if (same && !same.media && play.media) same.media = play.media;
+    if (!same) {
       cur.appearances.push(play);
       cur.plays++;
     }
@@ -111,4 +127,15 @@ export function topPlayed(records: PlayedRecord[], n = 20): PlayedRecord[] {
 
 export function recentlyPlayed(records: PlayedRecord[], n = 20): PlayedRecord[] {
   return [...records].sort((a, b) => b.lastPlayedAt.localeCompare(a.lastPlayedAt)).slice(0, n);
+}
+
+
+/** Le passage à écouter depuis l'accueil : le plus récent qui a un lien et une seconde de départ. */
+export function playableSource(r: PlayedRecord): { source: PlayerSource; start: number } | null {
+  const a = [...r.appearances].filter((x) => x.media).sort((x, y) => y.playedAt.localeCompare(x.playedAt))[0];
+  if (!a || !a.media) return null;
+  return {
+    source: { key: `${a.kind}:${a.id}`, kind: a.kind, platform: a.media.platform, url: a.media.url, title: a.title, subtitle: a.djName, href: a.href },
+    start: a.media.start,
+  };
 }
