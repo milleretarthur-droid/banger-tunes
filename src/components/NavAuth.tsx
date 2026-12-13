@@ -5,21 +5,26 @@ import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { useT } from "@/lib/i18n";
-import { PersonIcon, ShieldIcon } from "@/components/NavIcons";
+import { HeartIcon, PersonIcon, ShieldIcon } from "@/components/NavIcons";
 
 export default function NavAuth() {
   const t = useT();
   const { session, ready } = useSession();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isCreator, setIsCreator] = useState<boolean | null>(null);
   const userId = session?.user.id ?? null;
 
   useEffect(() => {
     const sb = getSupabase();
     if (!sb || !userId) {
       setIsAdmin(false);
+      setIsCreator(null);
       return;
     }
     let cancelled = false;
+    sb.from("djs").select("id").eq("user_id", userId).maybeSingle().then(({ data }) => {
+      if (!cancelled) setIsCreator(Boolean(data) || Boolean(session?.user.user_metadata?.signup_profile));
+    });
     sb.from("admins")
       .select("user_id")
       .eq("user_id", userId)
@@ -43,10 +48,16 @@ export default function NavAuth() {
   return session ? (
     <>
       {isAdmin && <Link href="/admin" className="nav-icon nav-icon-admin"><ShieldIcon />Admin</Link>}
-      <Link href="/regie" className="nav-icon">
-        <PersonIcon />
-        {t("Mon espace", "My space")}
+      <Link href="/favoris" className="nav-icon">
+        <HeartIcon />
+        {t("Favoris", "Favourites")}
       </Link>
+      {isCreator !== false && (
+        <Link href="/regie" className="nav-icon">
+          <PersonIcon />
+          {t("Mon espace", "My space")}
+        </Link>
+      )}
     </>
   ) : (
     <Link href="/connexion" className="nav-icon">

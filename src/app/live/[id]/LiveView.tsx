@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import FollowButton from "@/components/FollowButton";
+import FavoriteButton from "@/components/FavoriteButton";
+import { trackImpact } from "@/lib/impact";
 import { getSupabase } from "@/lib/supabase";
 import type { Dj, Live, Track } from "@/lib/types";
 import { youtubeEmbedUrl } from "@/lib/youtube";
-import { ConsentGate } from "@/lib/consent";
+import { ConsentGate, useConsent } from "@/lib/consent";
 import { safeHttpsUrl } from "@/lib/urls";
 import { formatDate, formatPrice } from "@/lib/format";
 import CartIcon from "@/components/CartIcon";
@@ -27,6 +29,20 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
   const [connected, setConnected] = useState(false);
   const [replayStart, setReplayStart] = useState<number | null>(null);
   const liveId = initialLive.id;
+  const { consent } = useConsent();
+
+  // Impact pour le DJ : une vue par session de navigation, avec le consentement uniquement (aucun identifiant).
+  useEffect(() => {
+    if (consent !== "yes") return;
+    try {
+      const k = `bt_view_${liveId}`;
+      if (window.sessionStorage.getItem(k)) return;
+      window.sessionStorage.setItem(k, "1");
+    } catch {
+      /* stockage indisponible : on compte quand même */
+    }
+    trackImpact("live", liveId, "view");
+  }, [consent, liveId]);
   const playerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [moreBelow, setMoreBelow] = useState(false);
@@ -116,6 +132,17 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
   const price = formatPrice(current?.price, lang);
   const curLink = safeHttpsUrl(current?.discogs_url);
 
+  /** Cœur « wantlist » d'un disque : il garde le live d'origine pour que le DJ voie l'impact de son passage. */
+  function wish(tk: Track) {
+    if (tk.sale_mode === "unreleased") return null;
+    return (
+      <FavoriteButton
+        variant="icon"
+        item={{ kind: "record", ref: safeHttpsUrl(tk.discogs_url) ?? `${tk.artist} — ${tk.title}`, title: `${tk.artist} — ${tk.title}`.slice(0, 200), subtitle: live.title, url: safeHttpsUrl(tk.discogs_url), price: tk.price, djId: dj?.id ?? null, sourceKind: "live", sourceId: liveId }}
+      />
+    );
+  }
+
   // Étiquette unique : caddie rouge si à vendre, « Vendu » jaune si vendu, même taille partout.
   function saleTag(tk: Track, link: string | null) {
     if (tk.sale_mode === "unreleased") return <span className="unrel-tag">Unreleased</span>;
@@ -128,7 +155,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
       );
     if (link)
       return (
-        <a className="buy-tag" href={link} target="_blank" rel="noopener noreferrer" aria-label={t("Acheter ce disque", "Buy this record")} title={t("Acheter ce disque", "Buy this record")}>
+        <a className="buy-tag" href={link} target="_blank" rel="noopener noreferrer" aria-label={t("Acheter ce disque", "Buy this record")} title={t("Acheter ce disque", "Buy this record")} onClick={() => { if (consent === "yes") trackImpact("live", liveId, "buy_click", `${tk.artist} — ${tk.title}`); }}>
           <CartIcon />
         </a>
       );
@@ -202,6 +229,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
                     <div className="sale-line">
                       {price && current.sale_mode !== "unreleased" && <span className="now-price">{price}</span>}
                       {saleTag(current, curLink)}
+                      {wish(current)}
                     </div>
                   </div>
                 </div>
@@ -250,6 +278,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
                         </div>
                         <div className="track-right">
                           {!tk.sold && tk.sale_mode !== "unreleased" && p && <span className="track-price">{p}</span>}
+                          {wish(tk)}
                           {saleTag(tk, link)}
                         </div>
                       </div>

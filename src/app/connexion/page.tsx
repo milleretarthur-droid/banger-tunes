@@ -16,7 +16,8 @@ export default function ConnexionPage() {
   const t = useT();
   const { session, ready } = useSession();
   const [mode, setMode] = useState<Mode>("login");
-  const [next, setNext] = useState("/regie");
+  const [next, setNext] = useState("");
+  const [account, setAccount] = useState<"listener" | "creator">("listener");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -24,12 +25,19 @@ export default function ConnexionPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setNext(safeNext(params.get("next")) ?? "/regie");
+    setNext(safeNext(params.get("next")) ?? "");
     if (params.get("mode") === "inscription") setMode("signup");
   }, []);
 
+  // Connecté : retour à la page d'origine ; sinon « Mon espace » pour un DJ ou un magasin, « Mes favoris » pour un auditeur.
   useEffect(() => {
-    if (ready && session) router.replace(next);
+    if (!ready || !session) return;
+    if (next) return void router.replace(next);
+    const sb = getSupabase();
+    if (!sb) return;
+    void sb.from("djs").select("id").eq("user_id", session.user.id).maybeSingle().then(({ data }) => {
+      router.replace(data || session.user.user_metadata?.signup_profile ? "/regie" : "/favoris");
+    });
   }, [ready, session, next, router]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -45,7 +53,7 @@ export default function ConnexionPage() {
 
     // Inscription : on valide d'abord le profil (DJ ou magasin) avant de créer le compte.
     let profile = null;
-    if (mode === "signup") {
+    if (mode === "signup" && account === "creator") {
       const parsed = parseCreatorForm(form, cityRef.current, t);
       if ("error" in parsed) return setError(parsed.error);
       profile = parsed.profile;
@@ -65,7 +73,7 @@ export default function ConnexionPage() {
         email,
         password,
         // Le profil est enregistré dans le compte, puis créé automatiquement à la première connexion.
-        options: { emailRedirectTo: `${window.location.origin}${next}`, data: { signup_profile: profile } },
+        options: { emailRedirectTo: `${window.location.origin}${next || (profile ? "/regie" : "/favoris")}`, data: { signup_profile: profile } },
       });
       if (err) {
         setError(t("Inscription impossible. Vérifie ton email et réessaie.", "Sign-up failed. Check your email address and try again."));
@@ -89,7 +97,7 @@ export default function ConnexionPage() {
     <div className="regie auth-box">
       <h1 className="display">{mode === "login" ? t("Connexion", "Log in") : t("Créer un compte", "Create an account")}</h1>
       <p className="muted" style={{ marginBottom: 24 }}>
-        {t("Écouter les lives reste gratuit, sans compte. Un compte est réservé aux DJ et aux magasins qui veulent publier leurs lives.", "Listening to lives is free, no account needed. An account is for DJs and record shops who want to publish lives.")}
+        {t("Écouter les lives reste gratuit, sans compte. Un compte gratuit garde tes favoris et ta wantlist de disques ; les DJ et les magasins l'utilisent aussi pour publier leurs lives.", "Listening to lives is free, no account needed. A free account keeps your favourites and your wantlist of records; DJs and record shops also use it to publish their lives.")}
       </p>
 
       <div className="tabs" role="tablist">
@@ -115,6 +123,17 @@ export default function ConnexionPage() {
 
       <form className="panel form-stack" onSubmit={submit}>
         {mode === "signup" && (
+          <fieldset className="kind-pick">
+            <legend>{t("Je crée un compte pour…", "I am creating an account to…")}</legend>
+            <label className="kind-option">
+              <input type="radio" name="account" checked={account === "listener"} onChange={() => setAccount("listener")} /> {t("Écouter : favoris et wantlist", "Listen: favourites and wantlist")}
+            </label>
+            <label className="kind-option">
+              <input type="radio" name="account" checked={account === "creator"} onChange={() => setAccount("creator")} /> {t("Publier mes lives et mixes (DJ ou magasin)", "Publish my lives and mixes (DJ or shop)")}
+            </label>
+          </fieldset>
+        )}
+        {mode === "signup" && account === "creator" && (
           <CreatorFields idPrefix="s" onCityChange={(value, typed) => { cityRef.current = { value, typed }; }} />
         )}
         <div className="field">

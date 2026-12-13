@@ -19,6 +19,7 @@ import type { Dj, Live, Mix } from "@/lib/types";
 import BillingPanel from "./BillingPanel";
 import CreatorSetup from "./CreatorSetup";
 import ProfilePanel from "./ProfilePanel";
+import ImpactPanel from "./ImpactPanel";
 
 export default function RegiePage() {
   const lang = useLang();
@@ -35,8 +36,8 @@ export default function RegiePage() {
   const [error, setError] = useState<string | null>(null);
   const [needsOffer, setNeedsOffer] = useState(false);
   // Onglets : les fonctionnalités restent en haut, on change de section sans défiler.
-  type Tab = "profil" | "offre" | "mixes" | "lives" | "nouveau-live";
-  const TABS: Tab[] = ["profil", "offre", "mixes", "lives", "nouveau-live"];
+  type Tab = "profil" | "offre" | "mixes" | "lives" | "impact" | "nouveau-live";
+  const TABS: Tab[] = ["profil", "offre", "mixes", "lives", "impact", "nouveau-live"];
   const [tab, setTabState] = useState<Tab>("profil");
   const setTab = (next: Tab) => {
     setTabState(next);
@@ -289,6 +290,7 @@ export default function RegiePage() {
               ["offre", t("Mon offre", "My plan")],
               ["mixes", t("Mes mixes", "My mixes")],
               ["lives", t("Mes lives", "My lives")],
+              ["impact", t("Impact", "Impact")],
               ["nouveau-live", t("Nouveau live", "New live")],
             ] as [Tab, string][]).map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={tab === key} className={`chip${tab === key ? " is-selected" : ""}`} onClick={() => setTab(key)}>
@@ -406,6 +408,8 @@ export default function RegiePage() {
 
             </>
           )}
+
+          {tab === "impact" && <ImpactPanel />}
 
           {tab === "nouveau-live" && (
             <>
