@@ -217,45 +217,47 @@ export default function LiveControl({ live, onLiveChange, compact = false, djKin
 
   return (
     <>
-      <div className="panel">
-        <div className="control-now">
-          <p className="panel-label">{STATUS_LABEL[live.status]} · {tt("disque en cours", "current record")}</p>
-          <p className="big">{current ? `${current.title} — ${current.artist}` : tt("Aucun disque lancé", "No record playing")}</p>
-          {next && <p className="muted">{tt("Ensuite", "Next")} : {next.title} — {next.artist}</p>}
+      {live.status !== "termine" && (
+        <div className="panel">
+          <div className="control-now">
+            <p className="panel-label">{STATUS_LABEL[live.status]} · {tt("disque en cours", "current record")}</p>
+            <p className="big">{current ? `${current.title} — ${current.artist}` : tt("Aucun disque lancé", "No record playing")}</p>
+            {next && <p className="muted">{tt("Ensuite", "Next")} : {next.title} — {next.artist}</p>}
+          </div>
+
+          <div className="control-buttons">
+            <button className="btn-ghost" onClick={goPrev} disabled={busy || live.current_index === 0}>
+              ← {tt("Précédent", "Previous")}
+            </button>
+            <button className="btn btn-next" onClick={goNext} disabled={busy || !next}>
+              {next ? "NEXT →" : tt("Fin de la tracklist", "End of tracklist")}
+            </button>
+          </div>
+
+          <div className="control-meta">
+            {live.status === "a_venir" && (
+              <button className="btn-ghost" onClick={() => patchLive({ status: "en_cours" })} disabled={busy}>
+                {tt("Démarrer le live", "Start the live")}
+              </button>
+            )}
+            {live.status === "en_cours" && (
+              <button
+                className="btn-ghost"
+                onClick={() => {
+                  if (window.confirm(tt("Terminer le live ? C'est définitif : un live terminé ne peut pas être rouvert.", "End the live? This is final: an ended live cannot be reopened."))) {
+                    void patchLive({ status: "termine" });
+                  }
+                }}
+                disabled={busy}
+              >
+                {tt("Terminer le live", "End the live")}
+              </button>
+            )}
+          </div>
+          {error && <p className="error">{error}</p>}
         </div>
 
-        <div className="control-buttons">
-          <button className="btn-ghost" onClick={goPrev} disabled={busy || live.current_index === 0 || live.status === "termine"}>
-            ← {tt("Précédent", "Previous")}
-          </button>
-          <button className="btn btn-next" onClick={goNext} disabled={busy || !next || live.status === "termine"}>
-            {next ? "NEXT →" : tt("Fin de la tracklist", "End of tracklist")}
-          </button>
-        </div>
-
-        <div className="control-meta">
-          {live.status === "a_venir" && (
-            <button className="btn-ghost" onClick={() => patchLive({ status: "en_cours" })} disabled={busy}>
-              {tt("Démarrer le live", "Start the live")}
-            </button>
-          )}
-          {live.status === "en_cours" && (
-            <button
-              className="btn-ghost"
-              onClick={() => {
-                if (window.confirm(tt("Terminer le live ? C'est définitif : un live terminé ne peut pas être rouvert.", "End the live? This is final: an ended live cannot be reopened."))) {
-                  void patchLive({ status: "termine" });
-                }
-              }}
-              disabled={busy}
-            >
-              {tt("Terminer le live", "End the live")}
-            </button>
-          )}
-          {live.status === "termine" && <span className="muted">{tt("Live terminé", "Live ended")}</span>}
-        </div>
-        {error && <p className="error">{error}</p>}
-      </div>
+      )}
 
       {!compact && (
         <>
