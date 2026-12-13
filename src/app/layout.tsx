@@ -1,4 +1,5 @@
 import { GlobalPlayerProvider } from "@/components/GlobalPlayer";
+import { BackgroundDiggerProvider } from "@/components/BackgroundDigger";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import Logo from "@/components/Logo";
@@ -44,6 +45,7 @@ export default async function RootLayout({ children, modal }: { children: React.
         <ConsentProvider>
         <FavoritesProvider>
         <GlobalPlayerProvider>
+        <BackgroundDiggerProvider>
         <nav className="site-nav">
           <Logo />
           <div className="nav-links">
@@ -73,6 +75,7 @@ export default async function RootLayout({ children, modal }: { children: React.
           </div>
         </footer>
         {modal}
+        </BackgroundDiggerProvider>
         </GlobalPlayerProvider>
         </FavoritesProvider>
         </ConsentProvider>

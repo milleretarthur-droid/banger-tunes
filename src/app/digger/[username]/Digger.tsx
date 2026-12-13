@@ -3,7 +3,8 @@
 import { useConsent } from "@/lib/consent";
 import { trackUsage, type UsageEvent } from "@/lib/usage";
 import DigPanel from "@/components/DigPanel";
-import { useGlobalPlayer } from "@/components/GlobalPlayer";
+import { useBackgroundDigger, type ParkedApi, type ParkedInfo } from "@/components/BackgroundDigger";
+import type { MutableRefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, useT } from "@/lib/i18n";
 import type { BacItem, ReleaseMedia } from "@/lib/discogs";
@@ -32,41 +33,59 @@ function shuffled<T>(list: T[]): T[] {
 /** Radio : enchaîne les bacs de plusieurs vendeurs. `onNext` est appelé quand ce bac a assez joué, est fini ou inutilisable. */
 export type RadioProps = { perCrate: number; onNext: (reason: "played" | "error") => void; onRecord?: () => void };
 
+/** Tout ce qu'il faut pour reprendre l'écoute là où elle en était (page quittée, ou retour sur la page). */
+export type DiggerSnap = {
+  username: string; items: BacItem[]; index: number; vIdx: number; media: Record<number, ReleaseMedia>;
+  pages: number; total: number; page: number; genre: string | null; played: number[];
+  playing: boolean; videoId: string | null; time: number;
+};
+
 const MAX_GENRE_MISSES = 12;
 const tagsOf = (m: ReleaseMedia): string[] => [...(m.genres ?? []), ...(m.styles ?? [])];
 
-export default function Digger({ username, configured, radio, initialStyle, mini = false }: { username: string; configured: boolean; radio?: RadioProps; initialStyle?: string | null; mini?: boolean }) {
+export default function Digger({ username, configured, radio, initialStyle, mini = false, background = false, snapshot, snapOut, apiRef, onInfo }: {
+  username: string; configured: boolean; radio?: RadioProps; initialStyle?: string | null; mini?: boolean;
+  /** Copie sans affichage qui continue de jouer pendant que l'auditeur navigue ailleurs. */
+  background?: boolean; snapshot?: DiggerSnap | null; snapOut?: MutableRefObject<(() => unknown) | null>;
+  apiRef?: MutableRefObject<ParkedApi | null>; onInfo?: (i: ParkedInfo) => void;
+}) {
   const t = useT();
+  const host = useBackgroundDigger();
+  const standalone = !radio && !mini && !background;
+  const myKey = `digger:${username}`;
+  const snap0Ref = useRef<DiggerSnap | null | undefined>(undefined);
+  if (snap0Ref.current === undefined) snap0Ref.current = snapshot ?? (standalone ? ((host?.peek(myKey)?.snapOut.current?.() as DiggerSnap | undefined) ?? null) : null);
+  const snap0 = snap0Ref.current;
+  const restored = useRef(Boolean(snap0 && snap0.items.length > 0));
   const lang = useLang();
-  const [items, setItems] = useState<BacItem[]>([]);
-  const [pages, setPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(configured);
+  const [items, setItems] = useState<BacItem[]>(snap0?.items ?? []);
+  const [pages, setPages] = useState(snap0?.pages ?? 1);
+  const [total, setTotal] = useState(snap0?.total ?? 0);
+  const [loading, setLoading] = useState(configured && !restored.current);
   const [loadError, setLoadError] = useState<string | null>(configured ? null : "not_configured");
-  const [index, setIndex] = useState(0);
-  const [vIdx, setVIdx] = useState(0);
-  const [media, setMedia] = useState<Record<number, MediaState>>({});
-  const [started, setStarted] = useState(false);
+  const [index, setIndex] = useState(snap0?.index ?? 0);
+  const [vIdx, setVIdx] = useState(snap0?.vIdx ?? 0);
+  const [media, setMedia] = useState<Record<number, MediaState>>(snap0?.media ?? {});
+  const [started, setStarted] = useState(Boolean(snap0));
   const [playing, setPlaying] = useState(false);
-  const gp = useGlobalPlayer();
-  const handoff = useRef<{ playing: boolean; videoId: string | null; title: string; sub: string; href: string } | null>(null);
   const [playerReady, setPlayerReady] = useState(false);
   const [skipped, setSkipped] = useState(0);
   const [atEnd, setAtEnd] = useState(false);
   const [digFor, setDigFor] = useState<BacItem | null>(null);
-  const [genre, setGenre] = useState<string | null>(initialStyle?.trim() || null);
+  const [genre, setGenre] = useState<string | null>(snap0 ? snap0.genre : initialStyle?.trim() || null);
   const [genreStuck, setGenreStuck] = useState(false);
 
   const boxRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<any>(null);
-  const startedRef = useRef(false);
+  const startedRef = useRef(Boolean(snap0));
+  const resumeRef = useRef<{ videoId: string; t: number } | null>(snap0?.playing && snap0.videoId ? { videoId: snap0.videoId, t: snap0.time } : null);
   const loadedKey = useRef<string | null>(null);
-  const pageRef = useRef(0);
+  const pageRef = useRef(snap0?.page ?? 0);
   const fetchingPage = useRef(false);
   const dir = useRef<1 | -1>(1);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const sellerRef = useRef(username);
-  const playedRef = useRef<Set<number>>(new Set());
+  const playedRef = useRef<Set<number>>(new Set(snap0?.played ?? []));
   const missRef = useRef(0);
   const radioRef = useRef(radio);
   radioRef.current = radio;
@@ -113,6 +132,10 @@ export default function Digger({ username, configured, radio, initialStyle, mini
       setLoadError(null); setLoading(true); setGenreStuck(false);
       pageRef.current = 0; fetchingPage.current = false; loadedKey.current = null; missRef.current = 0;
       playedRef.current = new Set();
+    }
+    if (restored.current) {
+      restored.current = false; // reprise : l'inventaire et la position sont déjà là
+      return;
     }
     void loadPage(1);
   }, [configured, loadPage, username]);
@@ -236,23 +259,6 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     },
   };
 
-  // Quand l'auditeur quitte la page en pleine écoute, le son continue dans le mini-lecteur global (là où il en était).
-  const gpPlay = useRef(gp?.play);
-  gpPlay.current = gp?.play;
-  useEffect(() => {
-    return () => {
-      const h = handoff.current;
-      if (!h || !h.playing || !h.videoId) return;
-      let t = 0;
-      try {
-        t = Math.floor(playerRef.current?.getCurrentTime?.() ?? 0);
-      } catch {
-        /* position inconnue : on repart du début */
-      }
-      gpPlay.current?.({ key: `digger:${h.videoId}`, kind: "mix", platform: "youtube", url: `https://www.youtube.com/watch?v=${h.videoId}`, title: h.title, subtitle: h.sub, href: h.href }, t || null);
-    };
-  }, []);
-
   useEffect(() => {
     if (consent !== "yes") return; // rien n'est chargé depuis YouTube avant le consentement
     const w = window as any;
@@ -311,14 +317,73 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   // Un disque hors du genre choisi ne se lance jamais (il est sauté avant que son extrait ne démarre).
   const genreMismatch = Boolean(genre && cm && typeof cm === "object" && !tagsOf(cm).some((x) => x.toLowerCase() === genre.toLowerCase()));
   const videoId = current && !genreMismatch && videos[vIdx] ? videos[vIdx].id : null;
-  handoff.current = { playing, videoId, title: current?.title ?? "", sub: current?.artist ?? "", href: typeof window !== "undefined" ? window.location.pathname : "/digger" };
+  // Reprise / mise en arrière-plan : voir BackgroundDigger.
+  const timeRef = useRef(snap0?.time ?? 0);
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      try {
+        const v = playerRef.current?.getCurrentTime?.();
+        if (typeof v === "number") timeRef.current = Math.floor(v);
+      } catch {
+        /* ignoré */
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [playing]);
+  const getSnap = (): DiggerSnap => {
+    let time = timeRef.current;
+    try {
+      const live = playerRef.current?.getCurrentTime?.();
+      if (typeof live === "number") time = Math.floor(live);
+    } catch {
+      /* position inconnue : dernière valeur connue */
+    }
+    const loaded: Record<number, ReleaseMedia> = {};
+    for (const [k, v] of Object.entries(media)) if (v && typeof v === "object") loaded[Number(k)] = v;
+    return { username, items, index, vIdx, media: loaded, pages, total, page: pageRef.current, genre, played: [...playedRef.current], playing, videoId, time };
+  };
+  const ownSnap = useRef<(() => unknown) | null>(null);
+  const snapRef = snapOut ?? ownSnap;
+  snapRef.current = getSnap;
+  const hostRef = useRef(host);
+  hostRef.current = host;
+  useEffect(() => {
+    if (!standalone) return;
+    // On arrive sur la page : la copie en arrière-plan (si c'est le même bac) s'efface, l'autre aussi.
+    if (hostRef.current?.peek(myKey)) hostRef.current.release(myKey);
+    else hostRef.current?.releaseOthers(myKey);
+    return () => {
+      const snap = ownSnap.current?.() as DiggerSnap | undefined;
+      if (!snap || !snap.playing || !snap.videoId) return;
+      const frozen = snap;
+      hostRef.current?.park({
+        key: myKey,
+        label: `Digger · ${username}`,
+        href: `/digger/${encodeURIComponent(username)}`,
+        snapOut: { current: () => frozen },
+        render: (l) => <Digger username={username} configured={configured} background snapshot={frozen} snapOut={l.snapOut} apiRef={l.apiRef} onInfo={l.onInfo} />,
+      });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [standalone, myKey]);
+  useEffect(() => {
+    if (apiRef) apiRef.current = { toggle: togglePlay, next: () => goRelease(1) };
+  });
+  useEffect(() => {
+    onInfo?.({ playing, title: current?.title ?? "", artist: current?.artist ?? "" });
+  }, [playing, current, onInfo]);
   useEffect(() => {
     if (!playerReady || !videoId || !current) return;
     const key = `${current.releaseId}:${videoId}`;
     if (loadedKey.current === key) return;
     loadedKey.current = key;
+    timeRef.current = 0;
     try {
-      if (startedRef.current) playerRef.current.loadVideoById(videoId);
+      const rs = resumeRef.current;
+      resumeRef.current = null;
+      if (rs && rs.videoId === videoId) playerRef.current.loadVideoById({ videoId, startSeconds: rs.t });
+      else if (startedRef.current) playerRef.current.loadVideoById(videoId);
       else playerRef.current.cueVideoById(videoId);
     } catch {
       /* lecteur pas prêt : l'effet repartira au prochain changement */
@@ -351,7 +416,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
 
   // ---------- Clavier et balayage ----------
   useEffect(() => {
-    if (mini) return; // sur l'accueil, les flèches du clavier gardent leur rôle de défilement de la page
+    if (mini || background) return; // sur l'accueil, les flèches du clavier gardent leur rôle de défilement de la page
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -362,7 +427,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goRelease, goVideo, track, mini]);
+  }, [goRelease, goVideo, track, mini, background]);
 
   function onTouchEnd(e: React.TouchEvent) {
     const s = touch.current;
@@ -418,6 +483,8 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     const top = row.offsetTop - box.clientHeight / 2 + row.clientHeight / 2;
     box.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
   }, [index, items.length]);
+
+  if (background) return <div ref={boxRef} style={{ width: 320, height: 180 }} />;
 
   return (
     <div className={`digger${mini ? " digger-mini" : ""}`}>

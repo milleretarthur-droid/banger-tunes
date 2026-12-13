@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import Digger from "@/app/digger/[username]/Digger";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import Digger, { type DiggerSnap } from "@/app/digger/[username]/Digger";
+import { useBackgroundDigger, type ParkedApi, type ParkedInfo } from "@/components/BackgroundDigger";
 import { parseSellerUsername } from "@/lib/discogs-url";
 import { useT } from "@/lib/i18n";
 
@@ -9,23 +10,61 @@ type Known = { name: string; seller: string };
 const STYLES = ["House", "Techno", "Disco", "Funk / Soul", "Jazz", "Hip Hop", "Electronic"];
 const PER_CRATE = 4;
 
+/** État de la radio, repris quand on revient sur la page ou qu'elle continue en arrière-plan. */
+type RadioSnap = { picked: string[]; style: string; idx: number; records: number; crates: number; digger: DiggerSnap | null };
+
 /**
  * Radio de bacs : on choisit plusieurs bacs (et un genre si on veut), la lecture enchaîne les disques de bac en bac
  * sans autre action. Un seul lecteur reste en place : seule la liste du bac change.
  */
-export default function RadioClient({ known, configured, initial }: { known: Known[]; configured: boolean; initial: { bacs: string[]; style: string; n: number } }) {
+export default function RadioClient({ known, configured, initial, background = false, snapshot, snapOut, apiRef, onInfo }: {
+  known: Known[]; configured: boolean; initial: { bacs: string[]; style: string; n: number };
+  background?: boolean; snapshot?: RadioSnap | null; snapOut?: MutableRefObject<(() => unknown) | null>;
+  apiRef?: MutableRefObject<ParkedApi | null>; onInfo?: (i: ParkedInfo) => void;
+}) {
   const t = useT();
-  const [picked, setPicked] = useState<string[]>(initial.bacs.length > 0 ? initial.bacs : known.slice(0, 5).map((k) => k.seller));
+  const host = useBackgroundDigger();
+  const snap0Ref = useRef<RadioSnap | null | undefined>(undefined);
+  if (snap0Ref.current === undefined) snap0Ref.current = snapshot ?? ((!background ? (host?.peek("radio")?.snapOut.current?.() as RadioSnap | undefined) : undefined) ?? null);
+  const snap0 = snap0Ref.current;
+  const [picked, setPicked] = useState<string[]>(snap0?.picked ?? (initial.bacs.length > 0 ? initial.bacs : known.slice(0, 5).map((k) => k.seller)));
   const [typed, setTyped] = useState("");
   const [more, setMore] = useState(known.length === 0);
-  const [style, setStyle] = useState(initial.style);
+  const [style, setStyle] = useState(snap0?.style ?? initial.style);
   const n = initial.n || PER_CRATE;
-  const [running, setRunning] = useState(initial.bacs.length > 0);
-  const [idx, setIdx] = useState(0);
-  const [records, setRecords] = useState(0);
-  const [crates, setCrates] = useState(1);
+  const [running, setRunning] = useState(Boolean(snap0) || initial.bacs.length > 0);
+  const [idx, setIdx] = useState(snap0?.idx ?? 0);
+  const [records, setRecords] = useState(snap0?.records ?? 0);
+  const [crates, setCrates] = useState(snap0?.crates ?? 1);
   const [stopped, setStopped] = useState<string | null>(null);
   const fails = useRef(0);
+  const diggerSnap = useRef<(() => unknown) | null>(null);
+  const getSnap = (): RadioSnap => ({ picked, style, idx, records, crates, digger: (diggerSnap.current?.() as DiggerSnap | undefined) ?? null });
+  const ownSnap = useRef<(() => unknown) | null>(null);
+  const snapRef = snapOut ?? ownSnap;
+  snapRef.current = getSnap;
+  const hostRef = useRef(host);
+  hostRef.current = host;
+  const runningRef = useRef(running);
+  runningRef.current = running;
+  useEffect(() => {
+    if (background) return;
+    if (hostRef.current?.peek("radio")) hostRef.current.release("radio");
+    else hostRef.current?.releaseOthers("radio");
+    return () => {
+      const snap = ownSnap.current?.() as RadioSnap | undefined;
+      if (!runningRef.current || !snap?.digger?.playing || !snap.digger.videoId) return;
+      const frozen = snap;
+      hostRef.current?.park({
+        key: "radio",
+        label: "📻 Radio",
+        href: "/radio",
+        snapOut: { current: () => frozen },
+        render: (l) => <RadioClient known={known} configured={configured} initial={initial} background snapshot={frozen} snapOut={l.snapOut} apiRef={l.apiRef} onInfo={l.onInfo} />,
+      });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [background]);
 
   const add = (seller: string) => setPicked((p) => (p.some((x) => x.toLowerCase() === seller.toLowerCase()) || p.length >= 8 ? p : [...p, seller]));
   const toggle = (seller: string) => setPicked((p) => (p.some((x) => x.toLowerCase() === seller.toLowerCase()) ? p.filter((x) => x.toLowerCase() !== seller.toLowerCase()) : p.length >= 8 ? p : [...p, seller]));
@@ -59,6 +98,9 @@ export default function RadioClient({ known, configured, initial }: { known: Kno
     setCrates((c) => c + 1);
   };
 
+  if (running && picked.length > 0 && background) {
+    return <Digger username={picked[idx % picked.length]} configured={configured} initialStyle={style.trim() || null} background snapshot={snap0?.digger ?? null} snapOut={diggerSnap} apiRef={apiRef} onInfo={onInfo} radio={{ perCrate: picked.length > 1 ? n : 9999, onNext, onRecord: () => setRecords((r) => r + 1) }} />;
+  }
   if (running && picked.length > 0) {
     return (
       <div className="radio-run">
@@ -70,7 +112,7 @@ export default function RadioClient({ known, configured, initial }: { known: Kno
           <button className="btn-ghost" onClick={() => onNext("played")}>{t("Bac suivant", "Next crate")}</button>
           <button className="btn-ghost" onClick={stop}>{t("Arrêter", "Stop")}</button>
         </div>
-        <Digger username={picked[idx % picked.length]} configured={configured} initialStyle={style.trim() || null} radio={{ perCrate: picked.length > 1 ? n : 9999, onNext, onRecord: () => setRecords((r) => r + 1) }} />
+        <Digger username={picked[idx % picked.length]} configured={configured} initialStyle={style.trim() || null} snapshot={snap0?.digger ?? null} snapOut={diggerSnap} radio={{ perCrate: picked.length > 1 ? n : 9999, onNext, onRecord: () => setRecords((r) => r + 1) }} />
       </div>
     );
   }
