@@ -61,10 +61,10 @@ export default function DigPanel({ listingId, artist, title, seller, onClose }: 
 
   return (
     <div className="dig-overlay" onClick={onClose}>
-      <aside className="dig-panel" role="dialog" aria-label={t("Creuser à partir de ce disque", "Dig from this record")} onClick={(e) => e.stopPropagation()}>
+      <aside className="dig-panel" role="dialog" aria-label={t("En savoir plus sur ce disque", "Learn more about this record")} onClick={(e) => e.stopPropagation()}>
         <header>
           <div>
-            <p className="dig-kicker">{t("Creuser à partir de", "Dig from")}</p>
+            <p className="dig-kicker">{t("En savoir plus", "Learn more")}</p>
             <h3>{artist} — {title}</h3>
           </div>
           <button type="button" className="btn-ghost" onClick={onClose} aria-label={t("Fermer", "Close")}>✕</button>

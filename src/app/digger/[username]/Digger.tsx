@@ -611,7 +611,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
           <a className="btn digger-buy digger-buy-bar" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>
             {t("Acheter", "Buy")}{price ? ` · ${price}` : ""}
           </a>
-          <button type="button" className="btn-ghost digger-dig" onClick={() => setDigFor(current)}>🔎 {t("Creuser", "Dig deeper")}</button>
+          <button type="button" className="btn-ghost digger-dig" onClick={() => setDigFor(current)}>🔎 {t("En savoir plus", "Learn more")}</button>
         </div>
       )}
       {digFor && <DigPanel listingId={digFor.listingId} artist={digFor.artist} title={digFor.title} seller={username} onClose={() => setDigFor(null)} />}
