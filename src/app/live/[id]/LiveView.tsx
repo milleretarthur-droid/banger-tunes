@@ -146,7 +146,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
             {dj.city ? ` · ${dj.city}` : ""}
           </p>
         )}
-        {dj && (
+        {dj && live.status !== "termine" && (
           <div className="live-follow">
             <FollowButton djId={dj.id} djName={dj.name} className="pill-btn" />
           </div>
