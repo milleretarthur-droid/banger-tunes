@@ -15,7 +15,7 @@ const LiveMap = dynamic(() => import("./LiveMap"), {
 
 type StatusFilter = "all" | "en_cours" | "a_venir" | "termine";
 type KindFilter = "all" | "dj" | "store";
-type TypeFilter = "all" | "live" | "mix" | "auto";
+type TypeFilter = "all" | "live" | "replay" | "mix" | "auto";
 
 const norm = (v: string | null | undefined) =>
   (v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -59,6 +59,8 @@ export default function ExplorerView({ lives, mixes = [], initialStatus = "all",
     return lives
       .filter((l) => {
         if (status !== "all" && l.status !== status) return false;
+        if (type === "live" && l.status === "termine") return false; // Live : en direct et à venir
+        if (type === "replay" && l.status !== "termine") return false;
         if (kind !== "all" && l.dj?.kind !== kind) return false;
         if (genre && !norm(l.dj?.genre).includes(norm(genre))) return false;
         if (!needle) return true;
@@ -73,7 +75,7 @@ export default function ExplorerView({ lives, mixes = [], initialStatus = "all",
 
   // Les mixes sont des écoutes à la demande : ils apparaissent avec « Tout » et « Replays », jamais avec « En direct » ou « À venir ».
   const filteredMixes = useMemo(() => {
-    if (type === "live" || status === "en_cours" || status === "a_venir") return [];
+    if (type === "live" || type === "replay" || status === "en_cours" || status === "a_venir") return [];
     const needle = norm(q.trim());
     const bucket = DURATION_BUCKETS.find((b) => b.id === duration);
     return mixes.filter((m) => {
@@ -97,7 +99,7 @@ export default function ExplorerView({ lives, mixes = [], initialStatus = "all",
       <p className="sub" style={{ marginTop: 0 }}>{t("Peu de mots, le disque d'abord.", "Few words, the record first.")}</p>
 
       <div className="filter-row" role="group" aria-label={t("Type", "Type")}>
-        {([["all", t("Tous", "All")], ["live", "Live"], ["mix", "Mix"]] as [TypeFilter, string][]).map(([id, label]) => (
+        {([["all", t("Tous", "All")], ["live", "Live"], ["replay", "Replay"], ["mix", "Mix"]] as [TypeFilter, string][]).map(([id, label]) => (
           <button key={id} className={`chip${type === id ? " is-selected" : ""}`} onClick={() => setType(id)}>
             {label}
           </button>
