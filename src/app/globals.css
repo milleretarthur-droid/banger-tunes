@@ -1352,3 +1352,23 @@ button.rec-play { border: 0; font-family: inherit; cursor: pointer; }
 body.has-bgdock { padding-bottom: 64px; }
 /* Très gros bacs (10 000 disques et plus) : les lignes hors écran ne sont pas dessinées */
 .digger-crate-list li { content-visibility: auto; contain-intrinsic-size: auto 58px; }
+
+/* Filtres du bac (Digger / Radio) */
+.digger-filterbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.digger-filterbar .chip b { margin-left: 6px; }
+.filters-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, .55); display: flex; justify-content: flex-end; }
+.filters-sheet { width: min(420px, 100vw); height: 100%; overflow-y: auto; background: #14130e; border-left: 1px solid var(--line); padding: 18px 20px 40px; color: var(--paper); }
+.filters-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.filters-head h3 { font: 800 26px "Anton", sans-serif; text-transform: uppercase; margin: 0; }
+.filters-group { border-top: 1px solid var(--line); padding: 12px 0; }
+.filters-group summary { cursor: pointer; font-weight: 700; font-size: 16px; list-style: none; display: flex; justify-content: space-between; }
+.filters-group summary::-webkit-details-marker { display: none; }
+.filters-n { background: var(--red); color: #fff; border-radius: 99px; padding: 0 8px; font-size: 12px; }
+.filters-group ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.filters-group li button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 9px 8px; min-height: 40px; background: transparent; border: 0; color: var(--paper); cursor: pointer; text-align: left; font: inherit; border-radius: 6px; }
+.filters-group li button:hover { background: rgba(255, 255, 255, .06); }
+.filters-group li button.on { background: rgba(255, 59, 31, .18); color: #fff; font-weight: 700; }
+.filters-group li em { font-style: normal; color: var(--paper-dim); font-variant-numeric: tabular-nums; }
+.filters-more { background: transparent; border: 0; color: var(--gold, #e8b23a); cursor: pointer; padding: 8px; font: inherit; }
+/* La barre d'achat du Digger est fixée en bas de l'écran : le pied de page garde de la place pour rester lisible */
+body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
