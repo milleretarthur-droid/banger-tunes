@@ -7,7 +7,6 @@ import { safeHttpsUrl } from "@/lib/urls";
 import CartIcon from "@/components/CartIcon";
 import { PlayIcon } from "@/components/NavIcons";
 
-const playsLabel = (n: number, lang: Lang) => (lang === "en" ? `${n} play${n > 1 ? "s" : ""}` : `${n} passage${n > 1 ? "s" : ""}`);
 
 /** Pochette du disque, ou une pochette neutre à défaut. */
 function Sleeve({ cover }: { cover: string | null }) {
@@ -42,7 +41,7 @@ export function RecordCard({ record, rank, lang = "fr" }: { record: PlayedRecord
         {rank != null && <span className="rec-rank">{rank}</span>}
       </Link>
       <Link href={href} className="rec-title">{record.title}</Link>
-      <div className="rec-sub">{record.artist} · {playsLabel(record.plays, lang)}</div>
+      <div className="rec-sub">{record.artist}</div>
       <div className="rec-actions">
         {playable ? (
           <RecordPlayButton source={playable.source} start={playable.start} label={lang === "en" ? "Listen" : "Écouter"} />
@@ -74,7 +73,7 @@ export function RecordRow({ record, rank, lang = "fr" }: { record: PlayedRecord;
         </span>
         <span className="rec-row-text">
           <span className="rec-row-title">{record.title}</span>
-          <span className="rec-row-sub">{record.artist} · {playsLabel(record.plays, lang)}</span>
+          <span className="rec-row-sub">{record.artist}</span>
         </span>
         <span className="rec-row-play" aria-hidden>
           <PlayIcon />
