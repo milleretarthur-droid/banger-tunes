@@ -64,8 +64,7 @@ export default async function Home() {
                 <div className="live-badge">{t("À écouter · Mix", "Listen now · Mix")}</div>
                 <h1 className="display">{featuredMix.title}</h1>
                 <p className="hero-meta">
-                  {featuredMix.dj ? `${t("par", "by")} ${featuredMix.dj.name}. ` : ""}
-                  {t("Chaque disque du mix est listé, disponible à l'achat.", "Every record in the mix is listed, available to buy.")}
+                  {featuredMix.dj ? `${t("par", "by")} ${featuredMix.dj.name}` : ""}
                 </p>
                 <Link href={`/mix/${featuredMix.slug}`} className="btn">
                   {t("Écouter le mix", "Listen to the mix")}

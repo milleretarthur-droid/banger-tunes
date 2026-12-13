@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
  * Fenêtre par-dessus la page : fond noir semi-transparent (on devine la page dessous),
  * fermeture par la croix, la touche Échap ou un clic à côté.
  */
-export default function LiveOverlay({ liveId, children }: { liveId: string; children: ReactNode }) {
+export default function LiveOverlay({ liveId, href, label, children }: { liveId?: string; href?: string; label?: string; children: ReactNode }) {
   const router = useRouter();
   const t = useT();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -29,10 +29,10 @@ export default function LiveOverlay({ liveId, children }: { liveId: string; chil
 
   return (
     <div className="overlay-backdrop" onClick={(e) => e.target === e.currentTarget && router.back()}>
-      <div className="overlay-panel" role="dialog" aria-modal="true" aria-label={t("Live", "Live")}>
+      <div className="overlay-panel" role="dialog" aria-modal="true" aria-label={label ?? t("Live", "Live")}>
         <div className="overlay-bar">
           {/* Lien classique (rechargement) pour ouvrir la vraie page, sans repasser par l'overlay. */}
-          <a className="overlay-full" href={`/live/${liveId}`}>{t("Ouvrir en pleine page ↗", "Open full page ↗")}</a>
+          <a className="overlay-full" href={href ?? `/live/${liveId}`}>{t("Ouvrir en pleine page ↗", "Open full page ↗")}</a>
           <button ref={closeRef} type="button" className="overlay-close" onClick={() => router.back()} aria-label={t("Fermer", "Close")}>
             ✕
           </button>
