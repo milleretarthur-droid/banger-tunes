@@ -1350,3 +1350,5 @@ button.rec-play { border: 0; font-family: inherit; cursor: pointer; }
 .bg-dock-btn { min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--paper); cursor: pointer; font-size: 15px; }
 .bg-dock-link { color: var(--paper); text-decoration: underline; font-size: 14px; padding: 0 6px; }
 body.has-bgdock { padding-bottom: 64px; }
+/* Très gros bacs (10 000 disques et plus) : les lignes hors écran ne sont pas dessinées */
+.digger-crate-list li { content-visibility: auto; contain-intrinsic-size: auto 58px; }

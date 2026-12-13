@@ -150,8 +150,8 @@ export default function Digger({ username, configured, radio, initialStyle, mini
       if (Math.max(index, playIdx) >= items.length - 8) void loadPage(pageRef.current + 1);
       return;
     }
-    if (pageRef.current >= 30) return;
-    const id = window.setTimeout(() => void loadPage(pageRef.current + 1), 700);
+    if (pageRef.current >= 200) return; // jusqu'à 20 000 disques
+    const id = window.setTimeout(() => void loadPage(pageRef.current + 1), 1100);
     return () => window.clearTimeout(id);
   }, [index, playIdx, items.length, pages, loadPage, mini]);
 
