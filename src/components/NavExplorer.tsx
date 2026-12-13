@@ -12,8 +12,8 @@ export default function NavExplorer() {
       icon={<CrateIcon />}
       label={t("Explorer", "Explore")}
       items={[
-        { href: "/explorer?statut=en_cours", label: t("Lives", "Lives") },
-        { href: "/explorer?statut=termine", label: "Replays" },
+        { href: "/explorer?type=live", label: t("Lives", "Lives") },
+        { href: "/explorer?type=replay", label: "Replays" },
         { href: "/explorer?type=mix", label: "Mix" },
         { href: "/digger", label: "Digger" },
         { href: "/radio", label: t("Radio", "Radio") },
