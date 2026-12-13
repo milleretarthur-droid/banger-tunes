@@ -8,7 +8,8 @@ import { trackImpact } from "@/lib/impact";
 import { getSupabase } from "@/lib/supabase";
 import type { Dj, Live, Track } from "@/lib/types";
 import { youtubeEmbedUrl } from "@/lib/youtube";
-import { ConsentGate, useConsent } from "@/lib/consent";
+import { useConsent } from "@/lib/consent";
+import { PlayerSlot, useGlobalPlayer, type PlayerSource } from "@/components/GlobalPlayer";
 import { safeHttpsUrl } from "@/lib/urls";
 import { formatDate, formatPrice } from "@/lib/format";
 import CartIcon from "@/components/CartIcon";
@@ -27,7 +28,6 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
   const [live, setLive] = useState<Live>(initialLive);
   const [tracks, setTracks] = useState<Track[]>(initialTracks);
   const [connected, setConnected] = useState(false);
-  const [replayStart, setReplayStart] = useState<number | null>(null);
   const liveId = initialLive.id;
   const { consent } = useConsent();
 
@@ -117,10 +117,9 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
     window.addEventListener("resize", measureList);
     return () => window.removeEventListener("resize", measureList);
   }, [measureList, played.length, current?.id]);
-  const embed = youtubeEmbedUrl(
-    live.youtube_url,
-    replayStart != null ? { start: replayStart, autoplay: true } : {},
-  );
+  const embed = youtubeEmbedUrl(live.youtube_url);
+  const player = useGlobalPlayer();
+  const source: PlayerSource = { key: `live:${liveId}`, kind: "live", platform: "youtube", url: live.youtube_url ?? "", title: live.title, subtitle: dj?.name ?? null, href: `/live/${liveId}` };
 
   // Moment de la vidéo où un disque a été lancé (heure de passage − heure de démarrage + décalage).
   function replayOffsetFor(tr: Track): number | null {
@@ -195,15 +194,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
       <div className="live-layout">
         <div className="player" ref={playerRef}>
           {embed ? (
-            <ConsentGate service="YouTube">
-              <iframe
-                key={replayStart ?? "live"}
-                src={embed}
-                title={`${t("Lecteur YouTube", "YouTube player")} — ${live.title}`}
-                allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-              />
-            </ConsentGate>
+            <PlayerSlot source={source} />
           ) : (
             <div className="player-empty">{t("La vidéo sera disponible au démarrage du live.", "The video will be available when the live starts.")}</div>
           )}
@@ -269,7 +260,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
                           <div className="track-artist">
                             {tk.artist}
                             {offset != null && (
-                              <button className="replay-btn" onClick={() => { setReplayStart(offset); playerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                              <button className="replay-btn" onClick={() => { player?.play(source, offset); playerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
                                 ▶ {t("Écouter", "Listen")}
                               </button>
                             )}

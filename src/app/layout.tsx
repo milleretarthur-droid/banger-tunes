@@ -1,3 +1,4 @@
+import { GlobalPlayerProvider } from "@/components/GlobalPlayer";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import Logo from "@/components/Logo";
@@ -42,6 +43,7 @@ export default async function RootLayout({ children, modal }: { children: React.
         <LangProvider lang={lang}>
         <ConsentProvider>
         <FavoritesProvider>
+        <GlobalPlayerProvider>
         <nav className="site-nav">
           <Logo />
           <div className="nav-links">
@@ -71,6 +73,7 @@ export default async function RootLayout({ children, modal }: { children: React.
           </div>
         </footer>
         {modal}
+        </GlobalPlayerProvider>
         </FavoritesProvider>
         </ConsentProvider>
         </LangProvider>

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { PlayedRecord } from "@/lib/records";
+import { playableSource, type PlayedRecord } from "@/lib/records";
+import RecordPlayButton from "@/components/RecordPlayButton";
 import type { Lang } from "@/lib/lang";
 import { safeImageUrl } from "@/lib/images";
 import { safeHttpsUrl } from "@/lib/urls";
@@ -25,6 +26,7 @@ export function RecordCard({ record, rank, lang = "fr" }: { record: PlayedRecord
   const cover = safeImageUrl(record.coverUrl);
   const buy = safeHttpsUrl(record.discogsUrl);
   const href = `/disque/${encodeURIComponent(record.key)}`;
+  const playable = playableSource(record);
   return (
     <div className="rec-card">
       <Link href={href} className="rec-art" aria-label={`${record.title} — ${record.artist}`}>
@@ -42,10 +44,14 @@ export function RecordCard({ record, rank, lang = "fr" }: { record: PlayedRecord
       <Link href={href} className="rec-title">{record.title}</Link>
       <div className="rec-sub">{record.artist} · {playsLabel(record.plays, lang)}</div>
       <div className="rec-actions">
-        <Link href={href} className="rec-play">
-          <PlayIcon />
-          {lang === "en" ? "Listen" : "Écouter"}
-        </Link>
+        {playable ? (
+          <RecordPlayButton source={playable.source} start={playable.start} label={lang === "en" ? "Listen" : "Écouter"} />
+        ) : (
+          <Link href={href} className="rec-play">
+            <PlayIcon />
+            {lang === "en" ? "Listen" : "Écouter"}
+          </Link>
+        )}
         {buy && (
           <a href={buy} target="_blank" rel="noopener noreferrer" className="rec-buy" aria-label={lang === "en" ? "Buy" : "Acheter"}>
             <CartIcon />

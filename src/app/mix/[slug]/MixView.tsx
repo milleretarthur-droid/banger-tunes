@@ -1,44 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import CartIcon from "@/components/CartIcon";
 import FollowButton from "@/components/FollowButton";
 import FavoriteButton from "@/components/FavoriteButton";
 import { trackImpact } from "@/lib/impact";
 import { formatPrice } from "@/lib/format";
-import { ConsentGate, useConsent } from "@/lib/consent";
+import { useConsent } from "@/lib/consent";
+import { PlayerSlot, useGlobalPlayer, type PlayerSource } from "@/components/GlobalPlayer";
 import { formatDuration, formatTimestamp, isAuto, mixEmbedUrl, mixTypeLabel, PLATFORM_LABEL } from "@/lib/mixes";
 import { safeHttpsUrl } from "@/lib/urls";
 import { useLang } from "@/lib/i18n";
 import { makeT } from "@/lib/lang";
 import type { Dj, Mix, MixTrack } from "@/lib/types";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-const loaded = new Map<string, Promise<void>>();
-function loadScript(src: string): Promise<void> {
-  let p = loaded.get(src);
-  if (!p) {
-    p = new Promise<void>((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.async = true;
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error("script"));
-      document.head.appendChild(s);
-    });
-    loaded.set(src, p);
-  }
-  return p;
-}
-
 export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; tracks: MixTrack[] }) {
   const lang = useLang();
   const t = makeT(lang);
-  const frameRef = useRef<HTMLIFrameElement>(null);
   const playerBox = useRef<HTMLDivElement>(null);
-  const widgetRef = useRef<any>(null);
-  const [ytStart, setYtStart] = useState<number | null>(null);
+  const player = useGlobalPlayer();
   const { consent } = useConsent();
 
   // Impact pour le DJ : une vue par session de navigation, avec le consentement uniquement (aucun identifiant).
@@ -54,39 +35,12 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
     trackImpact("mix", mix.id, "view");
   }, [consent, mix.id]);
 
-  const src = mixEmbedUrl(mix.platform, mix.url, mix.platform === "youtube" && ytStart != null ? { start: ytStart, autoplay: true } : {});
+  const src = mixEmbedUrl(mix.platform, mix.url);
+  const source: PlayerSource = { key: `mix:${mix.id}`, kind: "mix", platform: mix.platform, url: mix.url, title: mix.title, subtitle: dj?.name ?? null, href: `/mix/${mix.slug}` };
 
-  async function jump(seconds: number) {
+  function jump(seconds: number) {
     playerBox.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (mix.platform === "youtube") return setYtStart(seconds);
-    const frame = frameRef.current;
-    if (!frame) return;
-    try {
-      if (mix.platform === "mixcloud") {
-        await loadScript("https://widget.mixcloud.com/media/js/widgetApi.js");
-        widgetRef.current ??= (window as any).Mixcloud.PlayerWidget(frame);
-        await widgetRef.current.ready;
-        await widgetRef.current.seek(seconds);
-        await widgetRef.current.play();
-      } else {
-        await loadScript("https://w.soundcloud.com/player/api.js");
-        const SC = (window as any).SC;
-        if (!widgetRef.current) {
-          const w = SC.Widget(frame);
-          widgetRef.current = w;
-          await new Promise<void>((resolve) => {
-            let done = false;
-            const finish = () => { if (!done) { done = true; resolve(); } };
-            w.bind(SC.Widget.Events.READY, finish);
-            setTimeout(finish, 1500);
-          });
-        }
-        widgetRef.current.seekTo(seconds * 1000);
-        widgetRef.current.play();
-      }
-    } catch {
-      /* lecteur indisponible : l'auditeur peut toujours se placer à la main */
-    }
+    player?.play(source, seconds);
   }
 
   /** Cœur « wantlist » d'un disque : il garde le mix d'origine pour que le DJ voie l'impact de son passage. */
@@ -141,16 +95,7 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
       <div className="mix-layout">
         <div ref={playerBox} className={`mix-player mix-${mix.platform}`}>
           {src ? (
-            <ConsentGate service={PLATFORM_LABEL[mix.platform]}>
-              <iframe
-                key={ytStart ?? "start"}
-                ref={frameRef}
-                src={src}
-                title={`${PLATFORM_LABEL[mix.platform]} — ${mix.title}`}
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-              />
-            </ConsentGate>
+            <PlayerSlot source={source} />
           ) : (
             <div className="player-empty">{t("Le lien de ce mix n'est plus valide.", "This mix's link is no longer valid.")}</div>
           )}
@@ -173,7 +118,7 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
                   <div className="track-artist">
                     {tk.artist}
                     {tk.start_seconds != null && (
-                      <button className="replay-btn" onClick={() => void jump(tk.start_seconds as number)}>
+                      <button className="replay-btn" onClick={() => jump(tk.start_seconds as number)}>
                         ▶ {formatTimestamp(tk.start_seconds)}
                       </button>
                     )}
