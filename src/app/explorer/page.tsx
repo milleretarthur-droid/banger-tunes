@@ -18,5 +18,5 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
   const { statut, type } = await searchParams;
   const initial = statut === "en_cours" || statut === "a_venir" || statut === "termine" ? statut : "all";
   const [lives, mixes] = await Promise.all([getLives(), getRecentMixes(300)]);
-  return <ExplorerView lives={lives} mixes={mixes} initialStatus={initial} initialType={type === "mix" || type === "live" ? type : "all"} />;
+  return <ExplorerView lives={lives} mixes={mixes} initialStatus={initial} initialType={type === "mix" || type === "live" || type === "replay" ? type : "all"} />;
 }
