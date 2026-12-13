@@ -805,14 +805,15 @@ img { display: block; max-width: 100%; }
 /* Digger PC : tout tient dans la hauteur de l'écran, commandes toujours visibles dans la barre du bas */
 .digger-controls-bar { display: none; }
 @media (min-width: 901px) {
-  .digger { height: calc(100dvh - 78px); max-height: calc(100dvh - 78px); padding: 14px 4vw 92px; display: flex; flex-direction: column; overflow: hidden; }
+  .digger { height: calc(100dvh - 86px); max-height: calc(100dvh - 86px); padding: 14px 4vw 92px; display: flex; flex-direction: column; overflow: hidden; }
   .digger-top { margin-bottom: 12px; align-items: flex-end; }
   .digger-top h1 { font-size: clamp(30px, 4.2vw, 56px); }
   .digger-kicker { margin-bottom: 2px; }
   .digger-stage { flex: 1 1 auto; min-height: 0; gap: 28px; grid-template-rows: minmax(0, 1fr); }
   .digger-main { min-height: 0; gap: 10px; }
-  .digger-player { width: auto; max-width: 100%; height: clamp(200px, calc(100dvh - 430px), 600px); aspect-ratio: 16 / 9; }
-  .digger-card { gap: 6px; min-height: 0; }
+  /* Le lecteur prend la place qui reste (le titre et les commandes gardent la leur) : rien n'est caché sous la barre du bas, quel que soit le nombre de lignes au-dessus (genres, barre de la radio). */
+  .digger-player { flex: 1 1 0; width: auto; max-width: 100%; height: auto; min-height: 150px; max-height: 600px; align-self: flex-start; aspect-ratio: 16 / 9; }
+  .digger-card { gap: 6px; min-height: 0; flex: none; }
   .digger-title { font-size: clamp(24px, 3vw, 40px); }
   .digger-title span { margin-top: 2px; font-size: .5em; }
   .digger-details { font-size: 13px; }
@@ -826,7 +827,6 @@ img { display: block; max-width: 100%; }
   .digger-legal p:nth-child(2) { display: none; }
 }
 @media (min-width: 901px) and (max-height: 640px) {
-  .digger-player { height: clamp(160px, calc(100dvh - 370px), 600px); }
   .digger-title span { display: none; }
 }
 @media (max-width: 900px) {
@@ -1315,3 +1315,28 @@ button.rec-play { border: 0; font-family: inherit; cursor: pointer; }
 .nav-menu-item strong { font-size: 15px; }
 .nav-menu-item span { font-size: 12px; color: var(--paper-dim); }
 @media (max-width: 700px) { .nav-menu-panel { position: fixed; top: 64px; right: 8px; left: 8px; min-width: 0; } }
+
+/* Radio sur PC : la barre de la radio prend sa place au-dessus, le Digger occupe le reste de l'écran */
+@media (min-width: 901px) {
+  .radio-run { display: flex; flex-direction: column; height: calc(100dvh - 86px); overflow: hidden; }
+  .radio-run .radio-bar { flex: none; margin: 10px auto 0; max-width: 1280px; width: calc(100% - 8vw); }
+  .radio-run .digger { flex: 1 1 0; height: auto; max-height: none; min-height: 0; }
+  .radio-run .digger-top h1 { font-size: clamp(26px, 3.4vw, 44px); }
+}
+/* Le Digger compact de l'accueil garde sa hauteur naturelle (pas de hauteur d'écran imposée) */
+.digger-mini { height: auto; max-height: none; overflow: visible; display: block; }
+.digger-mini .digger-player { flex: none; height: auto; max-height: none; width: 100%; }
+
+/* Digger PC : « Acheter » est dans la barre du bas (les commandes de la carte y sont déjà) ; la carte reste courte */
+.digger-buy-bar { display: none; }
+@media (min-width: 901px) {
+  .digger-buy-bar { display: inline-flex; flex: none; min-height: 44px; padding: 0 20px; white-space: nowrap; }
+  .digger-card .digger-controls-extra, .digger-card .digger-buy-note { display: none; }
+  .radio-run .digger { align-self: stretch; width: 100%; }
+}
+@media (max-width: 900px) { .digger-buybar .digger-price { display: inline; } }
+@media (min-width: 901px) {
+  .digger:not(.digger-mini) .digger-main { align-self: stretch; }
+  .digger:not(.digger-mini) .digger-crate { align-self: stretch; }
+}
+@media (min-width: 901px) and (max-height: 720px) { .digger:not(.digger-mini) .digger-player { min-height: 90px; } }
