@@ -105,7 +105,7 @@ export default function DigPanel({ listingId, artist, title, seller, onClose }: 
             <h4>{t("Creuser le bac d'un DJ", "Dig a DJ's crate")}</h4>
             <div className="dig-chips">
               {data.djs.map((d) => (
-                <Link key={d.slug} className="chip" href={`/bac/${encodeURIComponent(d.seller)}`}>{d.name} →</Link>
+                <Link key={d.slug} className="chip" href={`/digger/${encodeURIComponent(d.seller)}`}>{d.name} →</Link>
               ))}
             </div>
           </section>

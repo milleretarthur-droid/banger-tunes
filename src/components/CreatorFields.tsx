@@ -52,7 +52,7 @@ export default function CreatorFields({ idPrefix, onCityChange }: Props) {
       <div className="field">
         <label htmlFor={`${idPrefix}-discogs`}>{t("Ton bac Discogs : nom de vendeur ou lien (facultatif)", "Your Discogs crate: seller name or link (optional)")}</label>
         <input id={`${idPrefix}-discogs`} name="discogs_url" placeholder="zipomax" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-        <span className="hint">{t("Il est gardé en mémoire : plus besoin de le retaper quand tu crées un mix.", "It is remembered: no need to retype it when you build a mix.")}</span>
+        <span className="hint">{t("Ton bac apparaît automatiquement dans le Digger et la Radio, et il est gardé en mémoire pour tes mixes.", "Your crate automatically appears in the Digger and the Radio, and is remembered for your mixes.")}</span>
       </div>
     </>
   );

@@ -34,7 +34,7 @@ export type RadioProps = { perCrate: number; onNext: (reason: "played" | "error"
 const MAX_GENRE_MISSES = 12;
 const tagsOf = (m: ReleaseMedia): string[] => [...(m.genres ?? []), ...(m.styles ?? [])];
 
-export default function Digger({ username, configured, radio, initialStyle }: { username: string; configured: boolean; radio?: RadioProps; initialStyle?: string | null }) {
+export default function Digger({ username, configured, radio, initialStyle, mini = false }: { username: string; configured: boolean; radio?: RadioProps; initialStyle?: string | null; mini?: boolean }) {
   const t = useT();
   const lang = useLang();
   const [items, setItems] = useState<BacItem[]>([]);
@@ -330,6 +330,7 @@ export default function Digger({ username, configured, radio, initialStyle }: { 
 
   // ---------- Clavier et balayage ----------
   useEffect(() => {
+    if (mini) return; // sur l'accueil, les flèches du clavier gardent leur rôle de défilement de la page
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -340,7 +341,7 @@ export default function Digger({ username, configured, radio, initialStyle }: { 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goRelease, goVideo, track]);
+  }, [goRelease, goVideo, track, mini]);
 
   function onTouchEnd(e: React.TouchEvent) {
     const s = touch.current;
@@ -398,10 +399,10 @@ export default function Digger({ username, configured, radio, initialStyle }: { 
   }, [index, items.length]);
 
   return (
-    <div className="digger">
+    <div className={`digger${mini ? " digger-mini" : ""}`}>
       <header className="digger-top">
         <div>
-          <h1 className="display">{t("Le bac de", "The crate of")} {username}</h1>
+          {mini ? <h3 className="digger-mini-title">{t("Le bac de", "The crate of")} {username}</h3> : <h1 className="display">{t("Le bac de", "The crate of")} {username}</h1>}
           {hasStage && <p className="sub">{items.length} {t("disques en vente", "records for sale")}</p>}
         </div>
         {hasStage && (

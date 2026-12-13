@@ -59,7 +59,7 @@ export default async function DjPage({ params }: Props) {
               </a>
             )}
             {seller && (
-              <Link className="btn-ghost" href={`/bac/${encodeURIComponent(seller)}`}>
+              <Link className="btn-ghost" href={`/digger/${encodeURIComponent(seller)}`}>
                 ▶ {t("Écouter le bac", "Listen to the crate")}
               </Link>
             )}
