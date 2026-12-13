@@ -40,14 +40,14 @@ function genresOf(lives: LiveWithDj[], mixes: MixWithDj[]): string[] {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 14).map(([g]) => g);
 }
 
-export default function ExplorerView({ lives, mixes = [], initialStatus = "all" }: { lives: LiveWithDj[]; mixes?: MixWithDj[]; initialStatus?: StatusFilter }) {
+export default function ExplorerView({ lives, mixes = [], initialStatus = "all", initialType = "all" }: { lives: LiveWithDj[]; mixes?: MixWithDj[]; initialStatus?: StatusFilter; initialType?: TypeFilter }) {
   const lang = useLang();
   const t = useT();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<StatusFilter>(initialStatus);
   const [kind, setKind] = useState<KindFilter>("all");
   const [genre, setGenre] = useState<string | null>(null);
-  const [type, setType] = useState<TypeFilter>("all");
+  const [type, setType] = useState<TypeFilter>(initialType);
   const [duration, setDuration] = useState<string | null>(null);
   const [view, setView] = useState<"liste" | "carte">("liste");
 
