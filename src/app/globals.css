@@ -1372,6 +1372,11 @@ body.has-bgdock { padding-bottom: 64px; }
 .filters-more { background: transparent; border: 0; color: var(--gold, #e8b23a); cursor: pointer; padding: 8px; font: inherit; }
 /* La barre d'achat du Digger est fixée en bas de l'écran : le pied de page garde de la place pour rester lisible */
 body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
+/* Mix et fiche disque ouverts en overlay */
+.overlay-panel .mix-layout { padding: 24px 28px 0; }
+.overlay-panel .record-page { padding: 12px 28px 40px; }
+@media (max-width: 700px) { .overlay-panel .mix-layout { padding: 18px 16px 0; } .overlay-panel .record-page { padding: 12px 16px 40px; } }
+
 .bac-progress { margin: 6px 0 10px; font-size: 12px; color: var(--paper-dim); }
 .bac-progress-bar { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
 .bac-progress-bar i { display: block; height: 100%; background: var(--red); transition: width .4s; }

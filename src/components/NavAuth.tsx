@@ -57,9 +57,9 @@ export default function NavAuth() {
         icon={<PersonIcon />}
         label={isCreator ? t("Mon espace", "My space") : t("Mon compte", "My account")}
         items={[
-          { href: "/compte", label: t("Mon compte", "My account"), hint: t("Utilisateur, e-mail, déconnexion", "User, e-mail, log out") },
-          ...(isCreator !== false ? [{ href: "/regie", label: kind === "store" ? t("Mon espace magasin", "My shop space") : kind === "dj" ? t("Mon espace DJ", "My DJ space") : t("Mon espace DJ / magasin", "My DJ / shop space"), hint: t("Profil, mixes, lives, impact", "Profile, mixes, lives, impact") }] : []),
-          { href: "/favoris", label: t("Mes favoris", "My favourites"), hint: t("Lives, mixes, wantlist", "Lives, mixes, wantlist") },
+          { href: "/compte", label: t("Mon compte", "My account") },
+          ...(isCreator !== false ? [{ href: "/regie", label: kind === "store" ? t("Mon espace magasin", "My shop space") : kind === "dj" ? t("Mon espace DJ", "My DJ space") : t("Mon espace DJ / magasin", "My DJ / shop space") }] : []),
+          { href: "/favoris", label: t("Mes favoris", "My favourites") },
         ]}
       />
     </>
