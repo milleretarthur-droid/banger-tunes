@@ -1305,6 +1305,17 @@ button.rec-play { border: 0; font-family: inherit; cursor: pointer; }
 .crate-go { color: var(--red); font-weight: 700; font-size: 14px; }
 .digger-mini .digger-stage { grid-template-columns: minmax(0, 1.2fr) minmax(220px, 1fr); }
 
+/* Menus de l'en-tête (Explorer, Mon espace) */
+.nav-menu { position: relative; display: inline-flex; }
+.nav-links .nav-menu-btn { background: transparent; border: 0; cursor: pointer; }
+.nav-menu-btn .nav-caret { font-style: normal; font-size: 10px; opacity: .7; }
+.nav-menu-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; min-width: 230px; display: grid; padding: 6px; background: #14130e; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, .6); }
+.nav-menu-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; color: var(--paper); text-decoration: none; }
+.nav-menu-item:hover, .nav-menu-item:focus-visible { background: rgba(255, 255, 255, .07); }
+.nav-menu-item strong { font-size: 15px; }
+.nav-menu-item span { font-size: 12px; color: var(--paper-dim); }
+@media (max-width: 700px) { .nav-menu-panel { position: fixed; top: 64px; right: 8px; left: 8px; min-width: 0; } }
+
 /* Radio sur PC : la barre de la radio prend sa place au-dessus, le Digger occupe le reste de l'écran */
 @media (min-width: 901px) {
   .radio-run { display: flex; flex-direction: column; height: calc(100dvh - 86px); overflow: hidden; }

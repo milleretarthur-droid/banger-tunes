@@ -14,9 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function ExplorerPage({ searchParams }: { searchParams: Promise<{ statut?: string }> }) {
-  const { statut } = await searchParams;
+export default async function ExplorerPage({ searchParams }: { searchParams: Promise<{ statut?: string; type?: string }> }) {
+  const { statut, type } = await searchParams;
   const initial = statut === "en_cours" || statut === "a_venir" || statut === "termine" ? statut : "all";
   const [lives, mixes] = await Promise.all([getLives(), getRecentMixes(300)]);
-  return <ExplorerView lives={lives} mixes={mixes} initialStatus={initial} />;
+  return <ExplorerView lives={lives} mixes={mixes} initialStatus={initial} initialType={type === "mix" || type === "live" ? type : "all"} />;
 }
