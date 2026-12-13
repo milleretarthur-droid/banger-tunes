@@ -153,7 +153,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
       if (Math.max(index, playIdx) >= items.length - 8) void loadPage(pageRef.current + 1);
       return;
     }
-    if (pageRef.current >= 200) return; // jusqu'à 20 000 disques
+    if (pageRef.current >= 500) return; // jusqu'à 50 000 disques
     const id = window.setTimeout(() => void loadPage(pageRef.current + 1), 1100);
     return () => window.clearTimeout(id);
   }, [index, playIdx, items.length, pages, loadPage, mini]);
@@ -178,7 +178,8 @@ export default function Digger({ username, configured, radio, initialStyle, mini
 
   // Les genres ne sont pas dans l'inventaire Discogs : on les lit sur la fiche de chaque disque, un par un (sans dépasser la limite de Discogs),
   // en commençant par ceux qui suivent le disque affiché. Les genres du bac se complètent tout seuls.
-  const ENRICH_MAX = 500;
+  // 500 disques analysés par défaut ; si un filtre de genre ou de style est actif, on cherche plus loin (2 000).
+  const ENRICH_MAX = needsMedia(filters) ? 2000 : 500;
   useEffect(() => {
     if (mini || background || items.length === 0) return;
     const id = window.setTimeout(() => {
@@ -196,7 +197,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
       }
     }, 1200);
     return () => window.clearTimeout(id);
-  }, [items, index, media, mini, background, ensureMedia]);
+  }, [items, index, media, mini, background, ensureMedia, ENRICH_MAX]);
   const current = items[index] ?? null;
   const cm = current ? media[current.releaseId] : undefined;
   const videos = cm && typeof cm === "object" ? cm.videos : [];
@@ -526,6 +527,13 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   const facetLabel = (k: FacetKey, v: string) => (k === "price" ? priceLabel(v) : v);
   const activeChips: [FacetKey, string][] = [...FACETS.flatMap((k) => filters[k].map((v) => [k, v] as [FacetKey, string])), ...filters.tag.map((v) => ["tag", v] as [FacetKey, string])];
   const analysed = Object.values(media).filter((m) => m && typeof m === "object").length;
+  const filtering = filterCount(filters) > 0;
+  // Avec des filtres, le bac ne contient que les disques qui correspondent (pour genre et style : ceux déjà analysés).
+  const isShown = (it: BacItem, i: number) => !filtering || i === index || i === playIdx || verdict(it, media[it.releaseId], filters) === "yes";
+  const shownCount = useMemo(() => (filtering ? items.filter((it) => verdict(it, media[it.releaseId], filters) === "yes").length : items.length), [items, media, filters, filtering]);
+  const grandTotal = total || items.length;
+  const loadingMore = !loadError && items.length < grandTotal && pageRef.current < 500;
+  const analysing = needsMedia(filters) && analysed < Math.min(grandTotal, ENRICH_MAX);
   const price = current ? money(current.price, current.currency, lang) : null;
   const hasStage = items.length > 0;
   const controls = (
@@ -553,7 +561,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
       <header className="digger-top">
         <div>
           {mini ? <h3 className="digger-mini-title">{t("Le bac de", "The crate of")} {username}</h3> : <h1 className="display">{t("Le bac de", "The crate of")} {username}</h1>}
-          {hasStage && <p className="sub">{total || items.length} {t("disques en vente", "records for sale")}</p>}
+          {hasStage && <p className="sub">{filtering ? `${shownCount.toLocaleString()} ${t("correspondent aux filtres, sur", "match the filters, out of")} ${grandTotal.toLocaleString()}` : `${grandTotal.toLocaleString()} ${t("disques en vente", "records for sale")}`}</p>}
         </div>
         {hasStage && (
           <div className="digger-meta">
@@ -572,6 +580,18 @@ export default function Digger({ username, configured, radio, initialStyle, mini
             <button key={`${k}:${v}`} className="chip is-selected" onClick={() => toggleFilter(k, v)} aria-label={`${t("Retirer", "Remove")} ${facetLabel(k, v)}`}>{facetLabel(k, v)} ✕</button>
           ))}
           {filterCount(filters) > 0 && <button className="chip" onClick={clearFilters}>{t("Tout effacer", "Clear all")}</button>}
+        </div>
+      )}
+      {hasStage && loadingMore && (
+        <div className="bac-progress" role="progressbar" aria-valuemin={0} aria-valuemax={grandTotal} aria-valuenow={items.length}>
+          <div className="bac-progress-bar"><i style={{ width: `${Math.min(100, (items.length / grandTotal) * 100)}%` }} /></div>
+          <span>{t("Ajout des disques au bac", "Adding records to the crate")} : {items.length.toLocaleString()} / {grandTotal.toLocaleString()}</span>
+        </div>
+      )}
+      {hasStage && analysing && (
+        <div className="bac-progress" role="progressbar" aria-valuemin={0} aria-valuemax={Math.min(grandTotal, ENRICH_MAX)} aria-valuenow={analysed}>
+          <div className="bac-progress-bar"><i style={{ width: `${Math.min(100, (analysed / Math.min(grandTotal, ENRICH_MAX)) * 100)}%` }} /></div>
+          <span>{t("Analyse des genres et styles", "Reading genres and styles")} : {analysed.toLocaleString()} / {Math.min(grandTotal, ENRICH_MAX).toLocaleString()}</span>
         </div>
       )}
       {filterCount(filters) > 0 && genreStuck && <p className="hint">{t("Pas d'autre disque correspondant aux filtres dans la suite de ce bac pour l'instant.", "No more records matching the filters further down this crate for now.")}</p>}
@@ -624,10 +644,10 @@ export default function Digger({ username, configured, radio, initialStyle, mini
         </div>
 
         <aside className="digger-crate" aria-label={t("Le bac", "The crate")}>
-          <h3 className="digger-crate-title">{t("Dans le bac", "In the crate")} · {items.length}</h3>
+          <h3 className="digger-crate-title">{t("Dans le bac", "In the crate")} · {shownCount.toLocaleString()}</h3>
           <ol className="digger-crate-list" ref={crateRef}>
             {items.map((it, i) => {
-              if (i !== index && i !== playIdx && verdict(it, media[it.releaseId], filters) === "no") return null;
+              if (!isShown(it, i)) return null;
               const pr = money(it.price, it.currency, lang);
               return (
                 <li key={it.listingId} data-i={i} className={i === index ? "on" : i < index ? "done" : ""}>
