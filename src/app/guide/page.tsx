@@ -57,7 +57,7 @@ function GuideFr() {
         </p>
         <p>Il te faut :</p>
         <ul>
-          <li>un compte Banger Tunes (gratuit pour créer, ton premier live est offert) ;</li>
+          <li>un compte Banger Tunes (gratuit pour créer, tes 3 premiers lives sont offerts) ;</li>
           <li>une <strong>chaîne YouTube</strong> avec les diffusions en direct activées (voir étape 3) ;</li>
           <li>ta <strong>table de mixage ou ton contrôleur</strong>, relié à l&apos;ordinateur en USB ou via une interface audio ;</li>
           <li>une <strong>caméra</strong> : webcam, caméra externe en USB, ou un téléphone utilisé comme webcam ;</li>
@@ -78,8 +78,8 @@ function GuideFr() {
       <section id="offre">
         <h2 className="display">2 · Choisir une offre</h2>
         <p>
-          Ton <strong>premier live est offert</strong>. Ensuite, sur la page <Link href="/tarifs" className="link">Tarifs</Link> :
-          5 € par live, 15 € par mois pour 5 lives, ou 171 € par an pour des lives illimités.
+          Tes <strong>3 premiers lives sont offerts</strong>, et les mixes sont gratuits et illimités. Ensuite, sur la page <Link href="/tarifs" className="link">Tarifs</Link> :
+          un pack de 5 lives à 10 €, ou un abonnement à 15 € par mois (ou 171 € par an) pour des lives illimités.
           Ton offre et ton solde restent visibles en haut de ton espace créateur.
         </p>
       </section>
@@ -239,7 +239,7 @@ function GuideEn() {
         </p>
         <p>You will need:</p>
         <ul>
-          <li>a Banger Tunes account (free to create, your first live is free);</li>
+          <li>a Banger Tunes account (free to create, your first 3 lives are free);</li>
           <li>a <strong>YouTube channel</strong> with live streaming enabled (see step 3);</li>
           <li>your <strong>mixer or controller</strong>, connected to the computer by USB or through an audio interface;</li>
           <li>a <strong>camera</strong>: webcam, external USB camera, or a phone used as a webcam;</li>
@@ -260,8 +260,8 @@ function GuideEn() {
       <section id="plan">
         <h2 className="display">2 · Choose a plan</h2>
         <p>
-          Your <strong>first live is free</strong>. After that, on the <Link href="/tarifs" className="link">Pricing</Link> page:
-          €5 per live, €15 per month for 5 lives, or €171 per year for unlimited lives.
+          Your <strong>first 3 lives are free</strong>, and mixes are free and unlimited. After that, on the <Link href="/tarifs" className="link">Pricing</Link> page:
+          a pack of 5 lives for €10, or a subscription at €15 per month (or €171 per year) for unlimited lives.
           Your plan and balance are always shown at the top of your creator space.
         </p>
       </section>

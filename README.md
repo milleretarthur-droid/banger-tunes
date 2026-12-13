@@ -9,16 +9,17 @@ Streaming de DJ en direct (YouTube Live) avec affichage en temps réel du vinyle
 
 ## Modèle économique
 
-Écouter est gratuit, sans compte. Publier un live est payant, mêmes prix pour DJ et magasins :
+Gratuit pour tout le monde : écouter, explorer, Digger, radio, favoris. Gratuit aussi pour les DJ et magasins : mixes illimités.
+Seuls les **lives** sont payants, mêmes prix pour DJ et magasins, après **3 lives offerts par compte** :
 
 | Offre | Prix | Lives |
 |---|---|---|
-| Au live | 5 € | 1 (achat de 1 à 10) |
-| Mensuel | 15 €/mois | 5 par période |
-| Annuel | 171 €/an (−5 %) | illimités |
+| Formule 1 : pack | 10 € (paiement unique, 1 à 10 packs) | 5 par pack, sans expiration |
+| Formule 2 : mensuel | 15 €/mois (renouvellement automatique) | illimités |
+| Formule 2 : annuel | 171 €/an (−5 %) | illimités |
 
-Le **premier live de chaque compte est offert**. Ordre de consommation : annuel > mensuel > live offert > lives achetés.
-Les quotas sont appliqués **dans la base** (trigger `consume_live_allowance`), pas seulement dans l'interface.
+Ordre de consommation : abonnement (illimité) > lives offerts > lives des packs.
+Les quotas sont appliqués **dans la base** (trigger `consume_live_allowance`, voir `supabase/lot64.sql`), pas seulement dans l'interface.
 
 ## Mise en route
 
@@ -32,7 +33,7 @@ Authentication > Sign In / Providers : « Allow new users to sign up » activé,
 Authentication > URL Configuration : Site URL et Redirect URLs = domaine Vercel.
 
 ### 2. Stripe
-Créer 3 prix en EUR : 5 € paiement unique ; 15 € récurrent mensuel ; 171 € récurrent annuel.
+Créer 3 prix en EUR : 10 € paiement unique (un pack de 5 lives → `STRIPE_PRICE_PACK`) ; 15 € récurrent mensuel ; 171 € récurrent annuel.
 Webhook vers `https://<domaine>/api/stripe/webhook` avec les événements :
 `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
 `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.

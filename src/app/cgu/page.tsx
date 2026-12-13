@@ -16,11 +16,11 @@ const SECTIONS: LegalSection[] = [
     hFr: "Le service", hEn: "The service",
     fr: [
       "Le Site permet d'écouter des lives et des mixes de DJ et de disquaires indépendants, d'explorer les disques qu'ils passent, d'écouter le bac Discogs d'un vendeur (le « Digger ») et, pour les créateurs, de publier leurs lives, mixes et listes de disques.",
-      "Écouter, explorer et utiliser le Digger est gratuit, sans compte. La publication de mixes est gratuite. La publication de lives est payante, avec un premier live offert, selon les conditions affichées sur la page Tarifs. Tant que les paiements sont en mode test, aucun argent réel n'est débité.",
+      "Écouter, explorer et utiliser le Digger est gratuit, sans compte. La publication de mixes est gratuite. La publication de lives est payante après 3 lives offerts, selon les conditions affichées sur la page Tarifs. Tant que les paiements sont en mode test, aucun argent réel n'est débité.",
     ],
     en: [
       "The Site lets you listen to lives and mixes by independent DJs and record shops, explore the records they play, listen to a Discogs seller's crate (the “Digger”) and, for creators, publish their lives, mixes and record lists.",
-      "Listening, exploring and using the Digger is free, no account needed. Publishing mixes is free. Publishing lives is paid, with a first live free, under the conditions shown on the Pricing page. While payments are in test mode, no real money is charged.",
+      "Listening, exploring and using the Digger is free, no account needed. Publishing mixes is free. Publishing lives is paid after 3 free lives, under the conditions shown on the Pricing page. While payments are in test mode, no real money is charged.",
     ],
   },
   {

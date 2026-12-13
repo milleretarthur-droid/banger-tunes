@@ -101,7 +101,7 @@ export function computeKpis(input: {
       annualSubs: annual,
       purchasedLives: purchases.length,
       mrrCents,
-      purchasesCents: purchases.length * PRICING.liveCents,
+      purchasesCents: Math.round(purchases.length * (PRICING.packCents / PRICING.packLives)),
     },
   };
 }

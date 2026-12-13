@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
         configured: {
           stripe: Boolean(process.env.STRIPE_SECRET_KEY),
           webhook: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
-          prices: Boolean(process.env.STRIPE_PRICE_LIVE && process.env.STRIPE_PRICE_MONTHLY && process.env.STRIPE_PRICE_ANNUAL),
+          prices: Boolean(process.env.STRIPE_PRICE_PACK && process.env.STRIPE_PRICE_MONTHLY && process.env.STRIPE_PRICE_ANNUAL),
           email: Boolean(process.env.RESEND_API_KEY),
           cron: Boolean(process.env.CRON_SECRET),
         },

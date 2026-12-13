@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       .select("stripe_customer_id, status")
       .eq("user_id", user.id);
     const hasActiveSub = (subs ?? []).some((s) => ["active", "trialing", "past_due"].includes(s.status));
-    if (plan !== "live" && hasActiveSub) {
+    if (plan !== "pack" && hasActiveSub) {
       return NextResponse.json(
         { error: "Tu as déjà un abonnement. Gère-le depuis ton espace créateur." },
         { status: 409 },
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
 
     const stripe = getStripe();
     const session =
-      plan === "live"
+      plan === "pack"
         ? await stripe.checkout.sessions.create({
             ...common,
             mode: "payment",

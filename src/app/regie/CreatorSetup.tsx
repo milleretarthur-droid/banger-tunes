@@ -41,7 +41,7 @@ export default function CreatorSetup({ userId, notice, onCreated }: Props) {
     <>
       <h2 className="display">{t("Crée ton profil", "Create your profile")}</h2>
       <p className="muted" style={{ marginBottom: 16 }}>
-        {t("Ton premier live est offert dès que ton profil est créé.", "Your first live is free as soon as your profile is created.")}
+        {t("Tes 3 premiers lives sont offerts dès que ton profil est créé.", "Your first 3 lives are free as soon as your profile is created.")}
       </p>
       {notice && <p className="error">{notice}</p>}
       <form className="panel form-stack" onSubmit={submit}>
