@@ -33,6 +33,7 @@ export default function FavorisPage() {
   const [items, setItems] = useState<Fav[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hideBought, setHideBought] = useState(false);
+  const [mixSlugs, setMixSlugs] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -44,6 +45,15 @@ export default function FavorisPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const ids = Array.from(new Set((items ?? []).filter((x) => x.kind === "record" && x.source_kind === "mix" && x.source_id).map((x) => x.source_id as string)));
+    const sb = getSupabase();
+    if (!sb || ids.length === 0) return;
+    void sb.from("mixes").select("id,slug").in("id", ids).then(({ data }) => {
+      setMixSlugs(Object.fromEntries(((data ?? []) as { id: string; slug: string }[]).map((m) => [m.id, m.slug])));
+    });
+  }, [items]);
 
   async function remove(f: Fav) {
     const sb = getSupabase();
@@ -131,7 +141,7 @@ export default function FavorisPage() {
       ) : records.length === 0 ? (
         <p className="muted">{t("Rien ici pour l'instant. Touche le ♡ à côté d'un disque dans le Digger, pendant un live ou un mix.", "Nothing here yet. Tap the ♡ next to a record in the Digger, during a live or a mix.")}</p>
       ) : (
-        <FavPlaylist records={records} onBought={(r, bought) => void setBought(r as unknown as Fav, bought)} />
+        <FavPlaylist mixSlugs={mixSlugs} records={records} onBought={(r, bought) => void setBought(r as unknown as Fav, bought)} />
       )}
 
       <details style={{ marginTop: 16 }}>
