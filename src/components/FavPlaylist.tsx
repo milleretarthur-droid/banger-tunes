@@ -1,0 +1,229 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ConsentGate, useConsent } from "@/lib/consent";
+import { safeHttpsUrl } from "@/lib/urls";
+import { formatPrice } from "@/lib/format";
+import { useLang, useT } from "@/lib/i18n";
+
+export type PlaylistRecord = {
+  ref: string;
+  title: string;
+  subtitle: string | null;
+  url: string | null;
+  price: number | null;
+  bought: boolean;
+  release_id: number | null;
+  video_id: string | null;
+  source_kind: "live" | "mix" | null;
+  source_id: string | null;
+};
+
+const playable = (r: PlaylistRecord) => Boolean(r.video_id || r.release_id);
+
+/**
+ * Playlist de la wantlist : on réécoute les disques mis de côté (extrait YouTube repéré sur Discogs) et on les achète d'un clic
+ * (lien de l'annonce). Les disques sans extrait connu gardent leur lien d'achat, et un lien vers le live d'origine.
+ */
+export default function FavPlaylist({ records, onBought }: { records: PlaylistRecord[]; onBought: (r: PlaylistRecord, bought: boolean) => void }) {
+  const t = useT();
+  const lang = useLang();
+  const { consent } = useConsent();
+  const [idx, setIdx] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [dead, setDead] = useState<Set<string>>(new Set()); // disques dont aucun extrait n'a été trouvé
+  const boxRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<any>(null);
+  const cache = useRef<Map<string, string | null>>(new Map());
+  const recs = useRef(records);
+  recs.current = records;
+  const idxRef = useRef<number | null>(null);
+  idxRef.current = idx;
+
+  const nextFrom = useCallback((from: number, dir: 1 | -1) => {
+    for (let i = from + dir; i >= 0 && i < recs.current.length; i += dir) {
+      const r = recs.current[i];
+      if (playable(r) && !dead.has(r.ref)) return i;
+    }
+    return null;
+  }, [dead]);
+  const nextRef = useRef(nextFrom);
+  nextRef.current = nextFrom;
+
+  const markDead = useCallback((ref: string) => setDead((d) => new Set(d).add(ref)), []);
+
+  // Vidéo d'un disque : celle enregistrée au moment du ♡, sinon la première vidéo de sa fiche Discogs.
+  const videoFor = useCallback(async (r: PlaylistRecord): Promise<string | null> => {
+    if (r.video_id) return r.video_id;
+    if (cache.current.has(r.ref)) return cache.current.get(r.ref) ?? null;
+    let id: string | null = null;
+    if (r.release_id) {
+      try {
+        const res = await fetch(`/api/discogs/release/${r.release_id}`);
+        if (res.ok) id = ((await res.json()) as { videos?: { id: string }[] }).videos?.[0]?.id ?? null;
+      } catch {
+        /* pas d'extrait */
+      }
+    }
+    cache.current.set(r.ref, id);
+    return id;
+  }, []);
+
+  const go = useCallback(async (i: number | null) => {
+    if (i === null) {
+      setIdx(null);
+      setPlaying(false);
+      try {
+        playerRef.current?.stopVideo?.();
+      } catch {
+        /* rien */
+      }
+      return;
+    }
+    const r = recs.current[i];
+    if (!r) return;
+    setIdx(i);
+    const id = await videoFor(r);
+    if (idxRef.current !== i) return; // l'auditeur est passé à autre chose
+    if (!id) {
+      markDead(r.ref);
+      const n = nextRef.current(i, 1);
+      return void go(n);
+    }
+    try {
+      playerRef.current?.loadVideoById?.(id);
+    } catch {
+      /* le lecteur n'est pas encore prêt : l'effet ci-dessous reprend */
+    }
+  }, [videoFor, markDead]);
+  const goRef = useRef(go);
+  goRef.current = go;
+
+  useEffect(() => {
+    if (consent !== "yes" || idx === null) return;
+    const w = window as any;
+    const init = () => {
+      if (playerRef.current || !boxRef.current) return;
+      const el = document.createElement("div");
+      boxRef.current.prepend(el);
+      playerRef.current = new w.YT.Player(el, {
+        host: "https://www.youtube-nocookie.com",
+        width: "100%",
+        height: "100%",
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onReady: () => setReady(true),
+          onStateChange: (e: any) => {
+            if (e.data === 1) setPlaying(true);
+            else if (e.data === 2) setPlaying(false);
+            else if (e.data === 0) {
+              const cur = idxRef.current;
+              if (cur !== null) void goRef.current(nextRef.current(cur, 1));
+            }
+          },
+          onError: () => {
+            const cur = idxRef.current;
+            if (cur === null) return;
+            markDead(recs.current[cur]?.ref ?? "");
+            void goRef.current(nextRef.current(cur, 1));
+          },
+        },
+      });
+    };
+    if (w.YT?.Player) init();
+    else {
+      const prev = w.onYouTubeIframeAPIReady;
+      w.onYouTubeIframeAPIReady = () => {
+        prev?.();
+        init();
+      };
+      if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+        const s = document.createElement("script");
+        s.src = "https://www.youtube.com/iframe_api";
+        s.async = true;
+        document.head.appendChild(s);
+      }
+    }
+  }, [consent, idx === null, markDead]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Le lecteur vient de devenir prêt : on lance le disque choisi.
+  useEffect(() => {
+    if (ready && idxRef.current !== null) void goRef.current(idxRef.current);
+  }, [ready]);
+  useEffect(() => () => {
+    try {
+      playerRef.current?.destroy?.();
+    } catch {
+      /* rien */
+    }
+    playerRef.current = null;
+  }, []);
+
+  const list = records;
+  const count = list.filter((r) => playable(r) && !dead.has(r.ref)).length;
+  const firstPlayable = list.findIndex((r) => playable(r));
+  const cur = idx !== null ? list[idx] ?? null : null;
+  const curLink = cur ? safeHttpsUrl(cur.url) : null;
+
+  function toggle() {
+    if (!playerRef.current) return;
+    if (playing) playerRef.current.pauseVideo?.();
+    else playerRef.current.playVideo?.();
+  }
+
+  if (list.length === 0) return null;
+  return (
+    <div className="fav-playlist">
+      {cur === null ? (
+        <div className="control-meta">
+          <button className="btn" disabled={firstPlayable < 0} onClick={() => void go(firstPlayable)}>
+            ▶ {t("Écouter ma playlist", "Play my playlist")} · {count}
+          </button>
+          {firstPlayable < 0 && <span className="hint">{t("Ajoute des disques depuis le Digger (♡) pour pouvoir les réécouter ici.", "Add records from the Digger (♡) to listen to them here.")}</span>}
+        </div>
+      ) : (
+        <div className="fav-now">
+          <ConsentGate service="YouTube">
+            <div className="fav-player" ref={boxRef} />
+          </ConsentGate>
+          <div className="fav-now-info">
+            <strong>{cur.title}</strong>
+            <span>{[cur.subtitle, cur.price != null ? formatPrice(cur.price, lang) : null].filter(Boolean).join(" · ")}</span>
+          </div>
+          <div className="fav-now-ctl">
+            <button className="digger-ctl" onClick={() => void go(nextFrom(idx as number, -1))} aria-label={t("Disque précédent", "Previous record")}>⏮</button>
+            <button className="digger-ctl" onClick={toggle} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{playing ? "❚❚" : "▶"}</button>
+            <button className="digger-ctl" onClick={() => void go(nextFrom(idx as number, 1))} aria-label={t("Disque suivant", "Next record")}>⏭</button>
+            {curLink && <a className="btn" href={curLink} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")}{cur.price != null ? ` · ${formatPrice(cur.price, lang)}` : ""} ↗</a>}
+            <button className="btn-ghost" onClick={() => void go(null)}>{t("Arrêter", "Stop")}</button>
+          </div>
+        </div>
+      )}
+
+      <ol className="fav-tracks">
+        {list.map((r, i) => {
+          const link = safeHttpsUrl(r.url);
+          const can = playable(r) && !dead.has(r.ref);
+          return (
+            <li key={r.ref} className={`${i === idx ? "on" : ""}${r.bought ? " is-bought" : ""}`}>
+              <button className="fav-play" disabled={!can} onClick={() => void go(i)} aria-label={`${t("Écouter", "Play")} ${r.title}`}>{i === idx && playing ? "❚❚" : "▶"}</button>
+              <div className="fav-track-info">
+                <div className="fav-title">{r.title}</div>
+                <div className="fav-sub">
+                  {[r.subtitle, r.price != null ? formatPrice(r.price, lang) : null, !can ? t("pas d'extrait trouvé", "no preview found") : null].filter(Boolean).join(" · ")}
+                </div>
+              </div>
+              <div className="fav-actions">
+                {link && <a className="btn fav-buy" href={link} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")} ↗</a>}
+                {r.source_kind === "live" && r.source_id && <Link className="chip" href={`/live/${r.source_id}`}>{t("Réécouter le live", "Replay the live")}</Link>}
+                <button className={`chip${r.bought ? " is-selected" : ""}`} onClick={() => onBought(r, !r.bought)} aria-pressed={r.bought}>{r.bought ? t("Acheté", "Bought") : t("Acheté ?", "Bought?")}</button>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

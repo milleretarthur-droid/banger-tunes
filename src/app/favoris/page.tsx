@@ -7,6 +7,7 @@ import { safeHttpsUrl } from "@/lib/urls";
 import { formatPrice } from "@/lib/format";
 import { useSession } from "@/lib/useSession";
 import { useLang, useT } from "@/lib/i18n";
+import FavPlaylist from "@/components/FavPlaylist";
 
 type Fav = {
   kind: "live" | "mix" | "record";
@@ -17,6 +18,10 @@ type Fav = {
   price: number | null;
   bought: boolean;
   created_at: string;
+  release_id: number | null;
+  video_id: string | null;
+  source_kind: "live" | "mix" | null;
+  source_id: string | null;
 };
 
 /** Espace de l'auditeur : lives et mixes favoris, wantlist de disques à acheter. */
@@ -32,7 +37,7 @@ export default function FavorisPage() {
   const load = useCallback(async () => {
     const sb = getSupabase();
     if (!sb || !userId) return;
-    const { data, error: err } = await sb.from("favorites").select("kind,ref,title,subtitle,url,price,bought,created_at").order("created_at", { ascending: false }).limit(1000);
+    const { data, error: err } = await sb.from("favorites").select("kind,ref,title,subtitle,url,price,bought,created_at,release_id,video_id,source_kind,source_id").order("created_at", { ascending: false }).limit(1000);
     if (err) return setError(t("Impossible de charger tes favoris pour le moment.", "Could not load your favourites right now."));
     setItems((data as Fav[] | null) ?? []);
   }, [userId, t]);
@@ -117,36 +122,16 @@ export default function FavorisPage() {
       {error && <p className="error">{error}</p>}
 
       <h2 className="display">{t("Ma wantlist", "My wantlist")} {items ? `(${items.filter((x) => x.kind === "record").length})` : ""}</h2>
-      <p className="hint">{t("Les disques que tu veux acheter, ajoutés depuis un live, un mix ou à la main. Les prix et la disponibilité se vérifient sur l'annonce Discogs.", "Records you want to buy, added from a live, a mix or by hand. Prices and availability are shown on the Discogs listing.")}</p>
+      <p className="hint">{t("Les disques que tu veux acheter, ajoutés depuis le Digger, un live, un mix ou à la main : écoute-les ici et achète-les d\'un clic. Les prix et la disponibilité se vérifient sur l'annonce Discogs.", "Records you want to buy, added from the Digger, a live, a mix or by hand: listen to them here and buy them in one click. Prices and availability are shown on the Discogs listing.")}</p>
       <label className="hint" style={{ display: "flex", gap: 8, margin: "8px 0" }}>
         <input type="checkbox" checked={hideBought} onChange={(e) => setHideBought(e.target.checked)} /> {t("Masquer les disques déjà achetés", "Hide records already bought")}
       </label>
       {items === null ? (
         <p className="muted">{t("Chargement…", "Loading…")}</p>
       ) : records.length === 0 ? (
-        <p className="muted">{t("Rien ici pour l'instant. Touche le ♡ à côté d'un disque pendant un live ou un mix.", "Nothing here yet. Tap the ♡ next to a record during a live or a mix.")}</p>
+        <p className="muted">{t("Rien ici pour l'instant. Touche le ♡ à côté d'un disque dans le Digger, pendant un live ou un mix.", "Nothing here yet. Tap the ♡ next to a record in the Digger, during a live or a mix.")}</p>
       ) : (
-        records.map((f) => {
-          const link = safeHttpsUrl(f.url);
-          return (
-            <div key={f.ref} className={`fav-row${f.bought ? " is-bought" : ""}`}>
-              <div>
-                <div className="fav-title">{f.title}</div>
-                <div className="fav-sub">
-                  {f.subtitle ? `${t("Entendu dans", "Heard in")} ${f.subtitle}` : t("Ajouté à la main", "Added by hand")}
-                  {f.price != null ? ` · ${formatPrice(f.price, lang)}` : ""}
-                </div>
-              </div>
-              <div className="fav-actions">
-                {link && <a className="chip" href={link} target="_blank" rel="noopener noreferrer">{t("Voir l'annonce", "See the listing")} ↗</a>}
-                <button className={`chip${f.bought ? " is-selected" : ""}`} onClick={() => void setBought(f, !f.bought)} aria-pressed={f.bought}>
-                  {f.bought ? t("Acheté", "Bought") : t("Marquer acheté", "Mark as bought")}
-                </button>
-                <button className="btn-ghost" onClick={() => void remove(f)}>{t("Retirer", "Remove")}</button>
-              </div>
-            </div>
-          );
-        })
+        <FavPlaylist records={records} onBought={(r, bought) => void setBought(r as unknown as Fav, bought)} />
       )}
 
       <details style={{ marginTop: 16 }}>
