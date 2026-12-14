@@ -23,15 +23,6 @@ function money(value: number | null, currency: string, lang: string): string | n
   }
 }
 
-function shuffled<T>(list: T[]): T[] {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 /** Radio : enchaîne les bacs de plusieurs vendeurs. `onNext` est appelé quand ce bac a assez joué, est fini ou inutilisable. */
 export type RadioProps = { perCrate: number; onNext: (reason: "played" | "error") => void; onRecord?: () => void };
 
@@ -465,10 +456,6 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     }
   }
 
-  function shuffle() {
-    setItems((prev) => [...prev.slice(0, index + 1), ...shuffled(prev.slice(index + 1))]);
-  }
-
   // ---------- Clavier et balayage ----------
   useEffect(() => {
     if (mini || background) return; // sur l'accueil, les flèches du clavier gardent leur rôle de défilement de la page
@@ -576,7 +563,6 @@ export default function Digger({ username, configured, radio, initialStyle, mini
         {hasStage && (
           <div className="digger-meta">
             <span>{index + 1} / {total || items.length}</span>
-            <button className="chip" onClick={shuffle}>⤮ {t("Mélanger", "Shuffle")}</button>
           </div>
         )}
       </header>
