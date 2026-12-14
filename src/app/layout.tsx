@@ -5,6 +5,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import NavExplorer from "@/components/NavExplorer";
 import BrandStamp from "@/components/BrandStamp";
+import { MobileBarProvider } from "@/components/MobileBar";
 import NavAuth from "@/components/NavAuth";
 import { FavoritesProvider } from "@/components/FavoritesProvider";
 import LangSwitch from "@/components/LangSwitch";
@@ -46,10 +47,11 @@ export default async function RootLayout({ children, modal }: { children: React.
         <FavoritesProvider>
         <GlobalPlayerProvider>
         <BackgroundDiggerProvider>
+        <MobileBarProvider>
         <nav className="site-nav">
           <Logo />
           <div className="nav-links">
-            <NavExplorer />
+            <span className="nav-explorer-desktop"><NavExplorer /></span>
             <NavAuth />
             <LangSwitch />
           </div>
@@ -75,6 +77,7 @@ export default async function RootLayout({ children, modal }: { children: React.
           </div>
         </footer>
         {modal}
+        </MobileBarProvider>
         </BackgroundDiggerProvider>
         </GlobalPlayerProvider>
         </FavoritesProvider>

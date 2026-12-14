@@ -8,7 +8,9 @@ import type { MutableRefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang, useT } from "@/lib/i18n";
 import type { BacItem, ReleaseMedia } from "@/lib/discogs";
+import type { FavInput } from "@/components/FavoritesProvider";
 import FavoriteButton from "@/components/FavoriteButton";
+import { useBarFav } from "@/components/MobileBar";
 import BacFilters, { type FilterGroup } from "@/components/BacFilters";
 import { emptyFilters, facetCounts, filterCount, matchesItem, matchesMedia, needsMedia, verdict, FACETS, PRICE_BUCKETS, type FacetKey, type Filters } from "@/lib/bac-filters";
 
@@ -554,10 +556,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
 
   // Wantlist : marche sur tous les bacs, enregistrés ou non (le lien d'achat et la vidéo trouvée sont gardés pour la playlist).
   const favVideo = viewingPlaying ? videoId : cm && typeof cm === "object" ? cm.videos[0]?.id ?? null : null;
-  const favFor = (it: BacItem, video: string | null) => (
-    <FavoriteButton
-      variant="icon"
-      item={{
+  const favItem = (it: BacItem, video: string | null): FavInput => ({
         kind: "record",
         ref: it.url || `discogs:${it.releaseId}`,
         title: `${it.artist} — ${it.title}`,
@@ -567,9 +566,16 @@ export default function Digger({ username, configured, radio, initialStyle, mini
         releaseId: it.releaseId,
         videoId: video,
         seller: username,
-      }}
-    />
-  );
+  });
+  const favFor = (it: BacItem, video: string | null) => <FavoriteButton variant="icon" item={favItem(it, video)} />;
+  // Sur mobile, le ♡ du disque en cours est aussi dans la barre du bas.
+  const setBarFav = useBarFav();
+  const barKey = current ? `${current.url}|${favVideo ?? ""}` : "";
+  useEffect(() => {
+    if (!standalone && !radio) return;
+    setBarFav(current ? favItem(current, favVideo) : null);
+    return () => setBarFav(null);
+  }, [barKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const rowVideo = (it: BacItem) => {
     const m = media[it.releaseId];
     return m && typeof m === "object" ? m.videos[0]?.id ?? null : null;
