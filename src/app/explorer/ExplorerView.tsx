@@ -126,7 +126,6 @@ export default function ExplorerView({ lives, mixes = [], initialTypes = [] }: {
   return (
     <div className="section">
       <h1 className="display" style={{ fontSize: "clamp(34px,5vw,56px)", marginBottom: 6 }}>{t("Écouter", "Listen")}</h1>
-      <p className="sub" style={{ marginTop: 0 }}>{t("Peu de mots, le disque d'abord.", "Few words, the record first.")}</p>
 
       <input
         className="explorer-search"
