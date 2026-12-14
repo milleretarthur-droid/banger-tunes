@@ -1407,3 +1407,8 @@ body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
 .digger-head .fav-icon { width: 44px; height: 44px; font-size: 26px; flex: none; }
 .fav-play.link { display: flex; align-items: center; justify-content: center; border-color: var(--red); color: var(--red); text-decoration: none; font-size: 18px; }
 .fav-play.link { display: flex; align-items: center; justify-content: center; border-color: var(--red); color: var(--red); text-decoration: none; font-size: 18px; }
+
+/* Wantlist : envois à regrouper par vendeur */
+.fav-groups { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0 14px; background: var(--surface); }
+.fav-groups h3 { font-size: 15px; margin: 0 0 4px; }
+.fav-group { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }

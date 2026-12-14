@@ -566,6 +566,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
         price: it.price ?? null,
         releaseId: it.releaseId,
         videoId: video,
+        seller: username,
       }}
     />
   );

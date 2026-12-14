@@ -18,6 +18,7 @@ type Fav = {
   price: number | null;
   bought: boolean;
   created_at: string;
+  seller: string | null;
   release_id: number | null;
   video_id: string | null;
   source_kind: "live" | "mix" | null;
@@ -38,7 +39,7 @@ export default function FavorisPage() {
   const load = useCallback(async () => {
     const sb = getSupabase();
     if (!sb || !userId) return;
-    const { data, error: err } = await sb.from("favorites").select("kind,ref,title,subtitle,url,price,bought,created_at,release_id,video_id,source_kind,source_id").order("created_at", { ascending: false }).limit(1000);
+    const { data, error: err } = await sb.from("favorites").select("kind,ref,title,subtitle,url,price,bought,created_at,release_id,video_id,source_kind,source_id,seller").order("created_at", { ascending: false }).limit(1000);
     if (err) return setError(t("Impossible de charger tes favoris pour le moment.", "Could not load your favourites right now."));
     setItems((data as Fav[] | null) ?? []);
   }, [userId, t]);
@@ -107,6 +108,17 @@ export default function FavorisPage() {
   const lives = (items ?? []).filter((x) => x.kind === "live");
   const mixes = (items ?? []).filter((x) => x.kind === "mix");
   const records = (items ?? []).filter((x) => x.kind === "record" && !(hideBought && x.bought));
+  const sellerOf = (f: Fav) => f.seller ?? (f.subtitle?.startsWith("Digger · ") ? f.subtitle.slice(9).trim() : null);
+  const sellerMap = new Map<string, { seller: string; count: number; total: number }>();
+  for (const f of (items ?? []).filter((x) => x.kind === "record" && !x.bought)) {
+    const s = sellerOf(f);
+    if (!s) continue;
+    const g = sellerMap.get(s) ?? { seller: s, count: 0, total: 0 };
+    g.count += 1;
+    g.total += f.price ?? 0;
+    sellerMap.set(s, g);
+  }
+  const sellerGroups = Array.from(sellerMap.values()).filter((g) => g.count >= 2).sort((a, b) => b.count - a.count);
   const pageList = (list: Fav[], empty: string) =>
     list.length === 0 ? (
       <p className="muted">{empty}</p>
@@ -133,6 +145,21 @@ export default function FavorisPage() {
 
       <h2 className="display">{t("Ma wantlist", "My wantlist")} {items ? `(${items.filter((x) => x.kind === "record").length})` : ""}</h2>
       <p className="hint">{t("Les disques que tu veux acheter, ajoutés depuis le Digger, un live, un mix ou à la main : écoute-les ici et achète-les d\'un clic. Les prix et la disponibilité se vérifient sur l'annonce Discogs.", "Records you want to buy, added from the Digger, a live, a mix or by hand: listen to them here and buy them in one click. Prices and availability are shown on the Discogs listing.")}</p>
+      {sellerGroups.length > 0 && (
+        <div className="fav-groups">
+          <h3>{t("Regrouper tes envois", "Combine your shipping")}</h3>
+          <p className="hint">{t("Plusieurs disques chez le même vendeur : commande-les ensemble sur Discogs pour ne payer qu'un seul envoi.", "Several records from the same seller: order them together on Discogs to pay shipping only once.")}</p>
+          {sellerGroups.map((g) => (
+            <div key={g.seller} className="fav-group">
+              <div>
+                <strong>{g.seller}</strong>
+                <span className="fav-sub"> · {g.count} {t("disques", "records")}{g.total ? ` · ${formatPrice(g.total, lang)}` : ""}</span>
+              </div>
+              <Link className="chip" href={`/digger/${encodeURIComponent(g.seller)}`}>{t("Voir son bac", "See the crate")}</Link>
+            </div>
+          ))}
+        </div>
+      )}
       <label className="hint" style={{ display: "flex", gap: 8, margin: "8px 0" }}>
         <input type="checkbox" checked={hideBought} onChange={(e) => setHideBought(e.target.checked)} /> {t("Masquer les disques déjà achetés", "Hide records already bought")}
       </label>
