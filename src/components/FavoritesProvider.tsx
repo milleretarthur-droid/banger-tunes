@@ -21,6 +21,8 @@ export type FavInput = {
   /** Disque venant du Digger : fiche Discogs et vidéo, pour pouvoir le réécouter dans la playlist. */
   releaseId?: number | null;
   videoId?: string | null;
+  /** Vendeur Discogs du disque (pour regrouper les envois). */
+  seller?: string | null;
 };
 
 type Ctx = {
@@ -86,6 +88,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
             source_id: item.sourceId ?? null,
             release_id: item.releaseId ?? null,
             video_id: item.videoId ?? null,
+            seller: item.seller?.slice(0, 100) ?? null,
           });
       if (error) {
         setKeys((cur) => {
