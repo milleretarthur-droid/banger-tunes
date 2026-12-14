@@ -1412,3 +1412,26 @@ body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
 .fav-groups { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0 14px; background: var(--surface); }
 .fav-groups h3 { font-size: 15px; margin: 0 0 4px; }
 .fav-group { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+
+/* Barre du bas sur mobile (maquette I) */
+.mbar, .mbar-backdrop { display: none; }
+.nav-explorer-desktop { display: contents; }
+@media (max-width: 700px) {
+  :root { --mbar-h: calc(58px + env(safe-area-inset-bottom)); }
+  .nav-explorer-desktop { display: none; }
+  body.has-mbar { padding-bottom: var(--mbar-h); }
+  .mbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; height: var(--mbar-h); padding-bottom: env(safe-area-inset-bottom); background: rgba(14, 14, 12, .97); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
+  .mbar-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: transparent; border: 0; color: var(--paper-dim); font: 600 11px "Inter", sans-serif; text-decoration: none; cursor: pointer; min-width: 0; }
+  .mbar-btn b { font-size: 20px; font-weight: 400; line-height: 1; }
+  .mbar-btn.on { color: var(--red); }
+  .mbar-fav { width: 30px; height: 30px; font-size: 22px; background: transparent; border: 0; }
+  .mbar-lab { font-size: 11px; }
+  .mbar-backdrop { display: block; position: fixed; inset: 0; z-index: 75; background: rgba(0, 0, 0, .55); }
+  .mbar-sheet { position: absolute; left: 0; right: 0; bottom: var(--mbar-h); display: grid; padding: 6px 14px; background: #1a1a14; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; }
+  .mbar-sheet a { padding: 14px 4px; border-bottom: 1px solid var(--line); color: var(--paper); text-decoration: none; font-size: 16px; }
+  .mbar-sheet a:last-child { border: 0; }
+  body.has-mbar .digger-buybar { bottom: var(--mbar-h); z-index: 70; }
+  body.has-mbar .bg-dock { bottom: var(--mbar-h); z-index: 78; }
+  body.has-mbar .gp-dock { bottom: calc(var(--mbar-h) + 8px); z-index: 72; }
+  body.has-mbar:has(.digger-buybar) .site-footer { padding-bottom: calc(120px + var(--mbar-h)); }
+}
