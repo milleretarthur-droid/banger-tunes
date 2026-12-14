@@ -554,20 +554,25 @@ export default function Digger({ username, configured, radio, initialStyle, mini
 
   // Wantlist : marche sur tous les bacs, enregistrés ou non (le lien d'achat et la vidéo trouvée sont gardés pour la playlist).
   const favVideo = viewingPlaying ? videoId : cm && typeof cm === "object" ? cm.videos[0]?.id ?? null : null;
-  const favButton = current ? (
+  const favFor = (it: BacItem, video: string | null) => (
     <FavoriteButton
+      variant="icon"
       item={{
         kind: "record",
-        ref: current.url || `discogs:${current.releaseId}`,
-        title: `${current.artist} — ${current.title}`,
+        ref: it.url || `discogs:${it.releaseId}`,
+        title: `${it.artist} — ${it.title}`,
         subtitle: `Digger · ${username}`,
-        url: current.url,
-        price: current.price ?? null,
-        releaseId: current.releaseId,
-        videoId: favVideo,
+        url: it.url,
+        price: it.price ?? null,
+        releaseId: it.releaseId,
+        videoId: video,
       }}
     />
-  ) : null;
+  );
+  const rowVideo = (it: BacItem) => {
+    const m = media[it.releaseId];
+    return m && typeof m === "object" ? m.videos[0]?.id ?? null : null;
+  };
 
   if (background) return <div ref={boxRef} style={{ width: 320, height: 180 }} />;
 
@@ -640,9 +645,13 @@ export default function Digger({ username, configured, radio, initialStyle, mini
                 ))}
               </div>
               <p className="digger-track">{!viewingPlaying && cm && typeof cm === "object" && cm.videos.length === 0 ? t("Pas d'extrait trouvé en ligne · la lecture continue", "No preview found online · playback continues") : viewingPlaying ? videos[vIdx]?.title || (cm === "loading" || !cm ? t("Chargement…", "Loading…") : "") : cm === "loading" || !cm ? t("Chargement…", "Loading…") : ""}</p>
-              <h2 className="digger-title">{current.title}</h2>
-              <div className="digger-favrow">{favButton}</div>
-              <p className="digger-details">{[current.artist, price, current.condition].filter(Boolean).join(" · ")}</p>
+              <div className="digger-head">
+                <div className="digger-head-text">
+                  <h2 className="digger-title">{current.title}</h2>
+                  <p className="digger-details">{[current.artist, price, current.condition].filter(Boolean).join(" · ")}</p>
+                </div>
+                {favFor(current, favVideo)}
+              </div>
 
               <div className="digger-controls digger-controls-card">
                 <button className="digger-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")}>◀</button>
@@ -666,11 +675,12 @@ export default function Digger({ username, configured, radio, initialStyle, mini
               const pr = money(it.price, it.currency, lang);
               return (
                 <li key={it.listingId} data-i={i} className={i === index ? "on" : i < index ? "done" : ""}>
-                  <button onClick={() => jumpTo(i)}>
+                  <button className="row-main" onClick={() => jumpTo(i)}>
                     <span className="n">{i === playIdx ? (playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : "▶") : "⠿"}</span>
                     <span className="t"><strong>{it.title}</strong><em>{it.artist}</em></span>
-                    {pr && <span className="p">{pr}</span>}
                   </button>
+                  {favFor(it, rowVideo(it))}
+                  {pr ? <button className="row-price p" onClick={() => jumpTo(i)} tabIndex={-1} aria-hidden>{pr}</button> : <span className="row-price" />}
                 </li>
               );
             })}
@@ -688,7 +698,6 @@ export default function Digger({ username, configured, radio, initialStyle, mini
           <a className="btn digger-buy digger-buy-bar" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>
             {t("Acheter", "Buy")}{price ? ` · ${price}` : ""}
           </a>
-          <span className="digger-favbar">{favButton}</span>
           <button type="button" className="btn-ghost digger-dig" onClick={() => setDigFor(current)}>🔎 {t("En savoir plus", "Learn more")}</button>
         </div>
       )}
