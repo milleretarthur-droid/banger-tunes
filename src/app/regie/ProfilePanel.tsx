@@ -103,7 +103,7 @@ export default function ProfilePanel({ dj, onSaved }: Props) {
           </div>
           <div className="field">
             <label htmlFor="p-discogs">{t("Mon bac Discogs (nom de vendeur ou lien)", "My Discogs crate (seller name or link)")}</label>
-            <input id="p-discogs" name="discogs_url" defaultValue={dj.discogs_url ?? ""} placeholder="zipomax" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+            <input id="p-discogs" name="discogs_url" defaultValue={dj.discogs_url ?? ""} placeholder="nom-du-vendeur" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
             <span className="hint">{t("Il est gardé en mémoire : il se charge tout seul quand tu crées un mix.", "It is remembered: it loads by itself when you build a mix.")}</span>
           </div>
           <ImageUpload

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { LiveCard } from "@/components/LiveCard";
 import Link from "next/link";
@@ -60,6 +60,17 @@ export default function ExplorerView({ lives, mixes = [], initialTypes = [] }: {
   const [sel, setSel] = useState<Sel>({ ...emptySel(), type: initialTypes });
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"liste" | "carte">("liste");
+
+  // Clic sur Lives / Replays / Mix du menu alors qu'on est déjà sur l'Explorer : on remet les filtres sur ce type.
+  useEffect(() => {
+    const onPreset = (e: Event) => {
+      setSel({ ...emptySel(), type: (e as CustomEvent<string[]>).detail ?? [] });
+      setQ("");
+      setView("liste");
+    };
+    window.addEventListener("bt:explorer-preset", onPreset);
+    return () => window.removeEventListener("bt:explorer-preset", onPreset);
+  }, []);
 
   const needle = norm(q.trim());
   const entries = useMemo<Entry[]>(() => [...lives.map((l) => ({ k: "live", l }) as Entry), ...mixes.map((m) => ({ k: "mix", m }) as Entry)], [lives, mixes]);
