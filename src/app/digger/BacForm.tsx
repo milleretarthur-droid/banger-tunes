@@ -47,7 +47,7 @@ export default function BacForm({ crates = [] }: { crates?: PublishedCrate[] }) 
       <form className="panel form-grid" onSubmit={go} style={{ maxWidth: 560 }}>
         <div className="field">
           <label htmlFor="seller">{t("Vendeur Discogs", "Discogs seller")}</label>
-          <input id="seller" name="seller" required placeholder="zipomax · https://www.discogs.com/seller/zipomax/profile" />
+          <input id="seller" name="seller" required placeholder="nom-du-vendeur · https://www.discogs.com/seller/nom-du-vendeur/profile" />
         </div>
         <button className="btn" type="submit">{t("Ouvrir le bac", "Open the crate")}</button>
         {error && <p className="error">{error}</p>}
