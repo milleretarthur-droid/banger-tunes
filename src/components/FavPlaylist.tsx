@@ -26,7 +26,7 @@ const playable = (r: PlaylistRecord) => Boolean(r.video_id || r.release_id);
  * Playlist de la wantlist : on réécoute les disques mis de côté (extrait YouTube repéré sur Discogs) et on les achète d'un clic
  * (lien de l'annonce). Les disques sans extrait connu gardent leur lien d'achat, et un lien vers le live d'origine.
  */
-export default function FavPlaylist({ records, onBought }: { records: PlaylistRecord[]; onBought: (r: PlaylistRecord, bought: boolean) => void }) {
+export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { records: PlaylistRecord[]; onBought: (r: PlaylistRecord, bought: boolean) => void; mixSlugs?: Record<string, string> }) {
   const t = useT();
   const lang = useLang();
   const { consent } = useConsent();
@@ -206,13 +206,20 @@ export default function FavPlaylist({ records, onBought }: { records: PlaylistRe
         {list.map((r, i) => {
           const link = safeHttpsUrl(r.url);
           const can = playable(r) && !dead.has(r.ref);
+          const origin = r.source_id ? (r.source_kind === "mix" ? (mixSlugs[r.source_id] ? `/mix/${mixSlugs[r.source_id]}` : null) : r.source_kind === "live" ? `/live/${r.source_id}` : null) : null;
           return (
             <li key={r.ref} className={`${i === idx ? "on" : ""}${r.bought ? " is-bought" : ""}`}>
-              <button className="fav-play" disabled={!can} onClick={() => void go(i)} aria-label={`${t("Écouter", "Play")} ${r.title}`}>{i === idx && playing ? "❚❚" : "▶"}</button>
+              {can ? (
+                <button className="fav-play" onClick={() => void go(i)} aria-label={`${t("Écouter", "Play")} ${r.title}`}>{i === idx && playing ? "❚❚" : "▶"}</button>
+              ) : origin ? (
+                <Link className="fav-play link" href={origin} aria-label={`${t("Écouter dans", "Listen in")} ${r.subtitle ?? ""}`} title={t("Pas d'extrait : écouter dans le mix", "No preview: listen in the mix")}>↗</Link>
+              ) : (
+                <button className="fav-play" disabled aria-label={t("Pas d'extrait", "No preview")}>▶</button>
+              )}
               <div className="fav-track-info">
                 <div className="fav-title">{r.title}</div>
                 <div className="fav-sub">
-                  {[r.subtitle, r.price != null ? formatPrice(r.price, lang) : null, !can ? t("pas d'extrait trouvé", "no preview found") : null].filter(Boolean).join(" · ")}
+                  {[r.subtitle, r.price != null ? formatPrice(r.price, lang) : null, !can ? (origin ? t("pas d'extrait · écouter dans le mix", "no preview · listen in the mix") : t("pas d'extrait trouvé", "no preview found")) : null].filter(Boolean).join(" · ")}
                 </div>
               </div>
               <div className="fav-actions">
