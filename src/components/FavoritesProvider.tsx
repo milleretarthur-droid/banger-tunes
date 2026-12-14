@@ -18,6 +18,9 @@ export type FavInput = {
   /** Pour un disque : le live ou le mix où il a été entendu (le DJ voit ainsi l'impact de son passage). */
   sourceKind?: "live" | "mix" | null;
   sourceId?: string | null;
+  /** Disque venant du Digger : fiche Discogs et vidéo, pour pouvoir le réécouter dans la playlist. */
+  releaseId?: number | null;
+  videoId?: string | null;
 };
 
 type Ctx = {
@@ -81,6 +84,8 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
             dj_id: item.djId ?? null,
             source_kind: item.sourceKind ?? null,
             source_id: item.sourceId ?? null,
+            release_id: item.releaseId ?? null,
+            video_id: item.videoId ?? null,
           });
       if (error) {
         setKeys((cur) => {
