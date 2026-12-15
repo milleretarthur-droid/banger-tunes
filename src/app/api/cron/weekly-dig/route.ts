@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     const prefs = (prefsRaw ?? []) as { user_id: string; token: string }[];
     if (prefs.length === 0) return NextResponse.json({ sent: 0, users: 0 });
 
-    const { data: followsRaw } = await sb.from("follows").select("user_id,seller").in("user_id", prefs.map((p) => p.user_id)).limit(20000);
+    const { data: followsRaw } = await sb.from("seller_follows").select("user_id,seller").in("user_id", prefs.map((p) => p.user_id)).limit(20000);
     const followsBy = new Map<string, string[]>();
     for (const f of (followsRaw ?? []) as { user_id: string; seller: string }[]) followsBy.set(f.user_id, [...(followsBy.get(f.user_id) ?? []), f.seller]);
 

@@ -40,7 +40,7 @@ export default function SuivisPage() {
   useEffect(() => {
     const sb = getSupabase();
     if (!sb || !userId) return;
-    void sb.from("follows").select("seller,last_seen_at").order("created_at", { ascending: false }).limit(30).then(({ data }) => {
+    void sb.from("seller_follows").select("seller,last_seen_at").order("created_at", { ascending: false }).limit(30).then(({ data }) => {
       const list = (data as Follow[] | null) ?? [];
       setFollows(list);
       // Un vendeur à la fois : l'API Discogs est limitée en débit.
@@ -52,7 +52,7 @@ export default function SuivisPage() {
 
   async function unfollow(seller: string) {
     setFollows((l) => l && l.filter((f) => f.seller !== seller));
-    await getSupabase()?.from("follows").delete().eq("seller", seller);
+    await getSupabase()?.from("seller_follows").delete().eq("seller", seller);
   }
 
   if (!ready) return <div className="fav-page muted">{t("Chargement…", "Loading…")}</div>;
