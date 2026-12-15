@@ -1,5 +1,6 @@
 "use client";
 
+import CartIcon from "./CartIcon";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLang, useT } from "@/lib/i18n";
@@ -53,7 +54,7 @@ export default function DigPanel({ listingId, artist, title, seller, onClose }: 
           <span className="dig-src">
             {t("dans", "in")} <Link href={`/mix/${r.mix.slug}`}>{r.mix.title}</Link>{r.dj ? ` · ${r.dj}` : ""}
           </span>
-          <a className="chip" href={r.url} target="_blank" rel="noopener noreferrer">{t("Voir l'annonce", "See the listing")} ↗</a>
+          <a className="chip" href={r.url} target="_blank" rel="noopener noreferrer"><CartIcon /> {t("Voir l'annonce", "See the listing")}</a>
         </li>
       ))}
     </ul>

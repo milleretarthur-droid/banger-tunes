@@ -12,6 +12,7 @@ import type { FavInput } from "@/components/FavoritesProvider";
 import FavoriteButton from "@/components/FavoriteButton";
 import FollowSeller from "@/components/FollowSeller";
 import PlaylistPicker from "@/components/PlaylistPicker";
+import DiscogsLink from "@/components/DiscogsLink";
 import { useBarFav } from "@/components/MobileBar";
 import BacFilters, { type FilterGroup } from "@/components/BacFilters";
 import { emptyFilters, facetCounts, filterCount, matchesItem, matchesMedia, needsMedia, verdict, FACETS, PRICE_BUCKETS, type FacetKey, type Filters } from "@/lib/bac-filters";
@@ -712,14 +713,32 @@ export default function Digger({ username, configured, radio, initialStyle, mini
               <div className="digger-head">
                 <div className="digger-head-text">
                   <h2 className="digger-title">{current.title}</h2>
-                  <p className="digger-details">{[current.artist, price, current.condition, cm && typeof cm === "object" && cm.have != null && cm.want != null ? `Have ${cm.have.toLocaleString()} · Want ${cm.want.toLocaleString()}` : null].filter(Boolean).join(" · ")}</p>
+                  <p className="digger-details">{[current.artist, mini ? price : null, current.condition, cm && typeof cm === "object" && cm.have != null && cm.want != null ? `Have ${cm.have.toLocaleString()} · Want ${cm.want.toLocaleString()}` : null].filter(Boolean).join(" · ")}</p>
                 </div>
-                <div className="digger-head-actions">
-                  {favFor(current, favVideo)}
-                  <PlaylistPicker item={favItem(current, favVideo)} />
-                </div>
+                {!mini && price && <strong className="digger-head-price">{price}</strong>}
+                {mini && (
+                  <div className="digger-head-actions">
+                    {favFor(current, favVideo)}
+                    <PlaylistPicker item={favItem(current, favVideo)} />
+                  </div>
+                )}
               </div>
 
+              {!mini && (
+                <>
+                  <div className="digger-actions">
+                    <a className="btn digger-buy" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>{t("Acheter", "Buy")}</a>
+                    <DiscogsLink releaseId={current.releaseId} url={current.url} label={t("Voir sur Discogs", "See on Discogs")} />
+                    {favFor(current, favVideo)}
+                    <PlaylistPicker item={favItem(current, favVideo)} />
+                  </div>
+                  <button type="button" className="digger-more" onClick={() => setDigFor(current)}>{t("Détails sur ce disque", "Details on this record")}</button>
+                  <div className="digger-controls digger-controls-extra digger-controls-desk">{controls}</div>
+                </>
+              )}
+
+              {mini && (
+                <>
               <div className="digger-controls digger-controls-card">
                 <button className="digger-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")}>◀</button>
                 <a className="btn digger-buy" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>{t("Acheter chez le vendeur", "Buy from the seller")}</a>
@@ -728,6 +747,8 @@ export default function Digger({ username, configured, radio, initialStyle, mini
               <div className="digger-controls digger-controls-extra">{controls}</div>
 
               <p className="hint digger-buy-note">{t("« Acheter » ouvre l'annonce du vendeur sur Discogs.", "“Buy” opens the seller's listing on Discogs.")}</p>
+                </>
+              )}
               {skipped > 0 && <p className="hint">{t(`${skipped} disque(s) ou piste(s) sans extrait lisible ont été sautés.`, `${skipped} record(s) or track(s) without a playable preview were skipped.`)}</p>}
               {atEnd && <p className="hint">{t("Tu es au bout du bac.", "You've reached the end of the crate.")}</p>}
             </div>
@@ -746,6 +767,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
                     <span className="n">{i === playIdx ? (playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : "▶") : "⠿"}</span>
                     <span className="t"><strong>{it.title}</strong><em>{it.artist}</em></span>
                   </button>
+                  <DiscogsLink releaseId={it.releaseId} url={it.url} className="dg-sm" label={t("Voir sur Discogs", "See on Discogs")} />
                   {favFor(it, rowVideo(it))}
                   {pr ? <button className="row-price p" onClick={() => jumpTo(i)} tabIndex={-1} aria-hidden>{pr}</button> : <span className="row-price" />}
                 </li>
@@ -755,7 +777,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
         </aside>
       </div>
 
-      {current && (
+      {mini && current && (
         <div className="digger-buybar">
           <div className="digger-controls digger-controls-bar">{controls}</div>
           <div className="digger-buybar-info">

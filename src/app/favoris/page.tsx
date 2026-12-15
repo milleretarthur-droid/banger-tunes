@@ -1,5 +1,6 @@
 "use client";
 
+import DiscogsLink from "@/components/DiscogsLink";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
@@ -151,6 +152,7 @@ export default function FavorisPage() {
             {f.subtitle && <div className="fav-sub">{f.subtitle}</div>}
           </div>
           <div className="fav-actions">
+            {f.kind === "record" && <DiscogsLink releaseId={f.release_id} url={f.url} className="dg-sm" />}
             {f.url && <Link className="chip" href={f.url}>{t("Ouvrir", "Open")}</Link>}
             <button className="btn-ghost" onClick={() => void remove(f)}>{t("Retirer", "Remove")}</button>
           </div>
