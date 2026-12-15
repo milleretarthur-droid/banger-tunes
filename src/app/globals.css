@@ -1417,14 +1417,15 @@ body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
 .mbar, .mbar-backdrop { display: none; }
 .nav-explorer-desktop { display: contents; }
 @media (max-width: 700px) {
-  :root { --mbar-h: calc(58px + env(safe-area-inset-bottom)); }
+  :root { --mbar-safe: max(env(safe-area-inset-bottom), 16px); --mbar-h: calc(56px + var(--mbar-safe)); }
   .nav-explorer-desktop { display: none; }
   body.has-mbar { padding-bottom: var(--mbar-h); }
-  .mbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; height: var(--mbar-h); padding-bottom: env(safe-area-inset-bottom); background: rgba(14, 14, 12, .97); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
-  .mbar-btn { flex: 1; height: 58px; align-self: flex-start; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: transparent; border: 0; color: var(--paper-dim); font: 600 11px "Inter", sans-serif; text-decoration: none; cursor: pointer; min-width: 0; }
+  .mbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; height: var(--mbar-h); padding-bottom: var(--mbar-safe); background: rgba(14, 14, 12, .97); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
+  .mbar-btn { flex: 1; height: 56px; align-self: flex-start; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: transparent; border: 0; color: var(--paper-dim); font: 600 11px "Inter", sans-serif; text-decoration: none; cursor: pointer; min-width: 0; }
   .mbar-btn b { font-size: 20px; font-weight: 400; line-height: 1; }
   .mbar-btn.on { color: var(--red); }
-  .mbar-fav { width: 30px; height: 30px; font-size: 22px; background: transparent; border: 0; }
+  .mbar-btn .mbar-fav { width: auto; height: auto; min-width: 0; min-height: 0; padding: 0; font-size: 20px; line-height: 1; background: transparent; border: 0; color: inherit; }
+  .mbar-btn .mbar-fav.is-on { color: var(--red); }
   .mbar-lab { font-size: 11px; }
   .mbar-backdrop { display: block; position: fixed; inset: 0; z-index: 75; background: rgba(0, 0, 0, .55); }
   .mbar-sheet { position: absolute; left: 0; right: 0; bottom: var(--mbar-h); display: grid; padding: 6px 14px; background: #1a1a14; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; }
@@ -1439,7 +1440,7 @@ body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
 /* Digger : actions du bloc de détail, sélecteur de playlist, vendeurs suivis */
 .digger-head-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 .pl-picker { position: relative; display: inline-flex; }
-.pl-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 250px; display: grid; gap: 8px; padding: 12px; background: #14130e; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, .6); font-size: 14px; }
+.pl-pop { position: fixed; z-index: 90; width: 250px; display: grid; gap: 8px; padding: 12px; background: #14130e; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, .6); font-size: 14px; }
 .pl-pop label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .pl-pop form { display: flex; gap: 6px; }
 .pl-pop form input { flex: 1; min-width: 0; }
@@ -1449,4 +1450,14 @@ body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
 .pl-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 16px; }
 .pl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .pl-row a.t { color: var(--paper); text-decoration: none; font-weight: 600; }
-@media (max-width: 700px) { .pl-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(var(--mbar-h, 0px) + 12px); width: auto; } }
+.pl-pop.pl-sheet { left: 12px; right: 12px; top: auto; bottom: calc(var(--mbar-h, 0px) + 12px); width: auto; max-height: 60vh; overflow-y: auto; }
+
+/* Mobile : boutons de l'en-tête du Digger à leur taille */
+@media (max-width: 700px) {
+  .digger-top { flex-wrap: wrap; gap: 8px; }
+  .digger-meta { gap: 8px; flex-wrap: nowrap; }
+  .digger-meta span { white-space: nowrap; }
+  .digger-meta .chip { min-height: 32px; padding: 4px 12px; font-size: 13px; flex-direction: row; white-space: nowrap; }
+  .digger-head .fav-icon { width: 40px; height: 40px; font-size: 22px; }
+}
+@media (max-width: 900px) { .digger-filterbar { padding: 0 5vw; } }

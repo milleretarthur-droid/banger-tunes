@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
@@ -23,6 +24,8 @@ export default function PlaylistPicker({ item }: { item: FavInput }) {
   const [name, setName] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -40,7 +43,8 @@ export default function PlaylistPicker({ item }: { item: FavInput }) {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent | TouchEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+      const n = e.target as Node;
+      if (box.current && !box.current.contains(n) && !pop.current?.contains(n)) setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("touchstart", onDown);
@@ -99,9 +103,13 @@ export default function PlaylistPicker({ item }: { item: FavInput }) {
   }
   return (
     <div className="pl-picker" ref={box}>
-      <button type="button" className="fav-btn fav-icon" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)} title={t("Ajouter à une playlist", "Add to a playlist")} aria-label={t("Ajouter à une playlist", "Add to a playlist")}>＋</button>
-      {open && (
-        <div className="pl-pop" role="dialog" aria-label={t("Ajouter à une playlist", "Add to a playlist")}>
+      <button type="button" className="fav-btn fav-icon" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
+        const r = box.current?.getBoundingClientRect();
+        if (r) setPos({ top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) });
+        setOpen((v) => !v);
+      }} title={t("Ajouter à une playlist", "Add to a playlist")} aria-label={t("Ajouter à une playlist", "Add to a playlist")}>＋</button>
+      {open && createPortal(
+        <div className={`pl-pop${window.innerWidth <= 700 ? " pl-sheet" : ""}`} ref={pop} style={window.innerWidth <= 700 || !pos ? undefined : { top: pos.top, right: pos.right }} role="dialog" aria-label={t("Ajouter à une playlist", "Add to a playlist")}>
           <strong>{t("Ajouter à une playlist", "Add to a playlist")}</strong>
           <label><input type="checkbox" checked={has(item.kind, item.ref)} onChange={async () => setErr((await toggle(item)) === "login" ? t("Connecte-toi d'abord.", "Log in first.") : null)} /> {t("Wantlist", "Wantlist")}</label>
           {lists.map((l) => (
@@ -113,7 +121,8 @@ export default function PlaylistPicker({ item }: { item: FavInput }) {
           </form>
           {err && <span className="error" role="alert">{err}</span>}
           <Link href="/favoris" className="hint">{t("Gérer mes playlists", "Manage my playlists")}</Link>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
