@@ -34,6 +34,8 @@ export default function FavorisPage() {
   const [items, setItems] = useState<Fav[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hideBought, setHideBought] = useState(false);
+  const [lists, setLists] = useState<{ id: string; name: string; is_public: boolean; playlist_items: { count: number }[] }[] | null>(null);
+  const [newName, setNewName] = useState("");
   const [mixSlugs, setMixSlugs] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
@@ -55,6 +57,25 @@ export default function FavorisPage() {
       setMixSlugs(Object.fromEntries(((data ?? []) as { id: string; slug: string }[]).map((m) => [m.id, m.slug])));
     });
   }, [items]);
+
+  const loadLists = useCallback(async () => {
+    const sb = getSupabase();
+    if (!sb || !userId) return;
+    const { data } = await sb.from("playlists").select("id,name,is_public,playlist_items(count)").order("created_at", { ascending: false }).limit(50);
+    setLists((data as typeof lists) ?? []);
+  }, [userId]);
+  useEffect(() => {
+    void loadLists();
+  }, [loadLists]);
+  async function createList(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const n = newName.trim();
+    if (!n) return;
+    const { error: err } = await getSupabase()!.from("playlists").insert({ name: n.slice(0, 80) });
+    if (err) return setError(err.message.includes("Limite") ? err.message : t("Création impossible pour le moment.", "Could not create it right now."));
+    setNewName("");
+    void loadLists();
+  }
 
   async function remove(f: Fav) {
     const sb = getSupabase();
@@ -180,6 +201,23 @@ export default function FavorisPage() {
           <button className="btn" type="submit">{t("Ajouter", "Add")}</button>
         </form>
       </details>
+
+      <h2 className="display">{t("Mes playlists", "My playlists")}</h2>
+      <p className="hint">{t("Range des disques dans des playlists depuis le Digger (« ＋ »), écoute-les et partage-les par lien.", "Keep records in playlists from the Digger (“＋”), listen to them and share them by link.")}</p>
+      {lists && lists.map((l) => (
+        <div key={l.id} className="pl-row">
+          <div>
+            <Link className="t" href={`/playlist/${l.id}`}>{l.name}</Link>
+            <div className="fav-sub">{l.playlist_items?.[0]?.count ?? 0} {t("disques", "records")} · {l.is_public ? t("publique", "public") : t("privée", "private")}</div>
+          </div>
+          <Link className="chip" href={`/playlist/${l.id}`}>{t("Ouvrir", "Open")}</Link>
+        </div>
+      ))}
+      <form onSubmit={createList} style={{ display: "flex", gap: 6, margin: "10px 0" }}>
+        <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} placeholder={t("Nouvelle playlist", "New playlist")} aria-label={t("Nom de la nouvelle playlist", "New playlist name")} />
+        <button className="btn" type="submit" disabled={!newName.trim()}>{t("Créer", "Create")}</button>
+      </form>
+      <p className="hint"><Link className="link" href="/suivis">{t("Mes vendeurs suivis et leurs nouveautés", "My followed sellers and what's new")}</Link></p>
 
       <h2 className="display">{t("Lives favoris", "Favourite lives")}</h2>
       {items === null ? null : pageList(lives, t("Aucun live en favori. Touche « ♡ Favori » sur la page d'un live.", "No favourite live yet. Tap “♡ Favourite” on a live page."))}

@@ -60,6 +60,7 @@ export default function NavAuth() {
           { href: "/compte", label: t("Mon compte", "My account") },
           ...(isCreator !== false ? [{ href: "/regie", label: kind === "store" ? t("Mon espace magasin", "My shop space") : kind === "dj" ? t("Mon espace DJ", "My DJ space") : t("Mon espace DJ / magasin", "My DJ / shop space") }] : []),
           { href: "/favoris", label: t("Mes favoris", "My favourites") },
+          { href: "/suivis", label: t("Mes vendeurs", "My sellers") },
         ]}
       />
     </>

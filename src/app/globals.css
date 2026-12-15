@@ -1435,3 +1435,18 @@ body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
   body.has-mbar .gp-dock { bottom: calc(var(--mbar-h) + 8px); z-index: 72; }
   body.has-mbar:has(.digger-buybar) .site-footer { padding-bottom: calc(120px + var(--mbar-h)); }
 }
+
+/* Digger : actions du bloc de détail, sélecteur de playlist, vendeurs suivis */
+.digger-head-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.pl-picker { position: relative; display: inline-flex; }
+.pl-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 250px; display: grid; gap: 8px; padding: 12px; background: #14130e; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, .6); font-size: 14px; }
+.pl-pop label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.pl-pop form { display: flex; gap: 6px; }
+.pl-pop form input { flex: 1; min-width: 0; }
+.fav-btn.fav-icon { text-decoration: none; display: inline-flex; align-items: center; }
+.digger-meta .chip { min-height: 36px; }
+.fav-seller-new { margin-top: 8px; }
+.pl-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 16px; }
+.pl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.pl-row a.t { color: var(--paper); text-decoration: none; font-weight: 600; }
+@media (max-width: 700px) { .pl-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(var(--mbar-h, 0px) + 12px); width: auto; } }

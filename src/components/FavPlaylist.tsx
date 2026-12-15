@@ -26,7 +26,7 @@ const playable = (r: PlaylistRecord) => Boolean(r.video_id || r.release_id);
  * Playlist de la wantlist : on réécoute les disques mis de côté (extrait YouTube repéré sur Discogs) et on les achète d'un clic
  * (lien de l'annonce). Les disques sans extrait connu gardent leur lien d'achat, et un lien vers le live d'origine.
  */
-export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { records: PlaylistRecord[]; onBought: (r: PlaylistRecord, bought: boolean) => void; mixSlugs?: Record<string, string> }) {
+export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { records: PlaylistRecord[]; onBought?: (r: PlaylistRecord, bought: boolean) => void; mixSlugs?: Record<string, string> }) {
   const t = useT();
   const lang = useLang();
   const { consent } = useConsent();
@@ -225,7 +225,7 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { reco
               <div className="fav-actions">
                 {link && <a className="btn fav-buy" href={link} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")} ↗</a>}
                 {r.source_kind === "live" && r.source_id && <Link className="chip" href={`/live/${r.source_id}`}>{t("Réécouter le live", "Replay the live")}</Link>}
-                <button className={`chip${r.bought ? " is-selected" : ""}`} onClick={() => onBought(r, !r.bought)} aria-pressed={r.bought}>{r.bought ? t("Acheté", "Bought") : t("Acheté ?", "Bought?")}</button>
+                {onBought && <button className={`chip${r.bought ? " is-selected" : ""}`} onClick={() => onBought(r, !r.bought)} aria-pressed={r.bought}>{r.bought ? t("Acheté", "Bought") : t("Acheté ?", "Bought?")}</button>}
               </div>
             </li>
           );

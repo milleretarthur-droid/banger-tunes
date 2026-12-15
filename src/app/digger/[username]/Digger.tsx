@@ -10,6 +10,8 @@ import { useLang, useT } from "@/lib/i18n";
 import type { BacItem, ReleaseMedia } from "@/lib/discogs";
 import type { FavInput } from "@/components/FavoritesProvider";
 import FavoriteButton from "@/components/FavoriteButton";
+import FollowSeller from "@/components/FollowSeller";
+import PlaylistPicker from "@/components/PlaylistPicker";
 import { useBarFav } from "@/components/MobileBar";
 import BacFilters, { type FilterGroup } from "@/components/BacFilters";
 import { emptyFilters, facetCounts, filterCount, matchesItem, matchesMedia, needsMedia, verdict, FACETS, PRICE_BUCKETS, type FacetKey, type Filters } from "@/lib/bac-filters";
@@ -514,16 +516,18 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     const [lo, hi] = v.split("-").map(Number);
     return `${f(lo)} – ${f(hi)}`;
   };
-  const facetLabel = (k: FacetKey, v: string) => (k === "price" ? priceLabel(v) : v);
-  const facetTitles: Record<string, [string, string]> = { genre: ["Genre", "Genre"], style: ["Style", "Style"], format: ["Format", "Format"], desc: ["Description du format", "Format description"], year: ["Année", "Year"], price: ["Gamme de prix", "Price range"], cond: ["État", "Condition"] };
+  const rareLabel = (v: string) => (v === "few" ? t("Peu de collectionneurs", "Few collectors") : v === "wanted" ? t("Très recherché", "Highly wanted") : t("Rare et recherché", "Rare and wanted"));
+  const facetLabel = (k: FacetKey, v: string) => (k === "price" ? priceLabel(v) : k === "rare" ? rareLabel(v) : v);
+  const facetTitles: Record<string, [string, string]> = { genre: ["Genre", "Genre"], style: ["Style", "Style"], format: ["Format", "Format"], desc: ["Description du format", "Format description"], year: ["Année", "Year"], price: ["Gamme de prix", "Price range"], cond: ["État", "Condition"], rare: ["Rareté", "Rarity"] };
   const filterGroups: FilterGroup[] = FACETS.map((k) => {
     const list = [...counts[k].entries()];
     for (const sv of filters[k]) if (!list.some(([v]) => v === sv)) list.push([sv, 0]);
     const entries: [string, number][] =
-      k === "price" ? PRICE_BUCKETS.map((bk) => [bk, counts[k].get(bk) ?? 0] as [string, number]).filter(([bk, n]) => n > 0 || filters[k].includes(bk))
+      k === "rare" ? ["both", "wanted", "few"].map((rv) => [rv, counts[k].get(rv) ?? 0] as [string, number]).filter(([rv, n]) => n > 0 || filters[k].includes(rv))
+      : k === "price" ? PRICE_BUCKETS.map((bk) => [bk, counts[k].get(bk) ?? 0] as [string, number]).filter(([bk, n]) => n > 0 || filters[k].includes(bk))
       : k === "year" ? list.sort((x, y) => Number(y[0]) - Number(x[0]))
       : list.sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
-    return { key: k, title: t(...facetTitles[k]), entries, selected: filters[k], defaultOpen: k === "genre" || k === "style" || k === "format" };
+    return { key: k, title: t(...facetTitles[k]), entries, selected: filters[k], defaultOpen: k === "genre" || k === "style" || k === "format" || k === "rare" };
   });
   const activeChips: [FacetKey, string][] = [...FACETS.flatMap((k) => filters[k].map((v) => [k, v] as [FacetKey, string])), ...filters.tag.map((v) => ["tag", v] as [FacetKey, string])];
   const analysed = Object.values(media).filter((m) => m && typeof m === "object").length;
@@ -592,6 +596,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
         </div>
         {hasStage && (
           <div className="digger-meta">
+            {standalone && <FollowSeller seller={username} />}
             <span>{index + 1} / {total || items.length}</span>
           </div>
         )}
@@ -621,7 +626,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
         </div>
       )}
       {filterCount(filters) > 0 && genreStuck && <p className="hint">{t("Pas d'autre disque correspondant aux filtres dans la suite de ce bac pour l'instant.", "No more records matching the filters further down this crate for now.")}</p>}
-      <BacFilters open={filtersOpen} onClose={() => setFiltersOpen(false)} groups={filterGroups} onToggle={(k, v) => toggleFilter(k as FacetKey, v)} onClear={clearFilters} label={(k, v) => facetLabel(k as FacetKey, v)} note={t(`Genre et style : lus sur ${analysed} disques sur ${total || items.length}, la liste se complète toute seule.`, `Genre and style: read from ${analysed} of ${total || items.length} records, the list fills in on its own.`)} />
+      <BacFilters open={filtersOpen} onClose={() => setFiltersOpen(false)} groups={filterGroups} onToggle={(k, v) => toggleFilter(k as FacetKey, v)} onClear={clearFilters} label={(k, v) => facetLabel(k as FacetKey, v)} note={t(`Genre, style et rareté : lus sur ${analysed} disques sur ${total || items.length}, la liste se complète toute seule.`, `Genre, style and rarity: read from ${analysed} of ${total || items.length} records, the list fills in on its own.`)} />
 
       {loading && <p className="muted">{t("Chargement du bac…", "Loading the crate…")}</p>}
       {loadError && <p className="error">{errorText[loadError] ?? errorText.unavailable}</p>}
@@ -655,9 +660,12 @@ export default function Digger({ username, configured, radio, initialStyle, mini
               <div className="digger-head">
                 <div className="digger-head-text">
                   <h2 className="digger-title">{current.title}</h2>
-                  <p className="digger-details">{[current.artist, price, current.condition].filter(Boolean).join(" · ")}</p>
+                  <p className="digger-details">{[current.artist, price, current.condition, cm && typeof cm === "object" && cm.have != null && cm.want != null ? `Have ${cm.have.toLocaleString()} · Want ${cm.want.toLocaleString()}` : null].filter(Boolean).join(" · ")}</p>
                 </div>
-                {favFor(current, favVideo)}
+                <div className="digger-head-actions">
+                  {favFor(current, favVideo)}
+                  <PlaylistPicker item={favItem(current, favVideo)} />
+                </div>
               </div>
 
               <div className="digger-controls digger-controls-card">
