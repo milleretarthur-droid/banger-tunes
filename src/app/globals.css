@@ -1421,7 +1421,7 @@ body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
   .nav-explorer-desktop { display: none; }
   body.has-mbar { padding-bottom: var(--mbar-h); }
   .mbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; height: var(--mbar-h); padding-bottom: env(safe-area-inset-bottom); background: rgba(14, 14, 12, .97); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
-  .mbar-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: transparent; border: 0; color: var(--paper-dim); font: 600 11px "Inter", sans-serif; text-decoration: none; cursor: pointer; min-width: 0; }
+  .mbar-btn { flex: 1; height: 58px; align-self: flex-start; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: transparent; border: 0; color: var(--paper-dim); font: 600 11px "Inter", sans-serif; text-decoration: none; cursor: pointer; min-width: 0; }
   .mbar-btn b { font-size: 20px; font-weight: 400; line-height: 1; }
   .mbar-btn.on { color: var(--red); }
   .mbar-fav { width: 30px; height: 30px; font-size: 22px; background: transparent; border: 0; }
