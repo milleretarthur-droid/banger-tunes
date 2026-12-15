@@ -370,6 +370,22 @@ export default function Digger({ username, configured, radio, initialStyle, mini
   const viewingPlaying = index === playIdx;
   // Reprise / mise en arrière-plan : voir BackgroundDigger.
   const timeRef = useRef(snap0?.time ?? 0);
+  const [prog, setProg] = useState({ t: 0, d: 0 });
+  const progRef = useRef(prog);
+  progRef.current = prog;
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      try {
+        const tm = Math.floor(playerRef.current?.getCurrentTime?.() ?? 0);
+        const d = Math.floor(playerRef.current?.getDuration?.() ?? 0);
+        setProg((p) => (p.t === tm && p.d === d ? p : { t: tm, d }));
+      } catch {
+        /* ignoré */
+      }
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [playing]);
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => {
@@ -419,11 +435,15 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [standalone, myKey]);
   useEffect(() => {
-    if (apiRef) apiRef.current = { toggle: togglePlay, next: () => goRelease(1, true) };
+    if (apiRef)
+      apiRef.current = {
+        toggle: togglePlay,
+        next: () => goRelease(1, true),
+        prev: () => goRelease(-1),
+        gotoTrack: (i) => { setIndex(state.current.playIdx); setVIdx(i); },
+        seek: (sec) => { try { playerRef.current?.seekTo?.(sec, true); setProg({ t: sec, d: progRef.current.d }); } catch { /* ignoré */ } },
+      };
   });
-  useEffect(() => {
-    onInfo?.({ playing, title: playRec?.title ?? "", artist: playRec?.artist ?? "" });
-  }, [playing, playRec, onInfo]);
   useEffect(() => {
     if (!playerReady || !videoId || !playRec) return;
     const key = `${playRec.releaseId}:${videoId}`;
@@ -580,6 +600,25 @@ export default function Digger({ username, configured, radio, initialStyle, mini
     setBarFav(current ? favItem(current, favVideo) : null);
     return () => setBarFav(null);
   }, [barKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const infoKey = `${playing}|${prog.t}|${prog.d}|${vIdx}|${playIdx}|${pvideos.length}|${videoId ?? ""}`;
+  useEffect(() => {
+    if (!onInfo) return;
+    const queue: { artist: string; title: string }[] = [];
+    for (let i = playIdx + 1; i < items.length && queue.length < 4; i++) if (isShown(items[i], i)) queue.push({ artist: items[i].artist, title: items[i].title });
+    onInfo({
+      playing,
+      title: playRec?.title ?? "",
+      artist: playRec?.artist ?? "",
+      time: prog.t,
+      duration: prog.d,
+      tracks: pvideos.map((v) => v.title),
+      vIdx,
+      queue,
+      buyUrl: playRec?.url ?? null,
+      price: playRec ? money(playRec.price, playRec.currency, lang) : null,
+      fav: playRec ? favItem(playRec, videoId) : null,
+    });
+  }, [infoKey, playRec, onInfo]); // eslint-disable-line react-hooks/exhaustive-deps
   const rowVideo = (it: BacItem) => {
     const m = media[it.releaseId];
     return m && typeof m === "object" ? m.videos[0]?.id ?? null : null;
@@ -641,6 +680,12 @@ export default function Digger({ username, configured, radio, initialStyle, mini
                 <button type="button" className="btn" onClick={acceptMedia} disabled={!consentReady}>{t("Autoriser le lecteur YouTube", "Allow the YouTube player")}</button>
               </div>
             )}
+            {consent === "yes" && current && (
+              <>
+                <button type="button" className="digger-arrow digger-arrow-l" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")}>‹</button>
+                <button type="button" className="digger-arrow digger-arrow-r" onClick={() => { track("skip"); goRelease(1); }} aria-label={t("Disque suivant", "Next record")}>›</button>
+              </>
+            )}
             {consent === "yes" && !started && (
               <button className="digger-start" onClick={start} disabled={!videoId} aria-label={t("Lancer l'écoute", "Start listening")}>
                 <span className="digger-start-disc" aria-hidden />
@@ -648,6 +693,13 @@ export default function Digger({ username, configured, radio, initialStyle, mini
               </button>
             )}
           </div>
+
+          {consent === "yes" && started && prog.d > 0 && (
+            <div className="digger-prog">
+              <input type="range" min={0} max={Math.max(1, prog.d)} step={1} value={Math.min(prog.t, Math.max(1, prog.d))} onChange={(e) => { const x = Number(e.target.value); try { playerRef.current?.seekTo?.(x, true); } catch { /* ignoré */ } setProg((p) => ({ ...p, t: x })); }} style={{ ["--p" as string]: `${(prog.t / Math.max(1, prog.d)) * 100}%` }} aria-label={t("Progression", "Progress")} />
+              <span>{Math.floor(prog.t / 60)}:{String(prog.t % 60).padStart(2, "0")} / {Math.floor(prog.d / 60)}:{String(prog.d % 60).padStart(2, "0")}</span>
+            </div>
+          )}
 
           {current && (
             <div className="digger-card" onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
