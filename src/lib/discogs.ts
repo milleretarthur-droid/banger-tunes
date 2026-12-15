@@ -57,12 +57,15 @@ export type BacItem = {
   currency: string;
   condition: string | null;
   url: string;
+  /** Date de mise en vente (ISO), pour repérer les nouveautés d'un vendeur suivi. */
+  posted: string | null;
 };
 
 type RawListing = {
   id: number;
   status?: string;
   uri?: string;
+  posted?: string;
   condition?: string;
   price?: { value?: number; currency?: string };
   release?: { id?: number; artist?: string; title?: string; label?: string; year?: number; format?: string; description?: string };
@@ -93,6 +96,7 @@ export async function getInventory(username: string, page: number): Promise<{ to
       currency: str(l.price?.currency, 3) ?? "EUR",
       condition: str(l.condition, 60),
       url,
+      posted: typeof l.posted === "string" && !Number.isNaN(Date.parse(l.posted)) ? l.posted : null,
     });
   }
   return { total: data.pagination?.items ?? items.length, pages: data.pagination?.pages ?? 1, items };
@@ -103,6 +107,9 @@ export type ReleaseMedia = {
   tracks: { position: string; title: string }[];
   styles: string[];
   genres: string[];
+  /** Collectionneurs qui l'ont / le veulent (Discogs), pour repérer les disques rares et recherchés. */
+  have: number | null;
+  want: number | null;
 };
 
 const YT_ID = /^[\w-]{11}$/;
@@ -125,6 +132,7 @@ export async function getReleaseMedia(releaseId: number): Promise<ReleaseMedia> 
     tracklist?: { position?: string; title?: string }[];
     styles?: string[];
     genres?: string[];
+    community?: { have?: number; want?: number };
   }>(`/releases/${releaseId}`);
   const seen = new Set<string>();
   const videos: ReleaseMedia["videos"] = [];
@@ -140,5 +148,7 @@ export async function getReleaseMedia(releaseId: number): Promise<ReleaseMedia> 
     tracks: (d.tracklist ?? []).slice(0, 40).map((t) => ({ position: str(t.position, 8) ?? "", title: str(t.title, 120) ?? "" })).filter((t) => t.title),
     styles: (d.styles ?? []).filter((s) => typeof s === "string").slice(0, 6),
     genres: (d.genres ?? []).filter((s) => typeof s === "string").slice(0, 4),
+    have: typeof d.community?.have === "number" ? d.community.have : null,
+    want: typeof d.community?.want === "number" ? d.community.want : null,
   };
 }

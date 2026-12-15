@@ -48,6 +48,7 @@ function MobileBar({ fav }: { fav: FavInput | null }) {
     { href: "/digger", label: "Digger" },
     { href: "/radio", label: t("Radio", "Radio") },
     { href: "/favoris", label: t("Mes favoris", "My favourites") },
+    { href: "/suivis", label: t("Mes vendeurs", "My sellers") },
   ];
 
   return (

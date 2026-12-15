@@ -1,10 +1,10 @@
 import type { BacItem, ReleaseMedia } from "@/lib/discogs";
 
 /** Filtres du bac, comme sur Discogs : plusieurs valeurs dans une catégorie = « ou », plusieurs catégories = « et ». */
-export type FacetKey = "genre" | "style" | "format" | "desc" | "year" | "price" | "cond" | "tag";
+export type FacetKey = "genre" | "style" | "format" | "desc" | "year" | "price" | "cond" | "rare" | "tag";
 export type Filters = Record<FacetKey, string[]>;
-export const FACETS: FacetKey[] = ["genre", "style", "format", "desc", "year", "price", "cond"];
-export const emptyFilters = (): Filters => ({ genre: [], style: [], format: [], desc: [], year: [], price: [], cond: [], tag: [] });
+export const FACETS: FacetKey[] = ["genre", "style", "format", "desc", "year", "price", "cond", "rare"];
+export const emptyFilters = (): Filters => ({ genre: [], style: [], format: [], desc: [], year: [], price: [], cond: [], rare: [], tag: [] });
 export const filterCount = (f: Filters) => FACETS.reduce((n, k) => n + f[k].length, 0) + f.tag.length;
 
 export const PRICE_BUCKETS = ["0-5", "5-10", "10-15", "15-20", "20-40", "40+"] as const;
@@ -26,8 +26,21 @@ export function itemFacets(it: BacItem): Record<"format" | "desc" | "year" | "pr
   };
 }
 
-export function mediaFacets(m: ReleaseMedia): Record<"genre" | "style", string[]> {
-  return { genre: m.genres ?? [], style: m.styles ?? [] };
+export const RARE_FEW = "few"; // peu de collectionneurs
+export const RARE_WANTED = "wanted"; // très recherché
+export const RARE_BOTH = "both"; // rare et recherché
+const FEW = 100;
+
+/** Rareté d'après « ils l'ont / ils le veulent » de Discogs (indice, pas une preuve). */
+export function rareFacets(m: ReleaseMedia): string[] {
+  if (m.have == null || m.want == null) return [];
+  const few = m.have < FEW;
+  const wanted = m.want >= 50 && m.want >= m.have;
+  return [...(few ? [RARE_FEW] : []), ...(wanted ? [RARE_WANTED] : []), ...(few && wanted ? [RARE_BOTH] : [])];
+}
+
+export function mediaFacets(m: ReleaseMedia): Record<"genre" | "style" | "rare", string[]> {
+  return { genre: m.genres ?? [], style: m.styles ?? [], rare: rareFacets(m) };
 }
 
 const hasAny = (values: string[], wanted: string[]) => wanted.some((w) => values.some((v) => v.toLowerCase() === w.toLowerCase()));
@@ -41,13 +54,14 @@ export function matchesItem(it: BacItem, f: Filters, except?: FacetKey): boolean
   return true;
 }
 
-export const needsMedia = (f: Filters, except?: FacetKey) => (["genre", "style", "tag"] as FacetKey[]).some((k) => k !== except && f[k].length > 0);
+export const needsMedia = (f: Filters, except?: FacetKey) => (["genre", "style", "rare", "tag"] as FacetKey[]).some((k) => k !== except && f[k].length > 0);
 
 /** Les critères de genre et de style, lus sur la fiche du disque. */
 export function matchesMedia(m: ReleaseMedia, f: Filters, except?: FacetKey): boolean {
   const mf = mediaFacets(m);
   if (except !== "genre" && f.genre.length > 0 && !hasAny(mf.genre, f.genre)) return false;
   if (except !== "style" && f.style.length > 0 && !hasAny(mf.style, f.style)) return false;
+  if (except !== "rare" && f.rare.length > 0 && !hasAny(mf.rare, f.rare)) return false;
   if (f.tag.length > 0 && !hasAny([...mf.genre, ...mf.style], f.tag)) return false;
   return true;
 }
@@ -72,7 +86,7 @@ export function facetCounts(items: BacItem[], media: Record<number, ReleaseMedia
     }
     if (m && typeof m === "object") {
       const mf = mediaFacets(m);
-      for (const k of ["genre", "style"] as const) {
+      for (const k of ["genre", "style", "rare"] as const) {
         if (verdict(it, m, f, k) === "no") continue;
         for (const v of mf[k]) out[k].set(v, (out[k].get(v) ?? 0) + 1);
       }

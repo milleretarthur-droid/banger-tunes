@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/covers",
       "schedule": "15 4 * * *"
+    },
+    {
+      "path": "/api/cron/weekly-dig",
+      "schedule": "0 8 * * 6"
     }
   ]
 }
