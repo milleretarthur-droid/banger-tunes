@@ -1498,3 +1498,24 @@ body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
   body.has-mbar .bg-sheet { padding-bottom: calc(var(--mbar-h) + 150px); }
   body.has-mbar .bg-sheet { z-index: 69; }
 }
+
+/* Digger simplifié (lot 90) : une seule rangée d'actions, caddie = lien Discogs */
+.dg-link { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border: 1px solid var(--line); border-radius: 10px; color: var(--paper); background: var(--surface-raised); }
+.dg-link:hover { border-color: var(--paper-dim); }
+.dg-link .cart-ico { width: 20px; height: 20px; }
+.dg-link.dg-sm { width: 34px; height: 34px; border-radius: 8px; }
+.dg-link.dg-sm .cart-ico { width: 16px; height: 16px; }
+.digger-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.digger-actions .digger-buy { flex: 1; min-width: 0; text-align: center; }
+.digger-actions .fav-icon { width: 44px; height: 44px; font-size: 24px; flex: none; }
+.digger-head-price { font-size: 18px; white-space: nowrap; align-self: flex-start; }
+.digger-more { background: none; border: 0; color: var(--paper-dim); text-decoration: underline; font-size: 13px; padding: 8px 0; cursor: pointer; text-align: left; }
+.digger-crate-list li { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 700px) {
+  .digger-controls-desk, .digger-track { display: none; }
+}
+@media (min-width: 701px) { .digger-card .digger-controls-extra.digger-controls-desk { display: flex; } }
+@media (max-width: 700px) {
+  .digger-player { height: min(75vw, 34svh); }
+  .digger h1.display { font-size: 30px; line-height: 1; }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import DiscogsLink from "./DiscogsLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ConsentGate, useConsent } from "@/lib/consent";
@@ -196,6 +197,7 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { reco
             <button className="digger-ctl" onClick={() => void go(nextFrom(idx as number, -1))} aria-label={t("Disque précédent", "Previous record")}>⏮</button>
             <button className="digger-ctl" onClick={toggle} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{playing ? "❚❚" : "▶"}</button>
             <button className="digger-ctl" onClick={() => void go(nextFrom(idx as number, 1))} aria-label={t("Disque suivant", "Next record")}>⏭</button>
+            <DiscogsLink releaseId={cur.release_id} url={curLink} />
             {curLink && <a className="btn" href={curLink} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")}{cur.price != null ? ` · ${formatPrice(cur.price, lang)}` : ""} ↗</a>}
             <button className="btn-ghost" onClick={() => void go(null)}>{t("Arrêter", "Stop")}</button>
           </div>
@@ -223,6 +225,7 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { reco
                 </div>
               </div>
               <div className="fav-actions">
+                <DiscogsLink releaseId={r.release_id} url={link} className="dg-sm" />
                 {link && <a className="btn fav-buy" href={link} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")} ↗</a>}
                 {r.source_kind === "live" && r.source_id && <Link className="chip" href={`/live/${r.source_id}`}>{t("Réécouter le live", "Replay the live")}</Link>}
                 {onBought && <button className={`chip${r.bought ? " is-selected" : ""}`} onClick={() => onBought(r, !r.bought)} aria-pressed={r.bought}>{r.bought ? t("Acheté", "Bought") : t("Acheté ?", "Bought?")}</button>}

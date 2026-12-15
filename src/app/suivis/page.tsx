@@ -1,5 +1,6 @@
 "use client";
 
+import DiscogsLink from "@/components/DiscogsLink";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
@@ -104,6 +105,7 @@ export default function SuivisPage() {
                       </div>
                       <div className="fav-actions">
                         <FavoriteButton variant="icon" item={{ kind: "record", ref: it.url, title: `${it.artist} — ${it.title}`, subtitle: `Digger · ${f.seller}`, url: it.url, price: it.price, releaseId: it.releaseId, seller: f.seller }} />
+                        <DiscogsLink releaseId={it.releaseId} url={it.url} className="dg-sm" />
                         <a className="btn fav-buy" href={it.url} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")} ↗</a>
                       </div>
                     </div>
