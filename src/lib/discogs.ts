@@ -152,3 +152,9 @@ export async function getReleaseMedia(releaseId: number): Promise<ReleaseMedia> 
     want: typeof d.community?.want === "number" ? d.community.want : null,
   };
 }
+
+/** Numéro du disque d'une annonce vendeur (seul l'identifiant est utilisé, rien n'est conservé). */
+export async function getListingReleaseId(listingId: number): Promise<number | null> {
+  const d = await get<{ release?: { id?: number } }>(`/marketplace/listings/${listingId}`);
+  return typeof d.release?.id === "number" ? d.release.id : null;
+}
