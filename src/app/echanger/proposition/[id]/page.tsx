@@ -7,7 +7,7 @@ import { useSession } from "@/lib/useSession";
 import { useT } from "@/lib/i18n";
 import DiscogsLink from "@/components/DiscogsLink";
 import SwapVideo from "@/components/SwapVideo";
-import { REC_COLS, eur, type SwapProfile, type SwapProposal, type SwapRecord } from "@/lib/swap";
+import { REC_COLS, eur, recName, recSub, type SwapProfile, type SwapProposal, type SwapRecord } from "@/lib/swap";
 
 type Msg = { id: string; sender: string; body: string; created_at: string };
 type Item = { record_id: string; owner_id: string };
@@ -156,7 +156,7 @@ export default function PropositionPage({ params }: { params: Promise<{ id: stri
 function RecRow({ r }: { r: SwapRecord }) {
   return (
     <div className="swap-rec">
-      <div><strong>{r.title}</strong><br /><span className="muted">{r.artist} · {eur(r.value_eur)}</span></div>
+      <div><strong>{recName(r)}</strong><br /><span className="muted">{[recSub(r), eur(r.value_eur)].filter(Boolean).join(" · ")}</span></div>
       <div className="swap-actions"><DiscogsLink releaseId={r.release_id} className="dg-sm" /><SwapVideo releaseId={r.release_id} videoId={r.video_id} /></div>
     </div>
   );

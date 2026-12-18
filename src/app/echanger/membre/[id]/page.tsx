@@ -8,7 +8,7 @@ import { useSession } from "@/lib/useSession";
 import { useT } from "@/lib/i18n";
 import DiscogsLink from "@/components/DiscogsLink";
 import SwapVideo from "@/components/SwapVideo";
-import { REC_COLS, distanceKm, eur, type SwapProfile, type SwapRecord } from "@/lib/swap";
+import { REC_COLS, distanceKm, eur, recName, recSub, type SwapProfile, type SwapRecord } from "@/lib/swap";
 
 /** Bibliothèque d'un membre : on écoute ses disques, on coche ceux qu'on veut et ceux qu'on offre en échange, puis on propose. */
 export default function MembrePage({ params }: { params: Promise<{ id: string }> }) {
@@ -100,7 +100,7 @@ export default function MembrePage({ params }: { params: Promise<{ id: string }>
       <div className="swap-list">
         {theirs.map((r) => (
           <div key={r.id} className={`swap-card${get.has(r.id) ? " is-picked" : ""}`}>
-            <label className="swap-pick"><input type="checkbox" checked={get.has(r.id)} onChange={() => flip(get, setGet, r.id)} /><span><strong>{r.title}</strong><br /><span className="muted">{r.artist}{r.condition ? ` · ${r.condition}` : ""}</span></span><span>{eur(r.value_eur)}</span></label>
+            <label className="swap-pick"><input type="checkbox" checked={get.has(r.id)} onChange={() => flip(get, setGet, r.id)} /><span><strong>{recName(r)}</strong><br /><span className="muted">{[recSub(r), r.condition].filter(Boolean).join(" · ")}</span></span><span>{eur(r.value_eur)}</span></label>
             <div className="swap-actions"><DiscogsLink releaseId={r.release_id} className="dg-sm" /><SwapVideo releaseId={r.release_id} videoId={r.video_id} /></div>
           </div>
         ))}
@@ -110,7 +110,7 @@ export default function MembrePage({ params }: { params: Promise<{ id: string }>
       {mine.length === 0 ? <p className="muted">{t("Tu n'as aucun disque « à échanger ».", "You have no records marked “to swap”.")} <Link href="/echanger/bibliotheque">{t("Ajouter", "Add")}</Link></p> : (
         <div className="swap-list">
           {mine.map((r) => (
-            <label key={r.id} className={`swap-card swap-pick${give.has(r.id) ? " is-picked" : ""}`}><input type="checkbox" checked={give.has(r.id)} onChange={() => flip(give, setGive, r.id)} /><span><strong>{r.title}</strong><br /><span className="muted">{r.artist}</span></span><span>{eur(r.value_eur)}</span></label>
+            <label key={r.id} className={`swap-card swap-pick${give.has(r.id) ? " is-picked" : ""}`}><input type="checkbox" checked={give.has(r.id)} onChange={() => flip(give, setGive, r.id)} /><span><strong>{recName(r)}</strong><br /><span className="muted">{recSub(r)}</span></span><span>{eur(r.value_eur)}</span></label>
           ))}
         </div>
       )}

@@ -94,7 +94,7 @@ export default function EchangerPage() {
                 {m.match > 0 ? <span className="swap-tag swap-tag-on">{t("Match", "Match")} · {m.match}</span> : m.km !== null && <span className="swap-tag">{m.km} km</span>}
               </div>
               <div className="muted">{m.swaps.length} {t("disque(s) à échanger", "record(s) to swap")}</div>
-              <div className="swap-peek">{m.swaps.slice(0, 3).map((r) => <span key={r.id} className="chip">{r.artist} – {r.title}</span>)}{m.swaps.length > 3 && <span className="chip">+{m.swaps.length - 3}</span>}</div>
+              <div className="swap-peek">{m.swaps.slice(0, 3).map((r) => <span key={r.id} className="chip">{[r.artist, r.title].filter(Boolean).join(" – ")}</span>)}{m.swaps.length > 3 && <span className="chip">+{m.swaps.length - 3}</span>}</div>
             </Link>
           ))}
         </div>
