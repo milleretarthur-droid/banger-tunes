@@ -1519,3 +1519,31 @@ body:has(.digger-buybar) .site-footer { padding-bottom: 120px; }
   .digger-player { height: min(75vw, 34svh); }
   .digger h1.display { font-size: 30px; line-height: 1; }
 }
+
+/* Swap de vinyles (lot 92) */
+.swap-modes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.swap-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.swap-card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; color: var(--paper); }
+a.swap-card:hover { border-color: var(--paper-dim); }
+.swap-card.is-picked { border-color: var(--gold); }
+.swap-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.swap-tag { font-size: 11px; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; color: var(--paper-dim); white-space: nowrap; }
+.swap-tag-on { background: var(--gold); border-color: var(--gold); color: #0e0e0c; }
+.swap-peek, .swap-actions, .swap-tracks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.swap-pick { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; cursor: pointer; }
+.swap-pick input { width: 20px; height: 20px; }
+.swap-h { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--paper-dim); margin: 22px 0 6px; }
+.swap-summary { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 18px 0 8px; display: grid; gap: 6px; }
+.swap-summary > div { display: flex; justify-content: space-between; gap: 10px; }
+.swap-balance { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 12px; }
+.swap-rec { border-top: 1px solid var(--line); padding: 8px 0; }
+.swap-video-box { flex-basis: 100%; margin-top: 8px; }
+.swap-frame { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
+.swap-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.swap-thread { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.swap-msg { max-width: 85%; background: var(--surface); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.swap-msg p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.swap-msg-me { align-self: flex-end; background: #2b1814; }
+.swap-compose { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
+.swap-compose textarea { flex: 1; }
+.swap-add { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
