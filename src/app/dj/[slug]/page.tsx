@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import FollowButton from "@/components/FollowButton";
+import BackButton from "@/components/BackButton";
+import { PinIcon } from "@/components/Icons";
 import { LiveCard } from "@/components/LiveCard";
 import { MixCard } from "@/components/MixCard";
 import { parseSellerUsername } from "@/lib/discogs-url";
@@ -41,6 +43,7 @@ export default async function DjPage({ params }: Props) {
 
   return (
     <div className="section dj-page">
+      <BackButton fallback="/explorer" />
       <div className="dj-layout">
         <div className="dj-main">
           <p className="panel-label">{dj.kind === "store" ? t("Magasin de vinyles", "Record shop") : "DJ"}</p>
@@ -49,19 +52,19 @@ export default async function DjPage({ params }: Props) {
             {[dj.genre, dj.city].filter(Boolean).join(" · ")}
           </p>
           {dj.kind === "store" && dj.address && (
-            <p className="muted" style={{ margin: "-8px 0 16px" }}>📍 {dj.address}</p>
+            <p className="muted" style={{ margin: "-8px 0 16px" }}><PinIcon /> {dj.address}</p>
           )}
-          <div className="control-meta" style={{ marginBottom: 12 }}>
-            <FollowButton djId={dj.id} djName={dj.name} className="btn" />
+          <div className="control-meta dj-actions" style={{ marginBottom: 12 }}>
+            {seller && (
+              <Link className="btn dj-primary" href={`/digger/${encodeURIComponent(seller)}`}>
+                ▶ {t("Écouter le bac", "Listen to the crate")}
+              </Link>
+            )}
+            <FollowButton djId={dj.id} djName={dj.name} className={seller ? "btn-ghost" : "btn"} />
             {discogs && (
               <a className="btn-ghost" href={discogs} target="_blank" rel="noopener noreferrer">
                 {t("Boutique en ligne", "Online shop")} ↗
               </a>
-            )}
-            {seller && (
-              <Link className="btn-ghost" href={`/digger/${encodeURIComponent(seller)}`}>
-                ▶ {t("Écouter le bac", "Listen to the crate")}
-              </Link>
             )}
           </div>
 
@@ -72,14 +75,12 @@ export default async function DjPage({ params }: Props) {
             </section>
           )}
 
-          <section className="dj-section">
-            <h2 className="display">{t("À venir", "Coming up")}</h2>
-            {aVenir.length > 0 ? (
+          {aVenir.length > 0 && (
+            <section className="dj-section">
+              <h2 className="display">{t("À venir", "Coming up")}</h2>
               <div className="grid">{aVenir.map((l) => <LiveCard key={l.id} live={l} lang={lang} />)}</div>
-            ) : (
-              <p className="empty">{t("Aucun live programmé. Suis ce profil pour être prévenu.", "No lives scheduled. Follow this profile to get notified.")}</p>
-            )}
-          </section>
+            </section>
+          )}
 
           {mixes.length > 0 && (
             <section className="dj-section">
@@ -88,16 +89,19 @@ export default async function DjPage({ params }: Props) {
             </section>
           )}
 
-          <section className="dj-section">
-            <h2 className="display">Replays</h2>
-            {replays.length > 0 ? (
+          {replays.length > 0 && (
+            <section className="dj-section">
+              <h2 className="display">Replays</h2>
               <div className="grid">{replays.map((l) => <LiveCard key={l.id} live={l} lang={lang} />)}</div>
-            ) : (
-              <p className="empty">{t("Les lives terminés apparaîtront ici, à réécouter avec leur tracklist.", "Past lives will appear here, to replay with their tracklist.")}</p>
-            )}
-          </section>
+            </section>
+          )}
+
+          {enCours.length === 0 && aVenir.length === 0 && (
+            <p className="muted dj-quiet">{t("Aucun live prévu. Suis ce DJ pour être prévenu du prochain.", "No live planned. Follow this DJ to get notified of the next one.")}</p>
+          )}
         </div>
 
+        {(dj.bio || photo) && (
         <aside className="dj-aside" aria-label={t("Présentation", "About")}>
           <div className="about-card">
             {photo ? (
@@ -108,10 +112,11 @@ export default async function DjPage({ params }: Props) {
             )}
             <div className="about-text">
               <h2 className="about-title">{t("À propos", "About")}</h2>
-              <p>{dj.bio ?? t("Ce profil n'a pas encore de présentation.", "This profile has no introduction yet.")}</p>
+              {dj.bio && <p>{dj.bio}</p>}
             </div>
           </div>
         </aside>
+        )}
       </div>
     </div>
   );

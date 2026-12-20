@@ -1,5 +1,7 @@
 "use client";
 
+import BackButton from "@/components/BackButton";
+
 import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +12,7 @@ import DiscogsLink from "@/components/DiscogsLink";
 import SwapVideo from "@/components/SwapVideo";
 import { REC_COLS, distanceKm, eur, recName, recSub, type SwapProfile, type SwapRecord } from "@/lib/swap";
 
-/** Bibliothèque d'un membre : on écoute ses disques, on coche ceux qu'on veut et ceux qu'on offre en échange, puis on propose. */
+/** Bibliothèque d'un membre : on écoute ses disques, on coche ceux qu'on veut et ceux qu'on offre en retour, puis on propose. */
 export default function MembrePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useT();
@@ -62,8 +64,8 @@ export default function MembrePage({ params }: { params: Promise<{ id: string }>
     const sb = getSupabase();
     if (!sb || !uid) return;
     if (get.size === 0) return setErr(t("Coche au moins un disque que tu veux recevoir.", "Tick at least one record you want to receive."));
-    if (give.size === 0) return setErr(t("Coche au moins un de tes disques à offrir en échange.", "Tick at least one of your records to offer."));
-    if (!canHand && !canShip) return setErr(t("Vos modes d'échange ne correspondent pas (ville ou envoi).", "Your swap modes don't match (city or shipping)."));
+    if (give.size === 0) return setErr(t("Coche au moins un de tes disques à offrir en retour.", "Tick at least one of your records to offer."));
+    if (!canHand && !canShip) return setErr(t("Vos modes de swap ne correspondent pas (ville ou envoi).", "Your swap modes don't match (city or shipping)."));
     setBusy(true);
     setErr(null);
     const { data: p, error } = await sb.from("swap_proposals").insert({ to_user: id, handover }).select("id").single();
@@ -87,16 +89,17 @@ export default function MembrePage({ params }: { params: Promise<{ id: string }>
   if (!ready || other === undefined) return <div className="fav-page muted">{t("Chargement…", "Loading…")}</div>;
   if (!session) return <div className="fav-page"><p className="muted">{t("Connecte-toi pour voir cette bibliothèque.", "Log in to see this library.")}</p><Link className="btn" href={`/connexion?next=/echanger/membre/${id}`}>{t("Se connecter", "Log in")}</Link></div>;
   if (!other) return <div className="fav-page"><p className="muted">{t("Ce membre n'existe pas ou n'a pas de bibliothèque.", "This member doesn't exist or has no library.")}</p><Link href="/echanger">← {t("Swapper", "Swap")}</Link></div>;
-  if (!me) return <div className="fav-page"><p className="muted">{t("Crée d'abord ton profil d'échange.", "Create your swap profile first.")}</p><Link className="btn" href="/echanger">{t("Créer mon profil", "Create my profile")}</Link></div>;
+  if (!me) return <div className="fav-page"><p className="muted">{t("Crée d'abord ton profil Swapper.", "Create your swap profile first.")}</p><Link className="btn" href="/echanger">{t("Créer mon profil", "Create my profile")}</Link></div>;
   if (id === uid) return <div className="fav-page"><p className="muted">{t("C'est ta propre bibliothèque.", "This is your own library.")}</p><Link className="btn" href="/echanger/bibliotheque">{t("Ma bibliothèque", "My library")}</Link></div>;
 
   return (
     <div className="fav-page">
       <p className="hint"><Link href="/echanger">← {t("Swapper", "Swap")}</Link></p>
+      <BackButton fallback="/echanger" />
       <h1 className="display">{other.display_name}</h1>
       <p className="muted">{other.city ?? "—"}{km !== null ? ` · ${km} km` : ""} · {other.meet_local ? t("main propre", "in person") : ""}{other.meet_local && other.ship_europe ? " · " : ""}{other.ship_europe ? t("envoi Europe", "ships in Europe") : ""}</p>
 
-      <h2 className="swap-h">{t("Ses disques à échanger", "Records to swap")} · {theirs.length}</h2>
+      <h2 className="swap-h">{t("Ses disques à swapper", "Records to swap")} · {theirs.length}</h2>
       <div className="swap-list">
         {theirs.map((r) => (
           <div key={r.id} className={`swap-card${get.has(r.id) ? " is-picked" : ""}`}>
@@ -107,7 +110,7 @@ export default function MembrePage({ params }: { params: Promise<{ id: string }>
       </div>
 
       <h2 className="swap-h">{t("Mes disques à offrir", "My records to offer")} · {mine.length}</h2>
-      {mine.length === 0 ? <p className="muted">{t("Tu n'as aucun disque « à échanger ».", "You have no records marked “to swap”.")} <Link href="/echanger/bibliotheque">{t("Ajouter", "Add")}</Link></p> : (
+      {mine.length === 0 ? <p className="muted">{t("Tu n'as aucun disque « à swapper ».", "You have no records marked “to swap”.")} <Link href="/echanger/bibliotheque">{t("Ajouter", "Add")}</Link></p> : (
         <div className="swap-list">
           {mine.map((r) => (
             <label key={r.id} className={`swap-card swap-pick${give.has(r.id) ? " is-picked" : ""}`}><input type="checkbox" checked={give.has(r.id)} onChange={() => flip(give, setGive, r.id)} /><span><strong>{recName(r)}</strong><br /><span className="muted">{recSub(r)}</span></span><span>{eur(r.value_eur)}</span></label>
@@ -128,7 +131,7 @@ export default function MembrePage({ params }: { params: Promise<{ id: string }>
       </div>
       <div className="field"><label htmlFor="sw-msg">{t("Message (facultatif)", "Message (optional)")}</label><textarea id="sw-msg" rows={3} maxLength={1000} value={msg} onChange={(e) => setMsg(e.target.value)} /></div>
       {err && <p className="error" role="alert">{err}</p>}
-      <button type="button" className="btn" disabled={busy} onClick={() => void propose()} style={{ marginTop: 10 }}>{t("Proposer l'échange", "Propose the swap")}</button>
+      <button type="button" className="btn" disabled={busy} onClick={() => void propose()} style={{ marginTop: 10 }}>{t("Proposer le swap", "Propose the swap")}</button>
     </div>
   );
 }

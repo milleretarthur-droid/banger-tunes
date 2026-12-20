@@ -1,5 +1,6 @@
 "use client";
 
+import { BellIcon, FilterIcon } from "@/components/Icons";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { LiveCard } from "@/components/LiveCard";
@@ -125,7 +126,7 @@ export default function ExplorerView({ lives, mixes = [], initialTypes = [] }: {
 
   return (
     <div className="section">
-      <h1 className="display" style={{ fontSize: "clamp(34px,5vw,56px)", marginBottom: 6 }}>{t("Écouter", "Listen")}</h1>
+      <h1 className="display" style={{ fontSize: "clamp(34px,5vw,56px)", marginBottom: 6 }}>{t("Explorer", "Explore")}</h1>
 
       <input
         className="explorer-search"
@@ -135,26 +136,42 @@ export default function ExplorerView({ lives, mixes = [], initialTypes = [] }: {
         onChange={(e) => setQ(e.target.value)}
         aria-label={t("Rechercher", "Search")}
       />
-      <div className="digger-filterbar" role="group" aria-label={t("Filtres", "Filters")}>
-        <button className={`chip${total > 0 ? " is-selected" : ""}`} onClick={() => setOpen(true)}>
-          ⚙ {t("Filtres", "Filters")}{total > 0 && <b>{total}</b>}
+      <div className="explorer-toolbar">
+        <button className={`chip explorer-filter-btn${total > 0 ? " is-selected" : ""}`} onClick={() => setOpen(true)}>
+          <FilterIcon /> {t("Filtres", "Filters")}{total > 0 && <b>{total}</b>}
         </button>
-        {FACETS.flatMap((k) => sel[k].map((v) => (
-          <button key={`${k}:${v}`} className="chip is-selected" onClick={() => toggle(k, v)} aria-label={`${t("Retirer", "Remove")} ${label(k, v)}`}>{label(k, v)} ✕</button>
-        )))}
-        {total > 0 && <button className="chip" onClick={clear}>{t("Tout effacer", "Clear all")}</button>}
-      </div>
-      <BacFilters open={open} onClose={() => setOpen(false)} groups={groups} onToggle={toggle} onClear={clear} label={label} />
-
-      <div className="explorer-bar">
-        <p className="muted">
-          {filtered.length + filteredMixes.length} {t("résultat", "result")}{filtered.length + filteredMixes.length > 1 ? "s" : ""}
-        </p>
         <div className="tabs" style={{ marginBottom: 0 }}>
           <button className={`tab${view === "liste" ? " is-active" : ""}`} onClick={() => setView("liste")}>{t("Liste", "List")}</button>
           <button className={`tab${view === "carte" ? " is-active" : ""}`} onClick={() => setView("carte")}>{t("Carte", "Map")}</button>
         </div>
       </div>
+      {total > 0 && (
+        <div className="digger-filterbar" role="group" aria-label={t("Filtres actifs", "Active filters")}>
+          {FACETS.flatMap((k) => sel[k].map((v) => (
+            <button key={`${k}:${v}`} className="chip is-selected" onClick={() => toggle(k, v)} aria-label={`${t("Retirer", "Remove")} ${label(k, v)}`}>{label(k, v)} ✕</button>
+          )))}
+          <button className="chip" onClick={clear}>{t("Tout effacer", "Clear all")}</button>
+        </div>
+      )}
+      <BacFilters open={open} onClose={() => setOpen(false)} groups={groups} onToggle={toggle} onClear={clear} label={label} />
+
+      <div className="explorer-layout">
+        <aside className="explorer-side" aria-label={t("Filtres", "Filters")}>
+          {groups.filter((g) => g.entries.length > 0).map((g) => (
+            <div key={g.key} className="explorer-side-group">
+              <div className="mono-label">{g.title}</div>
+              <div className="explorer-side-chips">
+                {g.entries.slice(0, 10).map(([v, n]) => (
+                  <button key={v} className={`chip${g.selected.includes(v) ? " is-selected" : ""}`} aria-pressed={g.selected.includes(v)} onClick={() => toggle(g.key, v)}>{label(g.key, v)}<span className="chip-n">{n}</span></button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </aside>
+        <div className="explorer-main">
+      <p className="mono-label" style={{ margin: "14px 0 4px" }}>
+        {filtered.length + filteredMixes.length} {t("résultat", "result")}{filtered.length + filteredMixes.length > 1 ? "s" : ""}
+      </p>
 
       {view === "carte" && (
         <>
@@ -195,6 +212,15 @@ export default function ExplorerView({ lives, mixes = [], initialTypes = [] }: {
       ) : (
         <p className="empty">{t("Rien ne correspond à ta recherche.", "Nothing matches your search.")}</p>
       )}
+      {filtered.length === 0 && (
+        <div className="empty-card">
+          <strong>{t("Aucun live en ce moment.", "No live right now.")}</strong>
+          <p>{t("Active l'alerte : tu reçois un message quand un DJ ou un magasin passe en direct.", "Turn on the alert: you get a message when a DJ or a shop goes live.")}</p>
+          <Link className="btn-ghost" href="/alertes"><BellIcon /> {t("Être prévenu", "Get notified")}</Link>
+        </div>
+      )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Digger from "@/app/digger/[username]/Digger";
 import { useT } from "@/lib/i18n";
+import { RadioIcon } from "@/components/Icons";
 import type { PublishedCrate } from "@/lib/crates";
 
 /** Le Digger de l'accueil : on choisit un bac publié par un DJ ou un magasin, et l'écoute démarre ici, en version compacte. */
@@ -24,7 +25,7 @@ export default function HomeDigger({ crates, configured, headless = false }: { c
         </div>
         <div className="digger-promo-actions">
           <Link className="btn" href="/digger">{t("Tous les bacs", "All crates")}</Link>
-          <Link className="btn-ghost" href="/radio">📻 {t("Radio de bacs", "Crate radio")}</Link>
+          <Link className="btn-ghost" href="/radio"><RadioIcon /> {t("Radio de bacs", "Crate radio")}</Link>
         </div>
       </div>
       )}

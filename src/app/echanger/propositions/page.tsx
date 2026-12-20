@@ -1,5 +1,7 @@
 "use client";
 
+import BackButton from "@/components/BackButton";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
@@ -32,8 +34,9 @@ export default function PropositionsPage() {
   return (
     <div className="fav-page">
       <p className="hint"><Link href="/echanger">← {t("Swapper", "Swap")}</Link></p>
-      <h1 className="display">{t("Mes échanges", "My swaps")}</h1>
-      {rows === null ? <p className="muted">{t("Chargement…", "Loading…")}</p> : rows.length === 0 ? <p className="muted">{t("Aucun échange pour l'instant.", "No swaps yet.")}</p> : (
+      <BackButton fallback="/echanger" />
+      <h1 className="display">{t("Mes swaps", "My swaps")}</h1>
+      {rows === null ? <p className="muted">{t("Chargement…", "Loading…")}</p> : rows.length === 0 ? <p className="muted">{t("Aucun swap pour l'instant.", "No swaps yet.")}</p> : (
         <div className="swap-list">
           {rows.map((p) => (
             <Link key={p.id} href={`/echanger/proposition/${p.id}`} className="swap-card">

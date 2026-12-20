@@ -94,7 +94,17 @@ export default function ConnexionPage() {
   }
 
   return (
-    <div className="regie auth-box">
+    <div className="regie auth-wrap">
+      <aside className="auth-benefits" aria-label={t("Pourquoi un compte", "Why an account")}>
+        <p className="mono-label" style={{ color: "var(--red)" }}>Banger Tunes</p>
+        <h2 className="display">{t("Garde tout ce que tu écoutes.", "Keep everything you listen to.")}</h2>
+        <ul>
+          <li><strong>{t("Favoris et playlists", "Favourites and playlists")}</strong><span>{t("Retrouve les lives, mixes et disques qui t'ont plu.", "Find the lives, mixes and records you liked.")}</span></li>
+          <li><strong>Wantlist</strong><span>{t("Sois prévenu quand un disque cherché passe en live.", "Get notified when a record you want is played live.")}</span></li>
+          <li><strong>Swapper</strong><span>{t("Échange des vinyles avec d'autres collectionneurs.", "Swap vinyl with other collectors.")}</span></li>
+        </ul>
+      </aside>
+      <div className="auth-box">
       <h1 className="display">{mode === "login" ? t("Connexion", "Log in") : t("Créer un compte", "Create an account")}</h1>
       <p className="muted" style={{ marginBottom: 24 }}>
         {t("Écouter les lives reste gratuit, sans compte. Un compte gratuit garde tes favoris et ta wantlist de disques ; les DJ et les magasins l'utilisent aussi pour publier leurs lives.", "Listening to lives is free, no account needed. A free account keeps your favourites and your wantlist of records; DJs and record shops also use it to publish their lives.")}
@@ -158,6 +168,7 @@ export default function ConnexionPage() {
         {error && <p className="error">{error}</p>}
         {info && <p className="info">{info}</p>}
       </form>
+      </div>
     </div>
   );
 }

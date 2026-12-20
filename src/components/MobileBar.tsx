@@ -1,34 +1,35 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n";
-import FavoriteButton from "./FavoriteButton";
+import { useSession } from "@/lib/useSession";
+import LangSwitch from "./LangSwitch";
+import { DiggerIcon, ExploreIcon, MenuIcon, RadioIcon, SwapIcon } from "./Icons";
 import type { FavInput } from "./FavoritesProvider";
 
-/** Une page (le Digger, la radio) peut proposer « Favori » dans la barre du bas du mobile. */
+/** Conservé pour les pages qui appelaient « Favori dans la barre du bas » : la barre est maintenant la même partout, le ♡ vit dans la page. */
 const BarCtx = createContext<(item: FavInput | null) => void>(() => {});
 export const useBarFav = () => useContext(BarCtx);
 
 export function MobileBarProvider({ children }: { children: ReactNode }) {
-  const [fav, setFav] = useState<FavInput | null>(null);
-  const set = useCallback((item: FavInput | null) => setFav(item), []);
+  const set = useCallback((_item: FavInput | null) => {}, []);
   return (
     <BarCtx.Provider value={set}>
       {children}
-      <MobileBar fav={fav} />
+      <MobileBar />
     </BarCtx.Provider>
   );
 }
 
 const HIDDEN = ["/regie", "/admin", "/connexion"];
 
-/** Barre du bas sur mobile : Retour (ou Explorer), actions de la page, Menu. */
-function MobileBar({ fav }: { fav: FavInput | null }) {
+/** Barre du bas sur mobile : cinq onglets identiques sur toutes les pages (Explorer, Digger, Radio, Swapper, Menu). */
+function MobileBar() {
   const t = useT();
   const path = usePathname() || "/";
-  const router = useRouter();
+  const { session } = useSession();
   const [menu, setMenu] = useState(false);
   useEffect(() => setMenu(false), [path]);
   useEffect(() => {
@@ -37,19 +38,19 @@ function MobileBar({ fav }: { fav: FavInput | null }) {
   }, [path]);
   if (HIDDEN.some((p) => path.startsWith(p))) return null;
 
-  const home = path === "/";
-  const back = () => (window.history.length > 1 ? router.back() : router.push("/"));
   const is = (p: string) => path === p || path.startsWith(p + "/");
+  const tabs = [
+    { href: "/explorer", label: t("Explorer", "Explore"), on: is("/explorer") || is("/lives") || is("/live") || is("/mixes") || is("/mix") || is("/dj"), icon: <ExploreIcon className="mbar-ic" /> },
+    { href: "/digger", label: "Digger", on: is("/digger"), icon: <DiggerIcon className="mbar-ic" /> },
+    { href: "/radio", label: "Radio", on: is("/radio"), icon: <RadioIcon className="mbar-ic" /> },
+    { href: "/echanger", label: "Swapper", on: is("/echanger"), icon: <SwapIcon className="mbar-ic" /> },
+  ];
   const links: { href: string; label: string }[] = [
     { href: "/", label: t("Accueil", "Home") },
-    { href: "/explorer?type=live", label: "Lives" },
-    { href: "/explorer?type=replay", label: "Replays" },
-    { href: "/explorer?type=mix", label: "Mix" },
-    { href: "/digger", label: "Digger" },
-    { href: "/radio", label: t("Radio", "Radio") },
     { href: "/favoris", label: t("Mes favoris", "My favourites") },
     { href: "/suivis", label: t("Mes vendeurs", "My sellers") },
-    { href: "/echanger", label: t("Swapper", "Swap") },
+    { href: session ? "/compte" : "/connexion", label: session ? t("Mon compte", "My account") : t("Connexion", "Log in") },
+    { href: "/aide", label: t("Aide", "Help") },
   ];
 
   return (
@@ -60,26 +61,15 @@ function MobileBar({ fav }: { fav: FavInput | null }) {
             {links.map((l) => (
               <Link key={l.href} href={l.href} role="menuitem" onClick={() => setMenu(false)}>{l.label}</Link>
             ))}
+            <div className="mbar-lang"><span>{t("Langue", "Language")}</span><LangSwitch /></div>
           </div>
         </div>
       )}
       <nav className="mbar" aria-label={t("Navigation", "Navigation")}>
-        {home ? (
-          <Link href="/explorer" className="mbar-btn"><b aria-hidden>◎</b>{t("Explorer", "Explore")}</Link>
-        ) : (
-          <button type="button" className="mbar-btn" onClick={back}><b aria-hidden>‹</b>{t("Retour", "Back")}</button>
-        )}
-        {fav ? (
-          <span className="mbar-btn"><FavoriteButton item={fav} variant="icon" className="mbar-fav" /><span className="mbar-lab">{t("Favori", "Favourite")}</span></span>
-        ) : (
-          <Link href="/digger" className={`mbar-btn${is("/digger") ? " on" : ""}`}><b aria-hidden>♪</b>Digger</Link>
-        )}
-        {home ? (
-          <Link href="/favoris" className="mbar-btn"><b aria-hidden>♡</b>{t("Favoris", "Favourites")}</Link>
-        ) : (
-          <Link href="/explorer" className={`mbar-btn${is("/explorer") ? " on" : ""}`}><b aria-hidden>◎</b>{t("Explorer", "Explore")}</Link>
-        )}
-        <button type="button" className={`mbar-btn${menu ? " on" : ""}`} aria-expanded={menu} onClick={() => setMenu((v) => !v)}><b aria-hidden>☰</b>Menu</button>
+        {tabs.map((x) => (
+          <Link key={x.href} href={x.href} className={`mbar-btn${x.on ? " on" : ""}`} aria-current={x.on ? "page" : undefined}>{x.icon}<span className="mbar-lab">{x.label}</span></Link>
+        ))}
+        <button type="button" className={`mbar-btn${menu ? " on" : ""}`} aria-expanded={menu} onClick={() => setMenu((v) => !v)}><MenuIcon className="mbar-ic" /><span className="mbar-lab">Menu</span></button>
       </nav>
     </>
   );

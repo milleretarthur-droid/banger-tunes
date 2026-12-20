@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { useT } from "@/lib/i18n";
+import { HeartIcon } from "@/components/Icons";
 
 /** Bouton « Suivre » d'un vendeur Discogs. Visiter le bac d'un vendeur suivi remet à zéro ses nouveautés. */
 export default function FollowSeller({ seller }: { seller: string }) {
@@ -33,7 +34,7 @@ export default function FollowSeller({ seller }: { seller: string }) {
   }, [userId, name]);
 
   if (ready && !session) {
-    return <Link className="chip" href={`/connexion?mode=inscription&next=${encodeURIComponent(path || "/")}`}>♡ {t("Suivre", "Follow")}</Link>;
+    return <Link className="chip" href={`/connexion?mode=inscription&next=${encodeURIComponent(path || "/")}`}><HeartIcon /> {t("Suivre", "Follow")}</Link>;
   }
   async function toggle() {
     const sb = getSupabase();
@@ -50,7 +51,7 @@ export default function FollowSeller({ seller }: { seller: string }) {
   return (
     <>
       <button type="button" className={`chip${on ? " is-selected" : ""}`} aria-pressed={Boolean(on)} onClick={toggle}>
-        {on ? "♥" : "♡"} {on ? t("Suivi", "Following") : t("Suivre", "Follow")}
+        <HeartIcon on={Boolean(on)} /> {on ? t("Suivi", "Following") : t("Suivre", "Follow")}
       </button>
       {err && <span className="error" role="alert">{err}</span>}
     </>

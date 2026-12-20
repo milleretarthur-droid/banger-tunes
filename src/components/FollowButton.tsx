@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useT } from "@/lib/i18n";
+import { BellIcon } from "@/components/Icons";
 
 type Props = { djId: string; djSlug?: string; djName?: string; className?: string; label?: string };
 
@@ -65,7 +66,7 @@ export default function FollowButton({ djId, djName, className = "btn-ghost", la
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
-        {label ?? t("🔔 Être prévenu", "🔔 Get notified")}
+        {label ?? <><BellIcon /> {t("Être prévenu", "Get notified")}</>}
       </button>
       <dialog ref={dialogRef} className="modal" onClose={close} onClick={(e) => e.target === dialogRef.current && close()}>
         <div className="modal-body">

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useFavorites, type FavInput } from "./FavoritesProvider";
+import { HeartIcon } from "./Icons";
 
 /** Cœur : met un live, un mix ou un disque en favori (wantlist pour un disque). Sans compte, mène à l'inscription. */
 export default function FavoriteButton({ item, variant = "pill", className = "" }: { item: FavInput; variant?: "pill" | "icon"; className?: string }) {
@@ -19,8 +20,8 @@ export default function FavoriteButton({ item, variant = "pill", className = "" 
     : on ? t("Dans mes favoris", "In my favourites") : t("Favori", "Favourite");
   const hint = record ? t("Ajouter à ma wantlist", "Add to my wantlist") : t("Ajouter à mes favoris", "Add to my favourites");
   const cls = `fav-btn fav-${variant}${on ? " is-on" : ""} ${className}`.trim();
-  const heart = on ? "♥" : "♡";
-  const body = variant === "icon" ? <span aria-hidden>{heart}</span> : <><span aria-hidden>{heart}</span> {label}</>;
+  const heart = <HeartIcon on={on} />;
+  const body = variant === "icon" ? <span aria-hidden className="fav-ico">{heart}</span> : <><span aria-hidden className="fav-ico">{heart}</span> {label}</>;
 
   if (ready && !loggedIn) {
     return (

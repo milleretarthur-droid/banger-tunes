@@ -6,7 +6,7 @@ import { clientIp, tooManyRequests } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
-/** Prévient par e-mail l'autre membre d'un échange (nouvelle proposition, nouveau message, changement d'état). Aucun contenu de message n'est envoyé. */
+/** Prévient par e-mail l'autre membre d'un swap (nouvelle proposition, nouveau message, changement d'état). Aucun contenu de message n'est envoyé. */
 export async function POST(req: Request) {
   if (tooManyRequests(clientIp(req), 20)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const user = await getUserFromRequest(req);
@@ -24,9 +24,9 @@ export async function POST(req: Request) {
   if (!to) return NextResponse.json({ ok: false });
   const who = me?.display_name ?? "Un membre";
   const url = `${siteUrl()}/echanger/proposition/${id}`;
-  const subject = kind === "proposal" ? `${who} te propose un échange de vinyles` : kind === "message" ? `Nouveau message de ${who} sur votre échange` : `Votre échange avec ${who} a changé d'état`;
-  const text = `${subject}.\n\nOuvre l'échange : ${url}\n\nBanger Tunes met en relation les membres ; les échanges se font entre eux.`;
-  const html = `<p>${escapeHtml(subject)}.</p><p><a href="${escapeHtml(url)}">Ouvrir l'échange</a></p><p style="color:#777;font-size:12px">Banger Tunes met en relation les membres ; les échanges se font entre eux.</p>`;
+  const subject = kind === "proposal" ? `${who} te propose un swap de vinyles` : kind === "message" ? `Nouveau message de ${who} sur votre swap` : `Votre swap avec ${who} a changé d'état`;
+  const text = `${subject}.\n\nOuvre le swap : ${url}\n\nBanger Tunes met en relation les membres ; les swaps se font entre eux.`;
+  const html = `<p>${escapeHtml(subject)}.</p><p><a href="${escapeHtml(url)}">Ouvrir le swap</a></p><p style="color:#777;font-size:12px">Banger Tunes met en relation les membres ; les swaps se font entre eux.</p>`;
   const ok = await sendEmail({ to, subject, html, text });
   return NextResponse.json({ ok });
 }
