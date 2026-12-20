@@ -94,3 +94,27 @@ export default function DiscogsConnect() {
     </section>
   );
 }
+
+let ownedCache: { at: number; token: string; data: { collection: Set<number>; wantlist: Set<number> } | null } | null = null;
+
+/** Disques de la collection et de la wantlist Discogs de l'utilisateur (null s'il n'est pas connecté). Gardés en mémoire 15 min, jamais enregistrés. */
+export function useDiscogsOwned() {
+  const { session } = useSession();
+  const token = session?.access_token ?? null;
+  const [data, setData] = useState<{ collection: Set<number>; wantlist: Set<number> } | null>(null);
+  useEffect(() => {
+    if (!token) return setData(null);
+    if (ownedCache && ownedCache.token === token && Date.now() - ownedCache.at < 15 * 60_000) return setData(ownedCache.data);
+    let off = false;
+    fetch("/api/discogs/ids", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { connected?: boolean; collection?: number[]; wantlist?: number[] } | null) => {
+        const d = j?.connected ? { collection: new Set(j.collection ?? []), wantlist: new Set(j.wantlist ?? []) } : null;
+        if (j) ownedCache = { at: Date.now(), token, data: d };
+        if (!off) setData(d);
+      })
+      .catch(() => null);
+    return () => { off = true; };
+  }, [token]);
+  return data;
+}

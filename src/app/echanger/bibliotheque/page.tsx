@@ -9,11 +9,12 @@ import { useSession } from "@/lib/useSession";
 import { useT } from "@/lib/i18n";
 import DiscogsLink from "@/components/DiscogsLink";
 import SwapVideo from "@/components/SwapVideo";
+import DiscogsImport from "@/components/DiscogsImport";
 import { REC_COLS, eur, parseListingId, parseReleaseId, recName, recSub, parseYoutubeId, type SwapRecord, type SwapStatus } from "@/lib/swap";
 
 const TABS: SwapStatus[] = ["swap", "keep", "want"];
 
-/** Ma bibliothèque Swapper : disques à échanger, à garder, recherchés. Saisie à la main : rien n'est copié depuis Discogs. */
+/** Ma bibliothèque Swapper : disques à échanger, à garder, recherchés. Saisie à la main ou import de ce que tu choisis sur ton compte Discogs. */
 export default function BibliothequePage() {
   const t = useT();
   const { session, ready } = useSession();
@@ -21,6 +22,7 @@ export default function BibliothequePage() {
   const [recs, setRecs] = useState<SwapRecord[] | null>(null);
   const [tab, setTab] = useState<SwapStatus>("swap");
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [hasProfile, setHasProfile] = useState(true);
 
   const load = useCallback(async () => {
@@ -58,7 +60,9 @@ export default function BibliothequePage() {
       <div className="swap-modes" style={{ margin: "12px 0" }}>
         {TABS.map((s) => <button key={s} type="button" className={`chip${tab === s ? " is-selected" : ""}`} onClick={() => setTab(s)}>{label[s]} · {(recs ?? []).filter((r) => r.status === s).length}</button>)}
         <button type="button" className="btn" onClick={() => setAdding((a) => !a)}>＋ {t("Ajouter", "Add")}</button>
+        <button type="button" className="btn-ghost" onClick={() => setImporting((a) => !a)} aria-expanded={importing}>{t("Importer depuis Discogs", "Import from Discogs")}</button>
       </div>
+      {importing && <DiscogsImport existing={new Set((recs ?? []).map((r) => r.release_id).filter((x): x is number => x != null))} onDone={() => void load()} />}
       {adding && <AddForm defaultStatus={tab} onSaved={() => { setAdding(false); void load(); }} />}
       {recs === null ? <p className="muted">{t("Chargement…", "Loading…")}</p> : list.length === 0 ? <p className="muted">{t("Rien ici pour l'instant.", "Nothing here yet.")}</p> : (
         <div className="swap-list">

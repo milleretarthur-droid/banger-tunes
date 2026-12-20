@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import FollowButton from "@/components/FollowButton";
 import BackButton from "@/components/BackButton";
+import { useDiscogsOwned } from "@/components/DiscogsConnect";
+import { parseReleaseId } from "@/lib/swap";
 import { PinIcon } from "@/components/Icons";
 import FavoriteButton from "@/components/FavoriteButton";
 import { trackImpact } from "@/lib/impact";
@@ -32,6 +34,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
   const [connected, setConnected] = useState(false);
   const liveId = initialLive.id;
   const { consent } = useConsent();
+  const owned = useDiscogsOwned();
 
   // Impact pour le DJ : une vue par session de navigation, avec le consentement uniquement (aucun identifiant).
   useEffect(() => {
@@ -133,6 +136,15 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
   const price = formatPrice(current?.price, lang);
   const curLink = safeHttpsUrl(current?.discogs_url);
 
+  /** Pastille si le disque est dans la collection ou la wantlist Discogs de l'utilisateur connecté. */
+  function ownTag(tk: Track) {
+    const id = owned && tk.discogs_url ? parseReleaseId(tk.discogs_url) : null;
+    if (!id || !owned) return null;
+    if (owned.collection.has(id)) return <span className="own-tag">{t("Dans ta collection", "In your collection")}</span>;
+    if (owned.wantlist.has(id)) return <span className="own-tag own-want">{t("Dans ta wantlist", "In your wantlist")}</span>;
+    return null;
+  }
+
   /** Cœur « wantlist » d'un disque : il garde le live d'origine pour que le DJ voie l'impact de son passage. */
   function wish(tk: Track) {
     if (tk.sale_mode === "unreleased") return null;
@@ -219,6 +231,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
                   <div>
                     <h2 className="now-title">{current.title}</h2>
                     <p className="now-artist">{current.artist}</p>
+                    {ownTag(current) && <p style={{ margin: "6px 0 0" }}>{ownTag(current)}</p>}
                     <div className="sale-line">
                       {price && current.sale_mode !== "unreleased" && <span className="now-price">{price}</span>}
                       {saleTag(current, curLink, true)}
@@ -262,6 +275,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
                           <div>{tk.title}</div>
                           <div className="track-artist">
                             {tk.artist}
+                            {ownTag(tk) && <> {ownTag(tk)}</>}
                             {offset != null && (
                               <button className="replay-btn" onClick={() => { player?.play(source, offset); playerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
                                 ▶ {t("Écouter", "Listen")}

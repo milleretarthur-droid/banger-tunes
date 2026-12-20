@@ -1714,3 +1714,15 @@ a.swap-card:hover { border-color: var(--paper-dim); }
 .digger-mine .mono-label { color: var(--red); margin: 0 0 6px; }
 .digger-mine strong { display: block; font-size: 17px; font-weight: 500; }
 .digger-mine .muted { margin: 2px 0 12px; font-size: 14px; }
+.own-tag { display: inline-block; font: 500 10px "Space Mono", monospace; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--gold); color: var(--gold); border-radius: 3px; padding: 1px 6px; }
+.own-tag.own-want { border-color: var(--red); color: var(--red); }
+/* Import Discogs dans Swapper */
+.bn-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #17160f; margin: 0 0 16px; }
+.bn-card .muted { margin: 4px 0 12px; font-size: 14.5px; }
+.import-list { max-height: 360px; overflow: auto; margin: 8px 0 12px; border-top: 1px solid var(--line); }
+.import-row { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.import-row input { width: 22px; height: 22px; flex: none; accent-color: var(--red); }
+.import-row strong { display: block; font-size: 14.5px; font-weight: 500; }
+.import-row small { color: var(--paper-dim); font-size: 12px; }
+.import-row.is-dup { opacity: .5; cursor: default; }
+.import-go { width: 100%; min-height: 48px; margin-top: 12px; }
