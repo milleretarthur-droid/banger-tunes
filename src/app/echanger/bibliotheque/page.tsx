@@ -49,7 +49,7 @@ export default function BibliothequePage() {
   const list = (recs ?? []).filter((r) => r.status === tab);
   return (
     <div className="fav-page">
-      <p className="hint"><Link href="/echanger">← {t("Échanger", "Swap")}</Link></p>
+      <p className="hint"><Link href="/echanger">← {t("Swapper", "Swap")}</Link></p>
       <h1 className="display">{t("Ma bibliothèque", "My library")}</h1>
       {!hasProfile && <p className="error">{t("Complète d'abord ton profil d'échange pour que les autres te voient.", "Complete your swap profile first so others can see you.")} <Link href="/echanger">{t("Ouvrir", "Open")}</Link></p>}
       <div className="swap-modes" style={{ margin: "12px 0" }}>

@@ -20,6 +20,7 @@ export default function NavExplorer() {
         { href: "/explorer?type=mix", label: "Mix", onClick: preset(["mix", "auto"]) },
         { href: "/digger", label: "Digger" },
         { href: "/radio", label: t("Radio", "Radio") },
+        { href: "/echanger", label: "Swapper" },
         { href: "/explorer", label: t("Tout explorer", "Explore everything"), onClick: preset([]) },
       ]}
     />
