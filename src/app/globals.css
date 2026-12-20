@@ -1560,3 +1560,121 @@ a.swap-card:hover { border-color: var(--paper-dim); }
 .havefun-try { margin: 22px 0 10px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--paper-dim); }
 @media (min-width: 801px) { .havefun-row { grid-template-columns: 60px 1fr auto; align-items: baseline; gap: 16px; } .havefun-line { font-size: 17px; } }
 .havefun-list li:first-child .havefun-row { border-top: 0; }
+
+/* ===== Lot 95 : socle commun (audit UX) ===== */
+.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none; }
+.btn .ic, .btn-ghost .ic, .chip .ic, .pill-btn .ic { margin-right: 4px; }
+.fav-ico { display: inline-grid; place-items: center; }
+.fav-ico .ic { width: 1.1em; height: 1.1em; vertical-align: 0; margin: 0; }
+.fav-icon .fav-ico .ic { width: 22px; height: 22px; }
+.chip { min-height: 44px; display: inline-flex; align-items: center; }
+.fav-icon, .digger-crate-list li .fav-icon { width: 44px; height: 44px; }
+.dg-link.dg-sm { width: 44px; height: 44px; }
+.digger-more { min-height: 44px; }
+.back-btn { display: none; }
+.nav-main { display: inline-flex; align-items: center; gap: 2px; }
+.nav-main-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font: 600 14px "Inter", sans-serif; color: var(--paper); text-decoration: none; }
+.nav-main-link:hover { color: #fff; opacity: .8; }
+.nav-main-link.on { color: var(--red); }
+.nav-links .lang-switch button { padding: 12px 6px; }
+.site-nav { padding-top: 14px; padding-bottom: 14px; }
+.site-footer .stamp-name { font-size: 22px; padding: 10px 14px 8px; }
+.site-footer .stamp-line { padding: 6px 14px; font-size: 10px; }
+.footer-links a, .footer-link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
+.footer-links { gap: 0 18px; }
+.mbar-lang { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 4px; color: var(--paper-dim); font-size: 15px; }
+.mbar-lang .lang-switch { font-size: 14px; }
+.mbar-lang .lang-switch button { padding: 14px 10px; min-width: 44px; }
+.mbar-ic { width: 24px; height: 24px; }
+@media (max-width: 700px) {
+  .back-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -6px 0 2px -12px; background: none; border: 0; color: var(--paper); cursor: pointer; }
+  .back-btn .ic { width: 26px; height: 26px; }
+  .mbar-btn { gap: 3px; }
+  .mbar-btn .mbar-lab { font-size: 11px; }
+  .mbar-sheet a { min-height: 48px; display: flex; align-items: center; padding-top: 0; padding-bottom: 0; }
+  .nav-links .lang-switch { display: none; }
+  .nav-links .nav-icon .nav-lab, .nav-links .nav-menu-btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nav-links .nav-icon { min-width: 44px; min-height: 44px; }
+  .site-footer .stamp { display: none; }
+  .site-footer { padding-top: 14px; padding-bottom: 20px; }
+}
+/* Accueil (lot 95) */
+.hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.hero-actions .btn, .hero-actions .btn-ghost { flex: 1 1 160px; text-align: center; }
+.home-quiet { margin: 0; padding: 18px 5vw 4px; color: var(--paper-dim); font-size: 15px; }
+.home-quiet a { color: var(--paper); text-decoration: underline; text-underline-offset: 4px; display: inline-flex; align-items: center; min-height: 44px; }
+.havefun-row { min-height: 44px; }
+@media (min-width: 801px) { .havefun-name { font-size: clamp(56px, 7vw, 88px); } }
+.havefun-list li:first-child .havefun-row { border-top: 0; }
+/* Explorer (lot 95) */
+.mono-label { font: 500 11px "Space Mono", "Courier New", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--paper-dim); margin: 0; }
+.explorer-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.explorer-toolbar .tabs { gap: 0; }
+.explorer-side { display: none; }
+.empty-card { margin-top: 24px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: #17160f; }
+.empty-card strong { display: block; font-size: 17px; }
+.empty-card p { margin: 6px 0 14px; color: var(--paper-dim); font-size: 14.5px; }
+.chip-n { margin-left: 8px; font: 500 11px "Space Mono", monospace; opacity: .6; }
+@media (min-width: 960px) {
+  .explorer-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 10px; }
+  .explorer-side { display: block; position: sticky; top: 16px; }
+  .explorer-side-group { margin-bottom: 26px; }
+  .explorer-side-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .explorer-filter-btn { display: none; }
+  .explorer-toolbar { justify-content: flex-end; }
+  .explorer-search { font-size: 18px; padding: 16px 18px; }
+}
+/* Live (lot 95) */
+.overlay-panel .back-btn { display: none; }
+.pill-btn { min-height: 44px; padding: 0 16px; }
+.track-pos { font: 500 13px "Space Mono", "Courier New", monospace; color: var(--gold); }
+.buy-tag { min-width: 44px; height: 44px; border-radius: 6px; justify-content: center; }
+.track-row .buy-tag { background: transparent; border: 1px solid #55524a; color: var(--paper); }
+.track-row .buy-tag:hover { border-color: var(--paper-dim); filter: none; }
+.track-row .fav-icon { border-color: transparent; }
+.buy-tag.buy-big { height: 48px; padding: 0 20px; font-size: 15px; letter-spacing: .02em; text-transform: none; }
+.now-inner .sale-line { gap: 12px; }
+@media (max-width: 700px) {
+  .track-scroll .track-row { grid-template-columns: 28px minmax(0, 1fr); }
+  .track-scroll .track-right { grid-column: 2; justify-content: flex-start; flex-wrap: nowrap; }
+  .live-follow { margin-top: 10px; }
+}
+/* DJ / Digger / Radio (lot 95) */
+.dj-actions .dj-primary { background: var(--red); color: #fff; }
+.dj-actions .btn, .dj-actions .btn-ghost, .dj-actions .pill-btn { min-height: 44px; }
+.dj-quiet { margin: 28px 0; }
+.digger-legal { margin-top: 24px; }
+.radio-summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 22px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #17160f; }
+.radio-summary strong { display: block; font-size: 17px; margin-top: 2px; }
+.radio-launch { position: sticky; bottom: calc(var(--mbar-h, 64px) + 8px); margin-top: 22px; padding: 10px 0; background: linear-gradient(to top, var(--bg, #0e0e0c) 70%, transparent); z-index: 5; }
+.radio-launch .btn { width: 100%; min-height: 52px; font-size: 16px; }
+.radio-more { margin-top: 14px; }
+.chip.is-selected { box-shadow: inset 0 0 0 1px currentColor; }
+@media (min-width: 960px) {
+  .radio-page { max-width: 760px; }
+  .radio-launch { position: static; background: none; }
+  .radio-launch .btn { width: auto; min-width: 280px; }
+}
+/* Swapper visiteur + Connexion (lot 95) */
+.swap-visitor .display { font-size: clamp(34px, 7vw, 64px); line-height: 1.04; margin: 6px 0 12px; }
+.swap-lead { max-width: 560px; font-size: 16px; margin-bottom: 20px; }
+.swap-cta .btn, .swap-cta .btn-ghost { min-height: 48px; }
+.swap-steps { list-style: none; padding: 0; margin: 36px 0 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+.swap-steps li { display: grid; grid-template-columns: 44px 1fr; gap: 2px 8px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.swap-steps .mono-label { grid-row: span 2; color: var(--red); padding-top: 3px; }
+.swap-steps strong { font-size: 17px; }
+.auth-wrap { max-width: 1040px; }
+.auth-wrap .auth-box { max-width: 480px; }
+.auth-benefits { display: none; }
+.auth-box .field input { min-height: 48px; border: 1px solid #55524a; }
+.auth-box .field label { font: 500 11px "Space Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--paper-dim); }
+.auth-box .tabs { border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 3px; }
+.auth-box .tabs .tab { flex: 1; text-align: center; min-height: 44px; }
+@media (min-width: 960px) {
+  .auth-wrap { display: grid; grid-template-columns: 1fr 480px; gap: 72px; align-items: start; }
+  .auth-benefits { display: block; padding-top: 12px; }
+  .auth-benefits .display { font-size: 44px; line-height: 1.05; margin: 8px 0 28px; }
+  .auth-benefits ul { list-style: none; padding: 0; margin: 0; }
+  .auth-benefits li { display: grid; gap: 4px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .auth-benefits li span { color: var(--paper-dim); }
+}

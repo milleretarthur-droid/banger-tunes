@@ -1,5 +1,7 @@
 "use client";
 
+import BackButton from "@/components/BackButton";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
@@ -11,7 +13,7 @@ import { REC_COLS, eur, parseListingId, parseReleaseId, recName, recSub, parseYo
 
 const TABS: SwapStatus[] = ["swap", "keep", "want"];
 
-/** Ma bibliothèque d'échange : disques à échanger, à garder, recherchés. Saisie à la main : rien n'est copié depuis Discogs. */
+/** Ma bibliothèque Swapper : disques à échanger, à garder, recherchés. Saisie à la main : rien n'est copié depuis Discogs. */
 export default function BibliothequePage() {
   const t = useT();
   const { session, ready } = useSession();
@@ -45,13 +47,14 @@ export default function BibliothequePage() {
   if (!ready) return <div className="fav-page muted">{t("Chargement…", "Loading…")}</div>;
   if (!session) return <div className="fav-page"><h1 className="display">{t("Ma bibliothèque", "My library")}</h1><p className="muted" style={{ margin: "10px 0" }}>{t("Connecte-toi pour gérer ta bibliothèque d'échange.", "Log in to manage your swap library.")}</p><Link className="btn" href="/connexion?next=/echanger/bibliotheque">{t("Se connecter", "Log in")}</Link></div>;
 
-  const label: Record<SwapStatus, string> = { swap: t("À échanger", "To swap"), keep: t("Je garde", "Keeping"), want: t("Je cherche", "Wanted"), done: "" };
+  const label: Record<SwapStatus, string> = { swap: t("À swapper", "To swap"), keep: t("Je garde", "Keeping"), want: t("Je cherche", "Wanted"), done: "" };
   const list = (recs ?? []).filter((r) => r.status === tab);
   return (
     <div className="fav-page">
       <p className="hint"><Link href="/echanger">← {t("Swapper", "Swap")}</Link></p>
+      <BackButton fallback="/echanger" />
       <h1 className="display">{t("Ma bibliothèque", "My library")}</h1>
-      {!hasProfile && <p className="error">{t("Complète d'abord ton profil d'échange pour que les autres te voient.", "Complete your swap profile first so others can see you.")} <Link href="/echanger">{t("Ouvrir", "Open")}</Link></p>}
+      {!hasProfile && <p className="error">{t("Complète d'abord ton profil Swapper pour que les autres te voient.", "Complete your swap profile first so others can see you.")} <Link href="/echanger">{t("Ouvrir", "Open")}</Link></p>}
       <div className="swap-modes" style={{ margin: "12px 0" }}>
         {TABS.map((s) => <button key={s} type="button" className={`chip${tab === s ? " is-selected" : ""}`} onClick={() => setTab(s)}>{label[s]} · {(recs ?? []).filter((r) => r.status === s).length}</button>)}
         <button type="button" className="btn" onClick={() => setAdding((a) => !a)}>＋ {t("Ajouter", "Add")}</button>
@@ -128,7 +131,7 @@ function AddForm({ defaultStatus, onSaved }: { defaultStatus: SwapStatus; onSave
         <div className="field"><label htmlFor="a-label">{t("Label (facultatif)", "Label (optional)")}</label><input id="a-label" value={f.label} maxLength={120} onChange={set("label")} /></div>
         <div className="field"><label htmlFor="a-cond">{t("État (ex. NM, VG+)", "Condition (e.g. NM, VG+)")}</label><input id="a-cond" value={f.condition} maxLength={40} onChange={set("condition")} /></div>
         <div className="field"><label htmlFor="a-val">{t("Ma valeur estimée (€)", "My estimated value (€)")}</label><input id="a-val" inputMode="decimal" value={f.value} onChange={set("value")} /></div>
-        <div className="field"><label htmlFor="a-st">{t("Statut", "Status")}</label><select id="a-st" value={f.status} onChange={set("status")}><option value="swap">{t("À échanger", "To swap")}</option><option value="keep">{t("Je garde", "Keeping")}</option><option value="want">{t("Je cherche", "Wanted")}</option></select></div>
+        <div className="field"><label htmlFor="a-st">{t("Statut", "Status")}</label><select id="a-st" value={f.status} onChange={set("status")}><option value="swap">{t("À swapper", "To swap")}</option><option value="keep">{t("Je garde", "Keeping")}</option><option value="want">{t("Je cherche", "Wanted")}</option></select></div>
         <div className="field field-wide"><label htmlFor="a-d">{t("Lien Discogs du disque (page du disque ou ton annonce ; facultatif, pour l'écoute et le caddie)", "Discogs link (optional, for listening and the cart link)")}</label><input id="a-d" value={f.discogs} onChange={set("discogs")} placeholder="https://www.discogs.com/release/…" /></div>
         <div className="field field-wide"><label htmlFor="a-v">{t("Lien YouTube (facultatif)", "YouTube link (optional)")}</label><input id="a-v" value={f.video} onChange={set("video")} placeholder="https://youtu.be/…" /></div>
       </div>

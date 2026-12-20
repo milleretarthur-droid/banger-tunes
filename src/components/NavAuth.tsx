@@ -66,9 +66,9 @@ export default function NavAuth() {
       />
     </>
   ) : (
-    <Link href="/connexion" className="nav-icon">
+    <Link href="/connexion" className="nav-icon" aria-label={t("Connexion", "Log in")}>
       <PersonIcon />
-      {t("Connexion", "Log in")}
+      <span className="nav-lab">{t("Connexion", "Log in")}</span>
     </Link>
   );
 }

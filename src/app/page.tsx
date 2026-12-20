@@ -98,17 +98,11 @@ export default async function Home() {
                     <>Le vinyle<br />qui joue<br />se vend.</>
                   )}
                 </h1>
-                <p className="hero-meta">
-                  {t(
-                    "Regarde tes DJ préférés mixer en direct et repère instantanément chaque disque qu'ils passent, disponible à l'achat.",
-                    "Watch your favourite DJs mix live and instantly spot every record they play, available to buy.",
-                  )}
-                </p>
-                {aVenir.length > 0 && (
-                  <Link href="#a-venir" className="btn">
-                    {t("Prochains lives", "Upcoming lives")}
-                  </Link>
-                )}
+                <p className="hero-meta">{t("Regarde un DJ mixer, repère chaque disque, achète-le.", "Watch a DJ mix, spot every record, buy it.")}</p>
+                <div className="hero-actions">
+                  <Link href={aVenir.length > 0 ? "/lives#a-venir" : "/lives"} className="btn">{t("Voir les lives", "See the lives")}</Link>
+                  <Link href="/digger" className="btn-ghost">{t("Écouter un bac", "Listen to a crate")}</Link>
+                </div>
               </>
             )}
           </div>
@@ -136,15 +130,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <nav className="quick-chips" aria-label={t("Accès rapides", "Quick links")}>
-        <Link href="/explorer" className="chip">{t("Explorer", "Explore")}</Link>
-        {enCours.length > 0 && <Link href="/lives#en-direct" className="chip chip-live"><span className="dot" />{t("En direct", "Live")}</Link>}
-        <Link href="/lives#a-venir" className="chip">{t("À venir", "Coming up")}</Link>
-        {mixes.length > 0 && <Link href="/mixes" className="chip">Mixes</Link>}
-        <Link href="/digger" className="chip">Digger</Link>
-        <Link href="/radio" className="chip">{t("Radio de bacs", "Crate radio")}</Link>
-      </nav>
-
       {enCours.length > 0 && (
         <section className="section">
           <div className="section-head">
@@ -159,20 +144,47 @@ export default async function Home() {
         </section>
       )}
 
-      <section className="section" id="a-venir">
-        <div className="section-head">
-          <h2 className="display">{t("À venir", "Coming up")}</h2>
-          <Link href="/lives#a-venir" className="see-all">{t("Tout afficher", "Show all")}</Link>
-        </div>
-        {aVenir.length > 0 ? (
+      {aVenir.length > 0 && (
+        <section className="section" id="a-venir">
+          <div className="section-head">
+            <h2 className="display">{t("À venir", "Coming up")}</h2>
+            <Link href="/lives#a-venir" className="see-all">{t("Tout afficher", "Show all")}</Link>
+          </div>
           <HScroll>
             {aVenir.map((l) => (
               <LiveCard key={l.id} live={l} lang={lang} />
             ))}
           </HScroll>
-        ) : (
-          <p className="empty">{t("Aucun live programmé pour le moment.", "No lives scheduled at the moment.")}</p>
-        )}
+        </section>
+      )}
+
+      {enCours.length === 0 && aVenir.length === 0 && (
+        <p className="home-quiet">
+          {t("Pas de live prévu pour l'instant.", "No live planned right now.")} <Link href="/alertes">{t("Être prévenu du prochain", "Get notified of the next one")}</Link>
+        </p>
+      )}
+
+      <section className="section havefun" id="have-fun">
+        <div className="section-head">
+          <h2 className="display">Have fun</h2>
+        </div>
+        <ul className="havefun-list">
+          {[
+            { n: "01", href: "/explorer", name: t("Explorer", "Explore"), line: t("Lives près de chez toi.", "Lives near you.") },
+            { n: "02", href: "/digger", name: "Digger", line: t("Tu entends, tu achètes.", "You hear it, you buy it.") },
+            { n: "03", href: "/radio", name: "Radio", line: t("Laisse tourner.", "Just let it play.") },
+            { n: "04", href: "/echanger", name: "Swapper", line: t("Échange, ne rachète pas.", "Swap, don't rebuy."), hot: true },
+          ].map((r) => (
+            <li key={r.n}>
+              <Link href={r.href} className="havefun-row">
+                <span className="havefun-num">{r.n}</span>
+                <span className={`display havefun-name${r.hot ? " is-hot" : ""}`}>{r.name} <span aria-hidden>→</span></span>
+                <span className="havefun-line">{r.line}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <HomeDigger crates={crates} configured={discogsConfigured()} headless />
       </section>
 
       {termines.length > 0 && (
@@ -228,29 +240,6 @@ export default async function Home() {
           </section>
         </>
       )}
-
-      <section className="section havefun" id="have-fun">
-        <div className="section-head">
-          <h2 className="display">Have fun</h2>
-        </div>
-        <ul className="havefun-list">
-          {[
-            { n: "01", href: "/explorer", name: t("Explorer", "Explore"), line: t("Lives près de chez toi.", "Lives near you.") },
-            { n: "02", href: "/digger", name: "Digger", line: t("Tu entends, tu achètes.", "You hear it, you buy it.") },
-            { n: "03", href: "/radio", name: "Radio", line: t("Laisse tourner.", "Just let it play.") },
-            { n: "04", href: "/echanger", name: "Swapper", line: t("Échange, ne rachète pas.", "Swap, don't rebuy."), hot: true },
-          ].map((r) => (
-            <li key={r.n}>
-              <Link href={r.href} className="havefun-row">
-                <span className="havefun-num">{r.n}</span>
-                <span className={`display havefun-name${r.hot ? " is-hot" : ""}`}>{r.name} <span aria-hidden>→</span></span>
-                <span className="havefun-line">{r.line}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <HomeDigger crates={crates} configured={discogsConfigured()} headless />
-      </section>
 
     </>
   );

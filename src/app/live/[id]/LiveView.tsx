@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import FollowButton from "@/components/FollowButton";
+import BackButton from "@/components/BackButton";
+import { PinIcon } from "@/components/Icons";
 import FavoriteButton from "@/components/FavoriteButton";
 import { trackImpact } from "@/lib/impact";
 import { getSupabase } from "@/lib/supabase";
@@ -143,7 +145,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
   }
 
   // Étiquette unique : caddie rouge si à vendre, « Vendu » jaune si vendu, même taille partout.
-  function saleTag(tk: Track, link: string | null) {
+  function saleTag(tk: Track, link: string | null, big = false) {
     if (tk.sale_mode === "unreleased") return <span className="unrel-tag">Unreleased</span>;
     if (tk.sold) return <span className="sold-tag">{t("Vendu", "Sold")}</span>;
     if (tk.sale_mode === "store")
@@ -154,8 +156,8 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
       );
     if (link)
       return (
-        <a className="buy-tag" href={link} target="_blank" rel="noopener noreferrer" aria-label={t("Acheter ce disque", "Buy this record")} title={t("Acheter ce disque", "Buy this record")} onClick={() => { if (consent === "yes") trackImpact("live", liveId, "buy_click", `${tk.artist} — ${tk.title}`); }}>
-          <CartIcon />
+        <a className={`buy-tag${big ? " buy-big" : ""}`} href={link} target="_blank" rel="noopener noreferrer" aria-label={t("Acheter ce disque", "Buy this record")} title={t("Acheter ce disque", "Buy this record")} onClick={() => { if (consent === "yes") trackImpact("live", liveId, "buy_click", `${tk.artist} — ${tk.title}`); }}>
+          <CartIcon />{big && <span>{t("Acheter", "Buy")}</span>}
         </a>
       );
     return null;
@@ -163,6 +165,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
 
   return (
     <>
+      <BackButton fallback="/explorer" />
       <header className="live-head">
         {live.status === "en_cours" && (
           <div className="live-badge">
@@ -218,7 +221,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
                     <p className="now-artist">{current.artist}</p>
                     <div className="sale-line">
                       {price && current.sale_mode !== "unreleased" && <span className="now-price">{price}</span>}
-                      {saleTag(current, curLink)}
+                      {saleTag(current, curLink, true)}
                       {wish(current)}
                     </div>
                   </div>
@@ -229,7 +232,7 @@ export default function LiveView({ initialLive, dj, initialTracks }: Props) {
                 {current.sale_mode === "store" && !current.sold && (
                   <p className="muted" style={{ marginTop: 14 }}>
                     {t("Disponible uniquement en magasin", "Available in store only")}
-                    {dj?.address ? ` · 📍 ${dj.address}${dj.city && !dj.address.includes(dj.city) ? `, ${dj.city}` : ""}` : dj?.city ? ` · 📍 ${dj.city}` : ""}
+                    {dj?.address ? <> · <PinIcon /> {dj.address}{dj.city && !dj.address.includes(dj.city) ? `, ${dj.city}` : ""}</> : dj?.city ? <> · <PinIcon /> {dj.city}</> : null}
                   </p>
                 )}
               </>

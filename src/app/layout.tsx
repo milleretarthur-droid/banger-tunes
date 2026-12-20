@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import NavExplorer from "@/components/NavExplorer";
+import NavMain from "@/components/NavMain";
 import BrandStamp from "@/components/BrandStamp";
 import { MobileBarProvider } from "@/components/MobileBar";
 import NavAuth from "@/components/NavAuth";
@@ -51,7 +52,7 @@ export default async function RootLayout({ children, modal }: { children: React.
         <nav className="site-nav">
           <Logo />
           <div className="nav-links">
-            <span className="nav-explorer-desktop"><NavExplorer /></span>
+            <span className="nav-explorer-desktop"><NavExplorer /><NavMain /></span>
             <NavAuth />
             <LangSwitch />
           </div>

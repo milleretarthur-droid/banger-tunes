@@ -1,5 +1,7 @@
 "use client";
 
+import BackButton from "@/components/BackButton";
+
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -62,6 +64,7 @@ export default function PlaylistPage({ params }: { params: Promise<{ id: string 
   if (pl === null) {
     return (
       <div className="fav-page">
+        <BackButton fallback="/favoris" />
         <h1 className="display">{t("Playlist introuvable", "Playlist not found")}</h1>
         <p className="muted">{t("Elle n'existe pas, ou son auteur ne l'a pas rendue publique.", "It doesn't exist, or its author hasn't made it public.")}</p>
         <Link href="/" className="btn-ghost">{t("Accueil", "Home")}</Link>

@@ -11,6 +11,8 @@ import type { BacItem, ReleaseMedia } from "@/lib/discogs";
 import type { FavInput } from "@/components/FavoritesProvider";
 import FavoriteButton from "@/components/FavoriteButton";
 import FollowSeller from "@/components/FollowSeller";
+import BackButton from "@/components/BackButton";
+import { FilterIcon, SearchIcon } from "@/components/Icons";
 import PlaylistPicker from "@/components/PlaylistPicker";
 import DiscogsLink from "@/components/DiscogsLink";
 import { useBarFav } from "@/components/MobileBar";
@@ -629,6 +631,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
 
   return (
     <div className={`digger${mini ? " digger-mini" : ""}`}>
+      {!mini && !background && <BackButton fallback="/digger" />}
       <header className="digger-top">
         <div>
           {mini ? <h3 className="digger-mini-title">{t("Le bac de", "The crate of")} {username}</h3> : <h1 className="display">{t("Le bac de", "The crate of")} {username}</h1>}
@@ -645,7 +648,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
       {hasStage && (
         <div className="digger-filterbar" role="group" aria-label={t("Filtres du bac", "Crate filters")}>
           <button className={`chip${filterCount(filters) > 0 ? " is-selected" : ""}`} onClick={() => setFiltersOpen(true)}>
-            ⚙ {t("Filtres", "Filters")}{filterCount(filters) > 0 && <b>{filterCount(filters)}</b>}
+            <FilterIcon /> {t("Filtres", "Filters")}{filterCount(filters) > 0 && <b>{filterCount(filters)}</b>}
           </button>
           {activeChips.map(([k, v]) => (
             <button key={`${k}:${v}`} className="chip is-selected" onClick={() => toggleFilter(k, v)} aria-label={`${t("Retirer", "Remove")} ${facetLabel(k, v)}`}>{facetLabel(k, v)} ✕</button>
@@ -787,16 +790,12 @@ export default function Digger({ username, configured, radio, initialStyle, mini
           <a className="btn digger-buy digger-buy-bar" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>
             {t("Acheter", "Buy")}{price ? ` · ${price}` : ""}
           </a>
-          <button type="button" className="btn-ghost digger-dig" onClick={() => setDigFor(current)}>🔎 {t("En savoir plus", "Learn more")}</button>
+          <button type="button" className="btn-ghost digger-dig" onClick={() => setDigFor(current)}><SearchIcon /> {t("Détails sur ce disque", "Details on this record")}</button>
         </div>
       )}
       {digFor && <DigPanel listingId={digFor.listingId} artist={digFor.artist} title={digFor.title} seller={username} onClose={() => setDigFor(null)} />}
 
       <footer className="digger-legal">
-        <p>
-          <a href={`https://www.discogs.com/seller/${encodeURIComponent(username)}/profile`} target="_blank" rel="noopener noreferrer">Data provided by Discogs.</a>{" "}
-          This application uses Discogs&apos; API but is not affiliated with, sponsored or endorsed by Discogs.
-        </p>
         <p>{t("Les extraits viennent de YouTube (liens renseignés sur Discogs) et ne sont pas disponibles pour tous les disques. Disponibilité et prix : voir l'annonce Discogs.", "Previews come from YouTube (links listed on Discogs) and are not available for every record. Availability and price: see the Discogs listing.")}</p>
       </footer>
     </div>

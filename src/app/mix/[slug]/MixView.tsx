@@ -1,5 +1,7 @@
 "use client";
 
+import { PinIcon } from "@/components/Icons";
+import BackButton from "@/components/BackButton";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import CartIcon from "@/components/CartIcon";
@@ -70,6 +72,7 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
 
   return (
     <>
+      <BackButton fallback="/explorer" />
       <header className="live-head">
         <span className="status-pill">{mixTypeLabel(mix)} · {PLATFORM_LABEL[mix.platform]}</span>
         <h1 className="display live-title">{mix.title}</h1>
@@ -134,7 +137,7 @@ export default function MixView({ mix, dj, tracks }: { mix: Mix; dj: Dj | null; 
           })
         )}
         {dj?.address && tracks.some((x) => x.sale_mode === "store" && !x.sold) && (
-          <p className="muted" style={{ marginTop: 16 }}>📍 {t("Disques « en magasin » :", "“In store” records:")} {dj.address}{dj.city && !dj.address.includes(dj.city) ? `, ${dj.city}` : ""}</p>
+          <p className="muted" style={{ marginTop: 16 }}><PinIcon /> {t("Disques « en magasin » :", "“In store” records:")} {dj.address}{dj.city && !dj.address.includes(dj.city) ? `, ${dj.city}` : ""}</p>
         )}
       </section>
     </>

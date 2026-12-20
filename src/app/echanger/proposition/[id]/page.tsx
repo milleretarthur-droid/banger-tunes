@@ -1,5 +1,7 @@
 "use client";
 
+import BackButton from "@/components/BackButton";
+
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
@@ -12,7 +14,7 @@ import { REC_COLS, eur, recName, recSub, type SwapProfile, type SwapProposal, ty
 type Msg = { id: string; sender: string; body: string; created_at: string };
 type Item = { record_id: string; owner_id: string };
 
-/** Un échange : les deux lots, l'écart de valeur, le fil de messages et les actions (accepter, refuser, annuler, terminé, signaler). */
+/** Un swap : les deux lots, l'écart de valeur, le fil de messages et les actions (accepter, refuser, annuler, terminé, signaler). */
 export default function PropositionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useT();
@@ -102,7 +104,7 @@ export default function PropositionPage({ params }: { params: Promise<{ id: stri
 
   if (!ready || p === undefined) return <div className="fav-page muted">{t("Chargement…", "Loading…")}</div>;
   if (!session) return <div className="fav-page"><Link className="btn" href={`/connexion?next=/echanger/proposition/${id}`}>{t("Se connecter", "Log in")}</Link></div>;
-  if (!p) return <div className="fav-page"><p className="muted">{t("Échange introuvable.", "Swap not found.")}</p><Link href="/echanger/propositions">← {t("Mes échanges", "My swaps")}</Link></div>;
+  if (!p) return <div className="fav-page"><p className="muted">{t("Swap introuvable.", "Swap not found.")}</p><Link href="/echanger/propositions">← {t("Mes swaps", "My swaps")}</Link></div>;
 
   const meIsTo = p.to_user === uid;
   const otherId = meIsTo ? p.from_user : p.to_user;
@@ -116,8 +118,9 @@ export default function PropositionPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="fav-page">
-      <p className="hint"><Link href="/echanger/propositions">← {t("Mes échanges", "My swaps")}</Link></p>
-      <h1 className="display">{t("Échange avec", "Swap with")} {names.get(otherId) ?? "?"}</h1>
+      <p className="hint"><Link href="/echanger/propositions">← {t("Mes swaps", "My swaps")}</Link></p>
+      <BackButton fallback="/echanger/propositions" />
+      <h1 className="display">{t("Swap avec", "Swap with")} {names.get(otherId) ?? "?"}</h1>
       <p className="muted"><span className="swap-tag swap-tag-on">{stLabel[p.status]}</span> · {p.handover === "hand" ? t("En main propre", "In person") : t("Envoi, frais partagés", "Shipping, shared costs")}</p>
 
       <div className="swap-balance">
@@ -129,7 +132,7 @@ export default function PropositionPage({ params }: { params: Promise<{ id: stri
       <div className="control-meta" style={{ margin: "10px 0" }}>
         {p.status === "pending" && meIsTo && <><button type="button" className="btn" onClick={() => void setStatus("accepted")}>{t("Accepter", "Accept")}</button><button type="button" className="btn-ghost" onClick={() => void setStatus("declined")}>{t("Refuser", "Decline")}</button></>}
         {p.status === "pending" && !meIsTo && <button type="button" className="btn-ghost" onClick={() => void setStatus("cancelled")}>{t("Annuler ma proposition", "Cancel my proposal")}</button>}
-        {p.status === "accepted" && <><button type="button" className="btn" onClick={() => void setStatus("done")}>{t("Échange terminé", "Swap completed")}</button><button type="button" className="btn-ghost" onClick={() => void setStatus("cancelled")}>{t("Annuler", "Cancel")}</button></>}
+        {p.status === "accepted" && <><button type="button" className="btn" onClick={() => void setStatus("done")}>{t("Swap terminé", "Swap completed")}</button><button type="button" className="btn-ghost" onClick={() => void setStatus("cancelled")}>{t("Annuler", "Cancel")}</button></>}
       </div>
 
       <h2 className="swap-h">{t("Messages", "Messages")}</h2>

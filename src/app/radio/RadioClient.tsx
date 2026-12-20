@@ -1,5 +1,7 @@
 "use client";
 
+import BackButton from "@/components/BackButton";
+import { RadioIcon } from "@/components/Icons";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import Digger, { type DiggerSnap } from "@/app/digger/[username]/Digger";
 import { useBackgroundDigger, type ParkedApi, type ParkedInfo } from "@/components/BackgroundDigger";
@@ -57,7 +59,7 @@ export default function RadioClient({ known, configured, initial, background = f
       const frozen = snap;
       hostRef.current?.park({
         key: "radio",
-        label: "📻 Radio",
+        label: "Radio",
         href: "/radio",
         snapOut: { current: () => frozen },
         render: (l) => <RadioClient known={known} configured={configured} initial={initial} background snapshot={frozen} snapOut={l.snapOut} apiRef={l.apiRef} onInfo={l.onInfo} />,
@@ -105,7 +107,7 @@ export default function RadioClient({ known, configured, initial, background = f
     return (
       <div className="radio-run">
         <div className="radio-bar" role="status">
-          <strong>📻 {t("Radio", "Radio")}</strong>
+          <strong><RadioIcon /> {t("Radio", "Radio")}</strong>
           <span>{t("Bac", "Crate")} {(idx % picked.length) + 1}/{picked.length} · {picked[idx % picked.length]}</span>
           <span data-testid="radio-count">{records} {t("disques enchaînés", "records played")} · {crates} {t("bacs", "crates")}</span>
           {style.trim() && <span className="chip is-selected">{style.trim()}</span>}
@@ -120,6 +122,7 @@ export default function RadioClient({ known, configured, initial, background = f
   const pickedLower = picked.map((x) => x.toLowerCase());
   return (
     <div className="radio-setup radio-page">
+      <BackButton fallback="/" />
       <h1 className="display">{t("Radio de bacs", "Crate radio")}</h1>
       <p className="sub">{t("Un clic : les disques s'enchaînent de bac en bac, sans rien toucher.", "One click: records chain from crate to crate, hands-free.")}</p>
       {stopped && <p className="error">{stopped}</p>}
@@ -127,23 +130,24 @@ export default function RadioClient({ known, configured, initial, background = f
       <h2 className="pilot-h">{t("Quel style ?", "Which style?")}</h2>
       <div className="admin-filters">
         <button className={`chip${style === "" ? " is-selected" : ""}`} onClick={() => setStyle("")}>{t("Tous", "All")}</button>
-        {STYLES.map((s) => <button key={s} className={`chip${style === s ? " is-selected" : ""}`} onClick={() => setStyle(s)}>{s}</button>)}
+        {STYLES.map((s) => <button key={s} className={`chip${style === s ? " is-selected" : ""}`} aria-pressed={style === s} onClick={() => setStyle(s)}>{s}</button>)}
       </div>
 
-      <div style={{ marginTop: 22 }}>
-        <button className="btn" onClick={launch} disabled={picked.length === 0 || !configured}>📻 {t("Lancer la radio", "Start the radio")}</button>
-        {!configured && <p className="hint">{t("Le Digger n'est pas encore activé sur ce site.", "Digger is not enabled on this site yet.")}</p>}
-        {picked.length === 0 && <p className="hint">{t("Ajoute au moins un bac ci-dessous.", "Add at least one crate below.")}</p>}
+      <div className="radio-summary">
+        <div>
+          <div className="mono-label">{t("Sélection", "Selection")}</div>
+          <strong>{picked.length} {picked.length > 1 ? t("bacs sélectionnés", "crates selected") : t("bac sélectionné", "crate selected")}</strong>
+          {picked.length === 0 && <p className="hint" style={{ margin: "4px 0 0" }}>{t("Ajoute au moins un bac.", "Add at least one crate.")}</p>}
+        </div>
+        <button className="btn-ghost" onClick={() => setMore((v) => !v)} aria-expanded={more}>
+          {more ? t("Fermer", "Close") : t("Choisir", "Choose")}
+        </button>
       </div>
-
-      <button className="btn-ghost" style={{ marginTop: 22 }} onClick={() => setMore((v) => !v)} aria-expanded={more}>
-        {t("Choisir les bacs", "Choose crates")} ({picked.length}) {more ? "▴" : "▾"}
-      </button>
       {more && (
         <div className="radio-more">
           <div className="admin-filters">
             {known.map((k) => (
-              <button key={k.seller} className={`chip${pickedLower.includes(k.seller.toLowerCase()) ? " is-selected" : ""}`} onClick={() => toggle(k.seller)}>{k.name}</button>
+              <button key={k.seller} className={`chip${pickedLower.includes(k.seller.toLowerCase()) ? " is-selected" : ""}`} aria-pressed={pickedLower.includes(k.seller.toLowerCase())} onClick={() => toggle(k.seller)}>{pickedLower.includes(k.seller.toLowerCase()) ? "✓ " : ""}{k.name}</button>
             ))}
             {picked.filter((x) => !known.some((k) => k.seller.toLowerCase() === x.toLowerCase())).map((x) => (
               <button key={x} className="chip is-selected" onClick={() => toggle(x)}>{x} ✕</button>
@@ -155,6 +159,10 @@ export default function RadioClient({ known, configured, initial, background = f
           </form>
         </div>
       )}
+      <div className="radio-launch">
+        <button className="btn" onClick={launch} disabled={picked.length === 0 || !configured}><RadioIcon /> {t("Lancer la radio", "Start the radio")}</button>
+        {!configured && <p className="hint">{t("Le Digger n'est pas encore activé sur ce site.", "Digger is not enabled on this site yet.")}</p>}
+      </div>
     </div>
   );
 }
