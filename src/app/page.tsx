@@ -229,25 +229,27 @@ export default async function Home() {
         </>
       )}
 
-      <section className="section">
-        <div className="explore-promo">
-          <div>
-            <h2 className="display">{t("Explorer", "Explore")}</h2>
-            <p className="muted">
-              {t(
-                "Trouve des lives près de chez toi sur la carte, filtre par ville ou par style, et découvre les DJ et les magasins de vinyles qui passent en direct.",
-                "Find lives near you on the map, filter by city or style, and discover the DJs and record shops going live.",
-              )}
-            </p>
-          </div>
-          <Link href="/explorer" className="btn">
-            {t("Explorer les lives", "Explore lives")} →
-          </Link>
+      <section className="section havefun" id="have-fun">
+        <div className="section-head">
+          <h2 className="display">Have fun</h2>
         </div>
-      </section>
-
-      <section className="section">
-        <HomeDigger crates={crates} configured={discogsConfigured()} />
+        <ul className="havefun-list">
+          {[
+            { n: "01", href: "/explorer", name: t("Explorer", "Explore"), line: t("Lives près de chez toi.", "Lives near you.") },
+            { n: "02", href: "/digger", name: "Digger", line: t("Tu entends, tu achètes.", "You hear it, you buy it.") },
+            { n: "03", href: "/radio", name: "Radio", line: t("Laisse tourner.", "Just let it play.") },
+            { n: "04", href: "/echanger", name: "Swapper", line: t("Échange, ne rachète pas.", "Swap, don't rebuy."), hot: true },
+          ].map((r) => (
+            <li key={r.n}>
+              <Link href={r.href} className="havefun-row">
+                <span className="havefun-num">{r.n}</span>
+                <span className={`display havefun-name${r.hot ? " is-hot" : ""}`}>{r.name} <span aria-hidden>→</span></span>
+                <span className="havefun-line">{r.line}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <HomeDigger crates={crates} configured={discogsConfigured()} headless />
       </section>
 
     </>

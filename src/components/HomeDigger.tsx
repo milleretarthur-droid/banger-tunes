@@ -7,13 +7,16 @@ import { useT } from "@/lib/i18n";
 import type { PublishedCrate } from "@/lib/crates";
 
 /** Le Digger de l'accueil : on choisit un bac publié par un DJ ou un magasin, et l'écoute démarre ici, en version compacte. */
-export default function HomeDigger({ crates, configured }: { crates: PublishedCrate[]; configured: boolean }) {
+export default function HomeDigger({ crates, configured, headless = false }: { crates: PublishedCrate[]; configured: boolean; headless?: boolean }) {
   const t = useT();
   const [seller, setSeller] = useState<string | null>(null);
   const current = crates.find((c) => c.seller === seller) ?? null;
 
   return (
     <div className="digger-promo digger-promo-live">
+      {headless ? (
+        <p className="havefun-try">{t("Écouter un bac tout de suite", "Listen to a crate right now")}</p>
+      ) : (
       <div className="digger-promo-head">
         <div>
           <h2 className="display">Digger</h2>
@@ -24,6 +27,7 @@ export default function HomeDigger({ crates, configured }: { crates: PublishedCr
           <Link className="btn-ghost" href="/radio">📻 {t("Radio de bacs", "Crate radio")}</Link>
         </div>
       </div>
+      )}
 
       {crates.length > 0 ? (
         <div className="digger-promo-crates" role="group" aria-label={t("Bacs publiés", "Published crates")}>

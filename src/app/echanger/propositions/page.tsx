@@ -31,7 +31,7 @@ export default function PropositionsPage() {
   const st: Record<SwapProposal["status"], string> = { pending: t("En attente", "Pending"), accepted: t("Acceptée", "Accepted"), declined: t("Refusée", "Declined"), cancelled: t("Annulée", "Cancelled"), done: t("Terminée", "Done") };
   return (
     <div className="fav-page">
-      <p className="hint"><Link href="/echanger">← {t("Échanger", "Swap")}</Link></p>
+      <p className="hint"><Link href="/echanger">← {t("Swapper", "Swap")}</Link></p>
       <h1 className="display">{t("Mes échanges", "My swaps")}</h1>
       {rows === null ? <p className="muted">{t("Chargement…", "Loading…")}</p> : rows.length === 0 ? <p className="muted">{t("Aucun échange pour l'instant.", "No swaps yet.")}</p> : (
         <div className="swap-list">

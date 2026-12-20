@@ -86,13 +86,13 @@ export default function MembrePage({ params }: { params: Promise<{ id: string }>
 
   if (!ready || other === undefined) return <div className="fav-page muted">{t("Chargement…", "Loading…")}</div>;
   if (!session) return <div className="fav-page"><p className="muted">{t("Connecte-toi pour voir cette bibliothèque.", "Log in to see this library.")}</p><Link className="btn" href={`/connexion?next=/echanger/membre/${id}`}>{t("Se connecter", "Log in")}</Link></div>;
-  if (!other) return <div className="fav-page"><p className="muted">{t("Ce membre n'existe pas ou n'a pas de bibliothèque.", "This member doesn't exist or has no library.")}</p><Link href="/echanger">← {t("Échanger", "Swap")}</Link></div>;
+  if (!other) return <div className="fav-page"><p className="muted">{t("Ce membre n'existe pas ou n'a pas de bibliothèque.", "This member doesn't exist or has no library.")}</p><Link href="/echanger">← {t("Swapper", "Swap")}</Link></div>;
   if (!me) return <div className="fav-page"><p className="muted">{t("Crée d'abord ton profil d'échange.", "Create your swap profile first.")}</p><Link className="btn" href="/echanger">{t("Créer mon profil", "Create my profile")}</Link></div>;
   if (id === uid) return <div className="fav-page"><p className="muted">{t("C'est ta propre bibliothèque.", "This is your own library.")}</p><Link className="btn" href="/echanger/bibliotheque">{t("Ma bibliothèque", "My library")}</Link></div>;
 
   return (
     <div className="fav-page">
-      <p className="hint"><Link href="/echanger">← {t("Échanger", "Swap")}</Link></p>
+      <p className="hint"><Link href="/echanger">← {t("Swapper", "Swap")}</Link></p>
       <h1 className="display">{other.display_name}</h1>
       <p className="muted">{other.city ?? "—"}{km !== null ? ` · ${km} km` : ""} · {other.meet_local ? t("main propre", "in person") : ""}{other.meet_local && other.ship_europe ? " · " : ""}{other.ship_europe ? t("envoi Europe", "ships in Europe") : ""}</p>
 

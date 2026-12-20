@@ -1547,3 +1547,16 @@ a.swap-card:hover { border-color: var(--paper-dim); }
 .swap-compose { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
 .swap-compose textarea { flex: 1; }
 .swap-add { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+
+/* Accueil : « Have fun » (lot 94) */
+.havefun-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.havefun-row { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 22px 4px; border-top: 1px solid var(--line); color: var(--paper); }
+.havefun-list li:last-child .havefun-row { border-bottom: 1px solid var(--line); }
+.havefun-num { font-size: 13px; color: var(--gold); }
+.havefun-name { font-size: clamp(44px, 9vw, 84px); line-height: 1; margin: 2px 0; }
+.havefun-name.is-hot { color: var(--red); }
+.havefun-line { color: var(--paper-dim); font-size: 15px; }
+.havefun-row:hover .havefun-name span { display: inline-block; transform: translateX(6px); transition: transform .15s; }
+.havefun-try { margin: 22px 0 10px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--paper-dim); }
+@media (min-width: 801px) { .havefun-row { grid-template-columns: 60px 1fr auto; align-items: baseline; gap: 16px; } .havefun-line { font-size: 17px; } }
+.havefun-list li:first-child .havefun-row { border-top: 0; }

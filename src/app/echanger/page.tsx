@@ -10,7 +10,7 @@ import { REC_COLS, distanceKm, recKey, type SwapProfile, type SwapRecord } from 
 
 type Member = SwapProfile & { swaps: SwapRecord[]; match: number; km: number | null };
 
-/** Échanger : choisir un profil (nom, ville, modes de remise) puis explorer les bibliothèques des autres membres. */
+/** Swapper : choisir un profil (nom, ville, modes de remise) puis explorer les bibliothèques des autres membres. */
 export default function EchangerPage() {
   const t = useT();
   const { session, ready } = useSession();
@@ -56,7 +56,7 @@ export default function EchangerPage() {
   if (!session) {
     return (
       <div className="fav-page">
-        <h1 className="display">{t("Échanger des vinyles", "Swap vinyl")}</h1>
+        <h1 className="display">{t("Swapper", "Swap")}</h1>
         <p className="muted" style={{ margin: "10px 0 20px" }}>{t("Ajoute ta bibliothèque, écoute celles des autres membres et propose un échange : en main propre dans ta ville, ou par envoi en Europe avec frais partagés.", "Add your library, listen to other members' records and propose a swap: in person in your city, or shipped within Europe with shared costs.")}</p>
         <div className="control-meta">
           <Link href="/connexion?mode=inscription&next=/echanger" className="btn">{t("Créer un compte", "Create an account")}</Link>
@@ -70,7 +70,7 @@ export default function EchangerPage() {
 
   return (
     <div className="fav-page">
-      <h1 className="display">{t("Échanger", "Swap")}</h1>
+      <h1 className="display">{t("Swapper", "Swap")}</h1>
       <div className="control-meta" style={{ margin: "8px 0 14px" }}>
         <Link className="btn" href="/echanger/bibliotheque">{t("Ma bibliothèque", "My library")}</Link>
         <Link className="btn-ghost" href="/echanger/propositions">{t("Mes échanges", "My swaps")}</Link>
