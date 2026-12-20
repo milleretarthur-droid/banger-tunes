@@ -629,6 +629,135 @@ export default function Digger({ username, configured, radio, initialStyle, mini
 
   if (background) return <div ref={boxRef} style={{ width: 320, height: 180 }} />;
 
+  if (!mini && !background) {
+    const ctxLine = filtering ? `${shownCount.toLocaleString()} ${t("correspondent aux filtres, sur", "match the filters, out of")} ${grandTotal.toLocaleString()}` : `${grandTotal.toLocaleString()} ${t("disques en vente", "records for sale")}`;
+    const trackName = !viewingPlaying && cm && typeof cm === "object" && cm.videos.length === 0 ? t("Pas d'extrait trouvé en ligne · la lecture continue", "No preview found online · playback continues") : viewingPlaying ? videos[vIdx]?.title || (cm === "loading" || !cm ? t("Chargement…", "Loading…") : "") : cm === "loading" || !cm ? t("Chargement…", "Loading…") : "";
+    const details = [current?.artist, current?.condition, cm && typeof cm === "object" && cm.have != null && cm.want != null ? `Have ${cm.have.toLocaleString()} · Want ${cm.want.toLocaleString()}` : null].filter(Boolean).join(" · ");
+    return (
+      <div className="dp">
+        <BackButton fallback="/digger" />
+        <header className="dp-head">
+          <div className="dp-head-text">
+            <h1 className="dp-title">{t("Le bac de", "The crate of")} {username}</h1>
+            {hasStage && <p className="mono-label dp-ctx">{ctxLine}</p>}
+          </div>
+          {hasStage && standalone && <FollowSeller seller={username} />}
+        </header>
+
+        {hasStage && loadingMore && (
+          <div className="bac-progress" role="progressbar" aria-valuemin={0} aria-valuemax={grandTotal} aria-valuenow={items.length}>
+            <div className="bac-progress-bar"><i style={{ width: `${Math.min(100, (items.length / grandTotal) * 100)}%` }} /></div>
+            <span>{t("Ajout des disques au bac", "Adding records to the crate")} : {items.length.toLocaleString()} / {grandTotal.toLocaleString()}</span>
+          </div>
+        )}
+        {hasStage && analysing && (
+          <div className="bac-progress" role="progressbar" aria-valuemin={0} aria-valuemax={Math.min(grandTotal, ENRICH_MAX)} aria-valuenow={analysed}>
+            <div className="bac-progress-bar"><i style={{ width: `${Math.min(100, (analysed / Math.min(grandTotal, ENRICH_MAX)) * 100)}%` }} /></div>
+            <span>{t("Analyse des genres et styles", "Reading genres and styles")} : {analysed.toLocaleString()} / {Math.min(grandTotal, ENRICH_MAX).toLocaleString()}</span>
+          </div>
+        )}
+        {loading && <p className="muted">{t("Chargement du bac…", "Loading the crate…")}</p>}
+        {loadError && <p className="error">{errorText[loadError] ?? errorText.unavailable}</p>}
+        {!loading && !loadError && items.length === 0 && <p className="muted">{t("Aucun disque en vente pour ce vendeur.", "No records for sale from this seller.")}</p>}
+
+        <div className="dp-stage" style={hasStage ? undefined : { display: "none" }}>
+          <div className="dp-main">
+            <div className="dp-player" ref={boxRef}>
+              {consent !== "yes" && (
+                <div className="consent-gate">
+                  <p>{t("Pour écouter les extraits, autorise le lecteur YouTube (cookies possibles, ton adresse IP lui est transmise).", "To listen to the previews, allow the YouTube player (cookies possible, your IP address is sent to it).")}</p>
+                  <button type="button" className="btn" onClick={acceptMedia} disabled={!consentReady}>{t("Autoriser le lecteur YouTube", "Allow the YouTube player")}</button>
+                </div>
+              )}
+            </div>
+            {consent === "yes" && !started && (
+              <button type="button" className="btn dp-start" onClick={start} disabled={!videoId}>
+                {videoId ? `▶ ${t("Lancer l'écoute", "Start listening")}` : t("Recherche d'un extrait…", "Looking for a preview…")}
+              </button>
+            )}
+            {consent === "yes" && started && prog.d > 0 && (
+              <div className="digger-prog">
+                <input type="range" min={0} max={Math.max(1, prog.d)} step={1} value={Math.min(prog.t, Math.max(1, prog.d))} onChange={(e) => { const x = Number(e.target.value); try { playerRef.current?.seekTo?.(x, true); } catch { /* ignoré */ } setProg((p) => ({ ...p, t: x })); }} style={{ ["--p" as string]: `${(prog.t / Math.max(1, prog.d)) * 100}%` }} aria-label={t("Progression", "Progress")} />
+                <span>{Math.floor(prog.t / 60)}:{String(prog.t % 60).padStart(2, "0")} / {Math.floor(prog.d / 60)}:{String(prog.d % 60).padStart(2, "0")}</span>
+              </div>
+            )}
+
+            {current && (
+              <div className="dp-card" onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
+                <div className="digger-segs" role="tablist" aria-label={t("Pistes du disque", "Tracks of the record")}>
+                  {(viewingPlaying ? videos : []).map((v, i) => (
+                    <button key={v.id} className={`digger-seg${i === vIdx ? " on" : ""}${i < vIdx ? " done" : ""}`} onClick={() => setVIdx(i)} title={v.title} aria-label={v.title || `${t("Piste", "Track")} ${i + 1}`} />
+                  ))}
+                </div>
+                {trackName && <p className="mono-label dp-kicker">{trackName}</p>}
+                <div className="dp-line">
+                  <h2 className="dp-name">{current.title}</h2>
+                  {price && <strong className="dp-price">{price}</strong>}
+                </div>
+                <p className="dp-sub">{details}</p>
+                <div className="dp-actions">
+                  <a className={`btn dp-buy${started ? "" : " dp-buy-2"}`} href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>{t("Acheter", "Buy")}{price ? ` · ${price}` : ""}</a>
+                  {favFor(current, favVideo)}
+                  <PlaylistPicker item={favItem(current, favVideo)} />
+                </div>
+                <button type="button" className="dp-more" onClick={() => setDigFor(current)}>{t("Détails sur ce disque", "Details on this record")}</button>
+                {skipped > 0 && <p className="hint">{t(`${skipped} disque(s) ou piste(s) sans extrait lisible ont été sautés.`, `${skipped} record(s) or track(s) without a playable preview were skipped.`)}</p>}
+                {atEnd && <p className="hint">{t("Tu es au bout du bac.", "You've reached the end of the crate.")}</p>}
+              </div>
+            )}
+            {current && (
+              <div className="dp-controls" role="group" aria-label={t("Commandes de lecture", "Playback controls")}>
+                <button type="button" className="dp-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")}>⏮</button>
+                <button type="button" className="dp-ctl" onClick={() => goVideo(-1)} aria-label={t("Piste précédente", "Previous track")}>◀</button>
+                <button type="button" className="dp-ctl dp-play" onClick={togglePlay} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{playing ? "❚❚" : "▶"}</button>
+                <button type="button" className="dp-ctl" onClick={() => { track("skip"); goVideo(1); }} aria-label={t("Piste suivante", "Next track")}>▶</button>
+                <button type="button" className="dp-ctl" onClick={() => { track("skip"); goRelease(1); }} aria-label={t("Disque suivant", "Next record")}>⏭</button>
+              </div>
+            )}
+          </div>
+
+          <aside className="dp-crate" aria-label={t("Le bac", "The crate")}>
+            <div className="dp-toolbar">
+              <h3 className="mono-label">{t("Dans le bac", "In the crate")} · {shownCount.toLocaleString()}</h3>
+              <button type="button" className={`chip dp-filter${filterCount(filters) > 0 ? " is-selected" : ""}`} onClick={() => setFiltersOpen(true)}>
+                <FilterIcon /> {t("Filtres", "Filters")}{filterCount(filters) > 0 && <b>{filterCount(filters)}</b>}
+              </button>
+            </div>
+            {filterCount(filters) > 0 && (
+              <div className="digger-filterbar" role="group" aria-label={t("Filtres actifs", "Active filters")}>
+                {activeChips.map(([k, v]) => (
+                  <button key={`${k}:${v}`} className="chip is-selected" onClick={() => toggleFilter(k, v)} aria-label={`${t("Retirer", "Remove")} ${facetLabel(k, v)}`}>{facetLabel(k, v)} ✕</button>
+                ))}
+                <button className="chip" onClick={clearFilters}>{t("Tout effacer", "Clear all")}</button>
+              </div>
+            )}
+            {filterCount(filters) > 0 && genreStuck && <p className="hint">{t("Pas d'autre disque correspondant aux filtres dans la suite de ce bac pour l'instant.", "No more records matching the filters further down this crate for now.")}</p>}
+            <BacFilters open={filtersOpen} onClose={() => setFiltersOpen(false)} groups={filterGroups} onToggle={(k, v) => toggleFilter(k as FacetKey, v)} onClear={clearFilters} label={(k, v) => facetLabel(k as FacetKey, v)} note={t(`Genre, style et rareté : lus sur ${analysed} disques sur ${total || items.length}, la liste se complète toute seule.`, `Genre, style and rarity: read from ${analysed} of ${total || items.length} records, the list fills in on its own.`)} />
+            <ol className="dp-list" ref={crateRef}>
+              {items.map((it, i) => {
+                if (!isShown(it, i)) return null;
+                const pr = money(it.price, it.currency, lang);
+                return (
+                  <li key={it.listingId} data-i={i} className={i === index ? "on" : ""}>
+                    <button type="button" className="dp-row" onClick={() => jumpTo(i)}>
+                      <span className="dp-n">{i === playIdx ? (playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : "▶") : i + 1}</span>
+                      <span className="dp-t"><strong>{it.title}</strong><em>{it.artist}</em></span>
+                      <span className="dp-p">{pr ?? ""}</span>
+                    </button>
+                    <span className="dp-fav">{favFor(it, rowVideo(it))}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </aside>
+        </div>
+
+        {digFor && <DigPanel listingId={digFor.listingId} artist={digFor.artist} title={digFor.title} seller={username} onClose={() => setDigFor(null)} />}
+        <p className="dp-legal">{t("Les extraits viennent de YouTube (liens renseignés sur Discogs) et ne sont pas disponibles pour tous les disques. Disponibilité et prix : voir l'annonce Discogs.", "Previews come from YouTube (links listed on Discogs) and are not available for every record. Availability and price: see the Discogs listing.")}</p>
+      </div>
+    );
+  }
+
   return (
     <div className={`digger${mini ? " digger-mini" : ""}`}>
       {!mini && !background && <BackButton fallback="/digger" />}
