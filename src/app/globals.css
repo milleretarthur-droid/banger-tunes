@@ -1701,3 +1701,16 @@ a.swap-card:hover { border-color: var(--paper-dim); }
   .digger-home-crates { margin-top: 12px; }
 }
 .digger-search .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Connexion Discogs (lot 98) */
+.discogs-card { margin-top: 22px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: #17160f; }
+.discogs-head { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 18px; }
+.discogs-ok { margin-left: auto; font-size: 13px; color: var(--gold); }
+.discogs-card .muted { margin: 4px 0 14px; font-size: 14.5px; }
+.discogs-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 16px; }
+.discogs-counts div { border-top: 1px solid var(--line); padding-top: 8px; }
+.discogs-counts dt { font: 500 11px "Space Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--paper-dim); }
+.discogs-counts dd { margin: 2px 0 0; font-size: 22px; }
+.digger-mine { border: 1px solid var(--red); border-radius: 12px; padding: 16px; margin: 0 0 26px; max-width: 520px; background: #17160f; }
+.digger-mine .mono-label { color: var(--red); margin: 0 0 6px; }
+.digger-mine strong { display: block; font-size: 17px; font-weight: 500; }
+.digger-mine .muted { margin: 2px 0 12px; font-size: 14px; }

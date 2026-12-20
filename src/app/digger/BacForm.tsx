@@ -7,11 +7,13 @@ import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import type { PublishedCrate } from "@/lib/crates";
 import { SearchIcon } from "@/components/Icons";
+import { useDiscogs } from "@/components/DiscogsConnect";
 
 export default function BacForm({ crates = [] }: { crates?: PublishedCrate[] }) {
   const t = useT();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const { token, status } = useDiscogs();
 
   function go(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -30,6 +32,21 @@ export default function BacForm({ crates = [] }: { crates?: PublishedCrate[] }) 
             "Listen to a Discogs seller's crate, record after record. Buy when something hits.",
           )}
         </p>
+        {status?.connected ? (
+          <div className="digger-mine">
+            <p className="mono-label">{t("Ton bac Discogs", "Your Discogs crate")}</p>
+            <strong>{status.username}</strong>
+            <p className="muted">{status.forSale != null ? `${status.forSale.toLocaleString()} ${t("disques en vente", "records for sale")}` : t("Tes disques en vente", "Your records for sale")}</p>
+            <Link href={`/digger/${encodeURIComponent(status.username ?? "")}`} className="btn">▶ {t("Écouter mon bac", "Listen to my crate")}</Link>
+          </div>
+        ) : token && status && (
+          <div className="digger-mine">
+            <p className="mono-label">{t("Ton bac", "Your crate")}</p>
+            <strong>{t("Écoute tes propres disques", "Listen to your own records")}</strong>
+            <p className="muted">{t("Connecte Discogs : on charge ta bibliothèque.", "Connect Discogs: we load your library.")}</p>
+            <Link href="/compte" className="btn">{t("Connecter Discogs", "Connect Discogs")}</Link>
+          </div>
+        )}
         <p className="mono-label digger-home-label">{t("Un autre vendeur", "Another seller")}</p>
         <form className="digger-search" onSubmit={go}>
           <label htmlFor="seller" className="sr-only">{t("Vendeur Discogs", "Discogs seller")}</label>

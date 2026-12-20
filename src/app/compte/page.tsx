@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { useT } from "@/lib/i18n";
+import DiscogsConnect from "@/components/DiscogsConnect";
 
 /** Mon compte : l'adresse e-mail, le type de compte (auditeur, DJ ou magasin), les raccourcis et la déconnexion. */
 export default function ComptePage() {
@@ -52,6 +53,7 @@ export default function ComptePage() {
       <h1 className="display">{t("Mon compte", "My account")}</h1>
       <div className="fav-row"><div><div className="fav-sub">{t("Adresse e-mail", "E-mail address")}</div><div className="fav-title">{session.user.email}</div></div></div>
       <div className="fav-row"><div><div className="fav-sub">{t("Type de compte", "Account type")}</div><div className="fav-title">{type}{profile ? ` · ${profile.name}` : ""}</div></div></div>
+      <DiscogsConnect />
       <div className="control-meta" style={{ marginTop: 22 }}>
         <Link href="/favoris" className="btn">{t("Mes favoris", "My favourites")}</Link>
         <Link href="/suivis" className="btn-ghost">{t("Mes vendeurs", "My sellers")}</Link>
