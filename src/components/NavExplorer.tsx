@@ -1,25 +1,19 @@
 "use client";
 
-import NavMenu from "@/components/NavMenu";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CrateIcon } from "@/components/NavIcons";
 import { useT } from "@/lib/i18n";
 
-/** « Explorer » : accès aux lives, replays et mixes (Digger, Radio et Swapper ont leur lien direct dans l'en-tête). */
-/** Même sur la page Explorer : un clic sur une entrée du menu remet les filtres de l'Explorer sur ce type (le lien seul ne change rien s'il pointe sur la page déjà ouverte). */
-const preset = (types: string[]) => () => window.dispatchEvent(new CustomEvent("bt:explorer-preset", { detail: types }));
-
+/** « Explorer » : lien direct vers /explorer (plus de sous-menu ; les filtres se règlent sur la page). */
 export default function NavExplorer() {
   const t = useT();
+  const path = usePathname() || "/";
+  const on = path === "/explorer" || path.startsWith("/explorer/");
   return (
-    <NavMenu
-      icon={<CrateIcon />}
-      label={t("Explorer", "Explore")}
-      items={[
-        { href: "/explorer?type=live", label: t("Lives", "Lives"), onClick: preset(["en_cours", "a_venir"]) },
-        { href: "/explorer?type=replay", label: "Replays", onClick: preset(["replay"]) },
-        { href: "/explorer?type=mix", label: "Mix", onClick: preset(["mix", "auto"]) },
-        { href: "/explorer", label: t("Tout explorer", "Explore everything"), onClick: preset([]) },
-      ]}
-    />
+    <Link href="/explorer" className="nav-icon" aria-current={on ? "page" : undefined}>
+      <CrateIcon />
+      <span>{t("Explorer", "Explore")}</span>
+    </Link>
   );
 }
