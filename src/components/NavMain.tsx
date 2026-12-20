@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n";
+import { DiggerIcon, RadioIcon, SwapIcon } from "@/components/Icons";
 
 /** Liens directs de l'en-tête sur PC : Digger, Radio, Swapper (Explorer garde son menu). */
 export default function NavMain() {
@@ -10,14 +11,14 @@ export default function NavMain() {
   const path = usePathname() || "/";
   const is = (p: string) => path === p || path.startsWith(p + "/");
   const items = [
-    { href: "/digger", label: "Digger" },
-    { href: "/radio", label: t("Radio", "Radio") },
-    { href: "/echanger", label: "Swapper" },
+    { href: "/digger", label: "Digger", icon: <DiggerIcon /> },
+    { href: "/radio", label: t("Radio", "Radio"), icon: <RadioIcon /> },
+    { href: "/echanger", label: "Swapper", icon: <SwapIcon /> },
   ];
   return (
     <span className="nav-main">
       {items.map((i) => (
-        <Link key={i.href} href={i.href} className={`nav-main-link${is(i.href) ? " on" : ""}`} aria-current={is(i.href) ? "page" : undefined}>{i.label}</Link>
+        <Link key={i.href} href={i.href} className="nav-icon" aria-current={is(i.href) ? "page" : undefined}>{i.icon}<span>{i.label}</span></Link>
       ))}
     </span>
   );

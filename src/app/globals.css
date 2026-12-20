@@ -1572,7 +1572,7 @@ a.swap-card:hover { border-color: var(--paper-dim); }
 .dg-link.dg-sm { width: 44px; height: 44px; }
 .digger-more { min-height: 44px; }
 .back-btn { display: none; }
-.nav-main { display: inline-flex; align-items: center; gap: 2px; }
+.nav-main { display: inline-flex; align-items: center; gap: 8px; }
 .nav-main-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font: 600 14px "Inter", sans-serif; color: var(--paper); text-decoration: none; }
 .nav-main-link:hover { color: #fff; opacity: .8; }
 .nav-main-link.on { color: var(--red); }
