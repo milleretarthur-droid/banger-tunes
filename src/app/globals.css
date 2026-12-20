@@ -1678,3 +1678,5 @@ a.swap-card:hover { border-color: var(--paper-dim); }
   .auth-benefits li { display: grid; gap: 4px; padding: 16px 0; border-top: 1px solid var(--line); }
   .auth-benefits li span { color: var(--paper-dim); }
 }
+/* Menu Explorer : s'ouvre sous son bouton, aligné à gauche */
+.nav-explorer-desktop .nav-menu-panel { right: auto; left: 0; min-width: 200px; width: max-content; }
