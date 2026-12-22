@@ -1772,3 +1772,5 @@ a.swap-card:hover { border-color: var(--paper-dim); }
 .dp-ctl svg { width: 20px; height: 20px; }
 .dp-row { padding-right: 10px; }
 .dp-buy.dp-buy-2 { border: 1px solid #55524a; }
+/* Explorer : barre de recherche centrée, largeur confortable */
+.explorer-search { display: block; max-width: 760px; margin-left: auto; margin-right: auto; text-align: left; }
