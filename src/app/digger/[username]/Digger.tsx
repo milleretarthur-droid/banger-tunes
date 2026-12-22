@@ -1,5 +1,6 @@
 "use client";
 
+import VinylProgress from "@/components/VinylProgress";
 import { useConsent } from "@/lib/consent";
 import { trackUsage, type UsageEvent } from "@/lib/usage";
 import DigPanel from "@/components/DigPanel";
@@ -647,16 +648,10 @@ export default function Digger({ username, configured, radio, initialStyle, mini
         </header>
 
         {hasStage && loadingMore && (
-          <div className="bac-progress" role="progressbar" aria-valuemin={0} aria-valuemax={grandTotal} aria-valuenow={items.length}>
-            <div className="bac-progress-bar"><i style={{ width: `${Math.min(100, (items.length / grandTotal) * 100)}%` }} /></div>
-            <span>{t("Ajout des disques au bac", "Adding records to the crate")} : {items.length.toLocaleString()} / {grandTotal.toLocaleString()}</span>
-          </div>
+          <VinylProgress value={items.length} max={grandTotal} label={t("Ajout des disques au bac", "Adding records to the crate")} />
         )}
         {hasStage && analysing && (
-          <div className="bac-progress" role="progressbar" aria-valuemin={0} aria-valuemax={Math.min(grandTotal, ENRICH_MAX)} aria-valuenow={analysed}>
-            <div className="bac-progress-bar"><i style={{ width: `${Math.min(100, (analysed / Math.min(grandTotal, ENRICH_MAX)) * 100)}%` }} /></div>
-            <span>{t("Analyse des genres et styles", "Reading genres and styles")} : {analysed.toLocaleString()} / {Math.min(grandTotal, ENRICH_MAX).toLocaleString()}</span>
-          </div>
+          <VinylProgress value={analysed} max={Math.min(grandTotal, ENRICH_MAX)} label={t("Analyse des genres et styles", "Reading genres and styles")} />
         )}
         {loading && <p className="muted">{t("Chargement du bac…", "Loading the crate…")}</p>}
         {loadError && <p className="error">{errorText[loadError] ?? errorText.unavailable}</p>}
@@ -788,16 +783,10 @@ export default function Digger({ username, configured, radio, initialStyle, mini
         </div>
       )}
       {hasStage && loadingMore && (
-        <div className="bac-progress" role="progressbar" aria-valuemin={0} aria-valuemax={grandTotal} aria-valuenow={items.length}>
-          <div className="bac-progress-bar"><i style={{ width: `${Math.min(100, (items.length / grandTotal) * 100)}%` }} /></div>
-          <span>{t("Ajout des disques au bac", "Adding records to the crate")} : {items.length.toLocaleString()} / {grandTotal.toLocaleString()}</span>
-        </div>
+        <VinylProgress value={items.length} max={grandTotal} label={t("Ajout des disques au bac", "Adding records to the crate")} />
       )}
       {hasStage && analysing && (
-        <div className="bac-progress" role="progressbar" aria-valuemin={0} aria-valuemax={Math.min(grandTotal, ENRICH_MAX)} aria-valuenow={analysed}>
-          <div className="bac-progress-bar"><i style={{ width: `${Math.min(100, (analysed / Math.min(grandTotal, ENRICH_MAX)) * 100)}%` }} /></div>
-          <span>{t("Analyse des genres et styles", "Reading genres and styles")} : {analysed.toLocaleString()} / {Math.min(grandTotal, ENRICH_MAX).toLocaleString()}</span>
-        </div>
+        <VinylProgress value={analysed} max={Math.min(grandTotal, ENRICH_MAX)} label={t("Analyse des genres et styles", "Reading genres and styles")} />
       )}
       {filterCount(filters) > 0 && genreStuck && <p className="hint">{t("Pas d'autre disque correspondant aux filtres dans la suite de ce bac pour l'instant.", "No more records matching the filters further down this crate for now.")}</p>}
       <BacFilters open={filtersOpen} onClose={() => setFiltersOpen(false)} groups={filterGroups} onToggle={(k, v) => toggleFilter(k as FacetKey, v)} onClear={clearFilters} label={(k, v) => facetLabel(k as FacetKey, v)} note={t(`Genre, style et rareté : lus sur ${analysed} disques sur ${total || items.length}, la liste se complète toute seule.`, `Genre, style and rarity: read from ${analysed} of ${total || items.length} records, the list fills in on its own.`)} />
