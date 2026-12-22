@@ -1839,3 +1839,15 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .regie { max-width: none; margin: 0; }
 .regie > *:not(h1) { max-width: 980px; }
 .regie h1.display { font-size: clamp(34px, 5vw, 56px); line-height: 1; margin: 0 0 8px; }
+/* Lot 113 : barre de lecture compacte sous la vidéo, comme le lecteur compact */
+.dp-bar { display: flex; align-items: center; gap: 10px; }
+.dp-bar .dp-ctl { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--paper); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.dp-bar .dp-ctl svg { width: 18px; height: 18px; fill: currentColor; }
+.dp-bar .dp-ctl:hover { background: rgba(255, 255, 255, .08); }
+.dp-bar .dp-play { width: 48px; height: 48px; border: 0; background: var(--red); color: #0e0e0c; }
+.dp-bar .dp-play:hover { background: #ff5a44; }
+.dp-bar .dp-play:disabled { opacity: .5; cursor: default; }
+.dp-bar .dp-play svg { width: 20px; height: 20px; }
+.dp-bar .digger-prog { flex: 1; min-width: 0; margin: 0; }
+.dp-crate .vp { margin: 0 0 14px; }
+.dp-head { margin-bottom: 10px; }
