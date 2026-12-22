@@ -5,7 +5,6 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import NavExplorer from "@/components/NavExplorer";
 import NavMain from "@/components/NavMain";
-import BrandStamp from "@/components/BrandStamp";
 import { MobileBarProvider } from "@/components/MobileBar";
 import NavAuth from "@/components/NavAuth";
 import { FavoritesProvider } from "@/components/FavoritesProvider";
@@ -59,7 +58,6 @@ export default async function RootLayout({ children, modal }: { children: React.
         </nav>
         <main>{children}</main>
         <footer className="site-footer">
-          <BrandStamp />
           <div className="footer-col">
             <nav className="footer-links" aria-label={lang === "en" ? "Help and legal" : "Aide et informations légales"}>
               <Link href="/aide">{lang === "en" ? "Help" : "Aide"}</Link>

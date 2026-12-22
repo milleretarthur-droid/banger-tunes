@@ -1774,3 +1774,23 @@ a.swap-card:hover { border-color: var(--paper-dim); }
 .dp-buy.dp-buy-2 { border: 1px solid #55524a; }
 /* Explorer : barre de recherche centrée, largeur confortable */
 .explorer-search { display: block; max-width: 760px; margin-left: auto; margin-right: auto; text-align: left; }
+/* Lot 103 : logo plus grand, pied de page compact, Explorer, lecteur Digger */
+.logo { font-size: 34px; }
+@media (max-width: 800px) { .logo { font-size: 28px; } .site-nav:has(.nav-icon-admin) .logo { font-size: 24px; } }
+.site-footer { display: block; padding: 12px 5vw; font-size: 12px; }
+.site-footer .footer-col { align-items: flex-start; text-align: left; max-width: none; gap: 2px; }
+.site-footer .footer-links { justify-content: flex-start; gap: 0 16px; font-size: 12px; }
+.site-footer .footer-links a, .site-footer .footer-link-btn { min-height: 32px; font-size: 12px; }
+.site-footer .footer-credit { font-size: 11px; line-height: 1.4; opacity: .8; }
+body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
+.explorer-search { max-width: none; margin: 0 0 8px; }
+.explorer-toolbar { margin: 0 0 4px; }
+@media (min-width: 960px) {
+  .explorer-layout { margin-top: 6px; }
+  .explorer-side { top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; scrollbar-width: thin; }
+  .explorer-toolbar { margin-top: 0; }
+}
+@media (min-width: 960px) {
+  .dp-main { max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .dp-player { max-height: calc(100vh - 360px); min-height: 220px; }
+}

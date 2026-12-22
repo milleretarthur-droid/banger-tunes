@@ -128,6 +128,22 @@ export default function ExplorerView({ lives, mixes = [], initialTypes = [] }: {
     <div className="section">
       <h1 className="display" style={{ fontSize: "clamp(34px,5vw,56px)", marginBottom: 6 }}>{t("Explorer", "Explore")}</h1>
 
+      <BacFilters open={open} onClose={() => setOpen(false)} groups={groups} onToggle={toggle} onClear={clear} label={label} />
+
+      <div className="explorer-layout">
+        <aside className="explorer-side" aria-label={t("Filtres", "Filters")}>
+          {groups.filter((g) => g.entries.length > 0).map((g) => (
+            <div key={g.key} className="explorer-side-group">
+              <div className="mono-label">{g.title}</div>
+              <div className="explorer-side-chips">
+                {g.entries.slice(0, 10).map(([v, n]) => (
+                  <button key={v} className={`chip${g.selected.includes(v) ? " is-selected" : ""}`} aria-pressed={g.selected.includes(v)} onClick={() => toggle(g.key, v)}>{label(g.key, v)}<span className="chip-n">{n}</span></button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </aside>
+        <div className="explorer-main">
       <input
         className="explorer-search"
         type="search"
@@ -153,23 +169,7 @@ export default function ExplorerView({ lives, mixes = [], initialTypes = [] }: {
           <button className="chip" onClick={clear}>{t("Tout effacer", "Clear all")}</button>
         </div>
       )}
-      <BacFilters open={open} onClose={() => setOpen(false)} groups={groups} onToggle={toggle} onClear={clear} label={label} />
-
-      <div className="explorer-layout">
-        <aside className="explorer-side" aria-label={t("Filtres", "Filters")}>
-          {groups.filter((g) => g.entries.length > 0).map((g) => (
-            <div key={g.key} className="explorer-side-group">
-              <div className="mono-label">{g.title}</div>
-              <div className="explorer-side-chips">
-                {g.entries.slice(0, 10).map(([v, n]) => (
-                  <button key={v} className={`chip${g.selected.includes(v) ? " is-selected" : ""}`} aria-pressed={g.selected.includes(v)} onClick={() => toggle(g.key, v)}>{label(g.key, v)}<span className="chip-n">{n}</span></button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </aside>
-        <div className="explorer-main">
-      <p className="mono-label" style={{ margin: "14px 0 4px" }}>
+      <p className="mono-label" style={{ margin: "8px 0 4px" }}>
         {filtered.length + filteredMixes.length} {t("résultat", "result")}{filtered.length + filteredMixes.length > 1 ? "s" : ""}
       </p>
 
