@@ -58,10 +58,8 @@ export default function NavAuth() {
         label={isCreator ? t("Mon espace", "My space") : t("Mon compte", "My account")}
         items={[
           { href: "/compte", label: t("Mon compte", "My account") },
-          ...(isCreator !== false ? [{ href: "/regie", label: kind === "store" ? t("Mon espace magasin", "My shop space") : kind === "dj" ? t("Mon espace DJ", "My DJ space") : t("Mon espace DJ / magasin", "My DJ / shop space") }] : []),
+          ...(isCreator !== false ? [{ href: "/regie", label: t("Ma régie", "My control room") }] : []),
           { href: "/favoris", label: t("Mes favoris", "My favourites") },
-          { href: "/suivis", label: t("Mes vendeurs", "My sellers") },
-          { href: "/echanger", label: t("Swapper", "Swap") },
         ]}
       />
     </>

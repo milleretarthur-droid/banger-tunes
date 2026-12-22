@@ -25,7 +25,7 @@ export default function BacForm({ crates = [] }: { crates?: PublishedCrate[] }) 
   return (
     <div className="record-page digger-home">
       <div className="digger-home-main">
-        <h1 className="display" style={{ fontSize: "clamp(34px, 6vw, 64px)" }}>{t("Digger", "Digger")}</h1>
+        <h1 className="display">{t("Digger", "Digger")}</h1>
         <p className="muted digger-home-lead">
           {t(
             "Écoute le bac d'un vendeur Discogs, disque après disque. Tu achètes quand ça te parle.",

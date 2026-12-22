@@ -1829,3 +1829,9 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
   .explorer-side::-webkit-scrollbar-thumb:hover { background: #55524a; }
   .explorer-side-chips .chip { max-width: 100%; min-width: 0; text-align: left; white-space: normal; }
 }
+/* Titres de pages alignés sous le logo, même taille qu'Explorer (Digger, Radio, Swapper, Favoris) */
+.radio-page, .fav-page, .record-page.digger-home { max-width: none; margin: 0; padding-left: 5vw; padding-right: 5vw; }
+.radio-page > *:not(h1):not(.back-btn), .fav-page > *:not(h1):not(.back-btn), .record-page.digger-home .digger-home-main > *:not(h1) { max-width: 880px; }
+.radio-page h1.display, .fav-page h1.display, .digger-home h1.display, .swap-visitor .display { font-size: clamp(34px, 5vw, 56px); line-height: 1; margin: 0 0 8px; }
+.fav-tabs { margin: 6px 0 12px; }
+.fav-tabs .tab { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
