@@ -126,7 +126,7 @@ export default function ExplorerView({ lives, mixes = [], initialTypes = [] }: {
 
   return (
     <div className="section">
-      <h1 className="display" style={{ fontSize: "clamp(34px,5vw,56px)", marginBottom: 6 }}>{t("Explorer", "Explore")}</h1>
+      <h1 className="display explorer-title" style={{ fontSize: "clamp(34px,5vw,56px)" }}>{t("Explorer", "Explore")}</h1>
 
       <BacFilters open={open} onClose={() => setOpen(false)} groups={groups} onToggle={toggle} onClear={clear} label={label} />
 
@@ -144,14 +144,6 @@ export default function ExplorerView({ lives, mixes = [], initialTypes = [] }: {
           ))}
         </aside>
         <div className="explorer-main">
-      <input
-        className="explorer-search"
-        type="search"
-        placeholder={t("Chercher un style, un DJ, un magasin, une ville…", "Search for a style, a DJ, a shop, a city…")}
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        aria-label={t("Rechercher", "Search")}
-      />
       <div className="explorer-toolbar">
         <button className={`chip explorer-filter-btn${total > 0 ? " is-selected" : ""}`} onClick={() => setOpen(true)}>
           <FilterIcon /> {t("Filtres", "Filters")}{total > 0 && <b>{total}</b>}
@@ -161,6 +153,14 @@ export default function ExplorerView({ lives, mixes = [], initialTypes = [] }: {
           <button className={`tab${view === "carte" ? " is-active" : ""}`} onClick={() => setView("carte")}>{t("Carte", "Map")}</button>
         </div>
       </div>
+      <input
+        className="explorer-search"
+        type="search"
+        placeholder={t("Chercher un style, un DJ, un magasin, une ville…", "Search for a style, a DJ, a shop, a city…")}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        aria-label={t("Rechercher", "Search")}
+      />
       {total > 0 && (
         <div className="digger-filterbar" role="group" aria-label={t("Filtres actifs", "Active filters")}>
           {FACETS.flatMap((k) => sel[k].map((v) => (

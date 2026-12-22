@@ -1800,3 +1800,13 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .vp-disc::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle, transparent 0 6px, rgba(14, 14, 12, .38) 6px 7px); }
 .vp-label { position: relative; z-index: 1; width: 56px; height: 56px; border-radius: 50%; background: #0e0e0c; color: var(--paper); font: 700 16px "Space Mono", monospace; display: flex; align-items: center; justify-content: center; }
 .vp-text { line-height: 1.4; }
+/* Menu : pas de carré jaune de focus sur les boutons de l'en-tête */
+.nav-links .nav-icon:focus-visible, .nav-links .nav-menu-btn:focus-visible { outline: none; background: rgba(255, 255, 255, .08); }
+/* Explorer : titre centré entre le logo et les filtres, Liste/Carte au-dessus de la recherche */
+.explorer-title { margin: 0 0 6px; }
+.explorer-toolbar { margin: 0 0 10px; }
+@media (min-width: 960px) {
+  .explorer-title { margin: -7px 0 26px; line-height: 1; }
+  .explorer-layout { margin-top: 0; }
+  .explorer-toolbar { margin-bottom: 10px; }
+}
