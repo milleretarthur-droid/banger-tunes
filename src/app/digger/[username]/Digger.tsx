@@ -665,9 +665,11 @@ export default function Digger({ username, configured, radio, initialStyle, mini
             </div>
             {consent === "yes" && (
               <div className="dp-bar" role="group" aria-label={t("Commandes de lecture", "Playback controls")}>
-                <button type="button" className="dp-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg></button>
+                <button type="button" className="dp-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")} title={t("Disque précédent", "Previous record")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg></button>
+                <button type="button" className="dp-ctl dp-ctl-sm" onClick={() => goVideo(-1)} aria-label={t("Piste précédente", "Previous track")} title={t("Piste précédente", "Previous track")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
                 <button type="button" className="dp-ctl dp-play" onClick={() => (started ? togglePlay() : start())} disabled={!started && !videoId} aria-label={started && playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{started && playing ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" /></svg>}</button>
-                <button type="button" className="dp-ctl" onClick={() => { track("skip"); goRelease(1); }} aria-label={t("Disque suivant", "Next record")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5l10.5 7L4 19z" /></svg></button>
+                <button type="button" className="dp-ctl dp-ctl-sm" onClick={() => { track("skip"); goVideo(1); }} aria-label={t("Piste suivante", "Next track")} title={t("Piste suivante", "Next track")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+                <button type="button" className="dp-ctl" onClick={() => { track("skip"); goRelease(1); }} aria-label={t("Disque suivant", "Next record")} title={t("Disque suivant", "Next record")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5l10.5 7L4 19z" /></svg></button>
                 <div className="digger-prog">
                   <input type="range" disabled={prog.d <= 0} min={0} max={Math.max(1, prog.d)} step={1} value={Math.min(prog.t, Math.max(1, prog.d))} onChange={(e) => { const x = Number(e.target.value); try { playerRef.current?.seekTo?.(x, true); } catch { /* ignoré */ } setProg((p) => ({ ...p, t: x })); }} style={{ ["--p" as string]: `${(prog.t / Math.max(1, prog.d)) * 100}%` }} aria-label={t("Progression", "Progress")} />
                   <span>{Math.floor(prog.t / 60)}:{String(prog.t % 60).padStart(2, "0")} / {Math.floor(prog.d / 60)}:{String(prog.d % 60).padStart(2, "0")}</span>
@@ -676,22 +678,29 @@ export default function Digger({ username, configured, radio, initialStyle, mini
             )}
             {current && (
               <div className="dp-card" onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
-                <div className="digger-segs" role="tablist" aria-label={t("Pistes du disque", "Tracks of the record")}>
+                <div className="dp-tracks" role="tablist" aria-label={t("Pistes du disque", "Tracks of the record")}>
                   {(viewingPlaying ? videos : []).map((v, i) => (
-                    <button key={v.id} className={`digger-seg${i === vIdx ? " on" : ""}${i < vIdx ? " done" : ""}`} onClick={() => setVIdx(i)} title={v.title} aria-label={v.title || `${t("Piste", "Track")} ${i + 1}`} />
+                    <div key={v.id} className="dp-track">
+                      <button className={`digger-seg${i === vIdx ? " on" : ""}${i < vIdx ? " done" : ""}`} onClick={() => setVIdx(i)} title={v.title} aria-label={v.title || `${t("Piste", "Track")} ${i + 1}`} />
+                      <button type="button" className={`dp-track-n${i === vIdx ? " on" : ""}`} onClick={() => setVIdx(i)} aria-label={`${t("Piste", "Track")} ${i + 1}`}>{i + 1}</button>
+                    </div>
                   ))}
                 </div>
-                {trackName && <p className="mono-label dp-kicker">{trackName}</p>}
+                <div className="dp-top">
+                  <p className="mono-label dp-kicker">{trackName ?? ""}</p>
+                  <div className="dp-mini">
+                    {favFor(current, favVideo)}
+                    <PlaylistPicker item={favItem(current, favVideo)} />
+                  </div>
+                </div>
                 <div className="dp-line">
                   <h2 className="dp-name">{current.title}</h2>
-                  {price && <strong className="dp-price">{price}</strong>}
+                  <span className="dp-buyline">
+                    <a className="dp-cart" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")} title={t("Acheter sur Discogs", "Buy on Discogs")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 10.5h9.6l2-7.5H6.6M9.5 19.2a1.2 1.2 0 1 0 0 .01M16.5 19.2a1.2 1.2 0 1 0 0 .01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+                    {price && <strong className="dp-price">{price}</strong>}
+                  </span>
                 </div>
                 <p className="dp-sub">{details}</p>
-                <div className="dp-actions">
-                  <a className={`btn dp-buy${started ? "" : " dp-buy-2"}`} href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>{t("Acheter", "Buy")}{price ? ` · ${price}` : ""}</a>
-                  {favFor(current, favVideo)}
-                  <PlaylistPicker item={favItem(current, favVideo)} />
-                </div>
                 <button type="button" className="dp-more" onClick={() => setDigFor(current)}>{t("Détails sur ce disque", "Details on this record")}</button>
                 {skipped > 0 && <p className="hint">{t(`${skipped} disque(s) ou piste(s) sans extrait lisible ont été sautés.`, `${skipped} record(s) or track(s) without a playable preview were skipped.`)}</p>}
                 {atEnd && <p className="hint">{t("Tu es au bout du bac.", "You've reached the end of the crate.")}</p>}
@@ -733,6 +742,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
                       <span className="dp-t"><strong>{it.title}</strong><em>{it.artist}</em></span>
                       <span className="dp-p">{pr ?? ""}</span>
                     </button>
+                    <a className="dp-cart dp-cart-row" href={it.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={`${t("Acheter", "Buy")} ${it.title}`} title={t("Acheter sur Discogs", "Buy on Discogs")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 10.5h9.6l2-7.5H6.6M9.5 19.2a1.2 1.2 0 1 0 0 .01M16.5 19.2a1.2 1.2 0 1 0 0 .01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
                     <span className="dp-fav">{favFor(it, rowVideo(it))}</span>
                   </li>
                 );
