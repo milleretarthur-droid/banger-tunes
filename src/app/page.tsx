@@ -5,9 +5,6 @@ import { DiggerIcon, ExploreIcon, RadioIcon, SwapIcon } from "@/components/Icons
 import HScroll from "@/components/HScroll";
 import { LiveCard } from "@/components/LiveCard";
 import { MixCard } from "@/components/MixCard";
-import HomeDigger from "@/components/HomeDigger";
-import { getPublishedCrates } from "@/lib/crates";
-import { discogsConfigured } from "@/lib/discogs";
 import { RecordCard } from "@/components/RecordCard";
 import { getFeaturedLive, getFeaturedMix, getLives, getRecentMixes, getTracks } from "@/lib/data";
 import { formatDate } from "@/lib/format";
@@ -37,7 +34,6 @@ export default async function Home() {
     ? ((await getTracks(featured.id)).find((t) => t.position === featured.current_index) ?? null)
     : null;
   const mixes = await getRecentMixes(20);
-  const crates = await getPublishedCrates();
   const records = await getPlayedRecords();
   const top = topPlayed(records, 20);
   const recent = recentlyPlayed(records, 20);
@@ -179,10 +175,6 @@ export default async function Home() {
           {t("Pas de live prévu pour l'instant.", "No live planned right now.")} <Link href="/alertes">{t("Être prévenu du prochain", "Get notified of the next one")}</Link>
         </p>
       )}
-
-      <section className="section" id="have-fun">
-        <HomeDigger crates={crates} configured={discogsConfigured()} headless />
-      </section>
 
       {termines.length > 0 && (
         <section className="section">
