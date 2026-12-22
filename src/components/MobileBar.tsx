@@ -48,7 +48,6 @@ function MobileBar() {
   const links: { href: string; label: string }[] = [
     { href: "/", label: t("Accueil", "Home") },
     { href: "/favoris", label: t("Mes favoris", "My favourites") },
-    { href: "/suivis", label: t("Mes vendeurs", "My sellers") },
     { href: session ? "/compte" : "/connexion", label: session ? t("Mon compte", "My account") : t("Connexion", "Log in") },
     { href: "/aide", label: t("Aide", "Help") },
   ];

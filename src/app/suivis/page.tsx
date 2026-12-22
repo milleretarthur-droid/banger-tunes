@@ -1,5 +1,6 @@
 "use client";
 
+import FavTabs from "@/components/FavTabs";
 import DiscogsLink from "@/components/DiscogsLink";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -70,7 +71,8 @@ export default function SuivisPage() {
   }
   return (
     <div className="fav-page">
-      <h1 className="display">{t("Mes vendeurs", "My sellers")}</h1>
+      <h1 className="display">{t("Mes favoris", "My favourites")}</h1>
+      <FavTabs active="vendeurs" />
       <p className="hint">{t("Les nouveautés sont les disques mis en vente depuis ta dernière visite de leur bac. Pour suivre un vendeur, ouvre son bac dans le Digger et touche « Suivre ».", "New records are those listed since you last visited their crate. To follow a seller, open their crate in the Digger and tap “Follow”.")}</p>
       {follows === null ? (
         <p className="muted">{t("Chargement…", "Loading…")}</p>

@@ -1,5 +1,6 @@
 "use client";
 
+import FavTabs from "@/components/FavTabs";
 import DiscogsLink from "@/components/DiscogsLink";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -163,6 +164,7 @@ export default function FavorisPage() {
   return (
     <div className="fav-page">
       <h1 className="display">{t("Mes favoris", "My favourites")}</h1>
+      <FavTabs active="favoris" />
       <p className="muted">{session.user.email}</p>
       {error && <p className="error">{error}</p>}
 
@@ -219,7 +221,6 @@ export default function FavorisPage() {
         <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} placeholder={t("Nouvelle playlist", "New playlist")} aria-label={t("Nom de la nouvelle playlist", "New playlist name")} />
         <button className="btn" type="submit" disabled={!newName.trim()}>{t("Créer", "Create")}</button>
       </form>
-      <p className="hint"><Link className="link" href="/suivis">{t("Mes vendeurs suivis et leurs nouveautés", "My followed sellers and what's new")}</Link></p>
 
       <h2 className="display">{t("Lives favoris", "Favourite lives")}</h2>
       {items === null ? null : pageList(lives, t("Aucun live en favori. Touche « ♡ Favori » sur la page d'un live.", "No favourite live yet. Tap “♡ Favourite” on a live page."))}
