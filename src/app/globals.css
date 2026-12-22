@@ -1820,3 +1820,12 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
   .explorer-layout { margin-top: 0; }
   .explorer-toolbar { margin-bottom: 10px; }
 }
+/* Explorer : colonne des filtres, barre de défilement discrète et rien de coupé */
+@media (min-width: 960px) {
+  .explorer-side { overflow-x: hidden; padding: 6px 14px 6px 4px; margin: -6px 0 0 -4px; scrollbar-width: thin; scrollbar-color: #3a372d transparent; scrollbar-gutter: stable; }
+  .explorer-side::-webkit-scrollbar { width: 8px; }
+  .explorer-side::-webkit-scrollbar-track { background: transparent; }
+  .explorer-side::-webkit-scrollbar-thumb { background: #3a372d; border-radius: 4px; }
+  .explorer-side::-webkit-scrollbar-thumb:hover { background: #55524a; }
+  .explorer-side-chips .chip { max-width: 100%; min-width: 0; text-align: left; white-space: normal; }
+}
