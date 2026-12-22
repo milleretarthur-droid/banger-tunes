@@ -138,7 +138,7 @@ export default async function Home() {
           { href: "/radio", name: "Radio", line: t("Laisse tourner", "Just let it play"), icon: <RadioIcon /> },
           { href: "/echanger", name: "Swapper", line: t("Échange, ne rachète pas", "Swap, don't rebuy"), icon: <SwapIcon />, hot: true },
         ].map((r) => (
-          <Link key={r.href} href={r.href} className={`home-tile${r.hot ? " is-hot" : ""}`}>
+          <Link key={r.href} href={r.href} className="home-tile">
             {r.icon}
             <strong>{r.name}</strong>
             <span>{r.line}</span>
