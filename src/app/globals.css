@@ -1765,7 +1765,7 @@ a.swap-card:hover { border-color: var(--paper-dim); }
   .dp-title { font-size: 56px; line-height: 1; }
   .dp-stage { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; }
   .dp-main { position: sticky; top: 16px; }
-  .dp-list { max-height: calc(100vh - 220px); overflow-y: auto; overscroll-behavior: contain; }
+  .dp-list { max-height: calc(100vh - 220px); overflow-y: auto; overscroll-behavior: auto; }
 }
 .dp-buy.dp-buy-2 { background: none; color: var(--paper); border-color: #55524a; }
 .dp-ctl { border-color: #55524a; }
@@ -1787,11 +1787,11 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .explorer-toolbar { margin: 0 0 4px; }
 @media (min-width: 960px) {
   .explorer-layout { margin-top: 6px; }
-  .explorer-side { top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; scrollbar-width: thin; }
+  .explorer-side { top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: auto; padding-right: 10px; scrollbar-width: thin; }
   .explorer-toolbar { margin-top: 0; }
 }
 @media (min-width: 960px) {
-  .dp-main { max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .dp-main { max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: auto; scrollbar-width: none; }
   .dp-player { max-height: calc(100vh - 360px); min-height: 220px; }
 }
 /* Vinyle de progression (Radio / Digger) */
