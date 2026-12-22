@@ -239,7 +239,7 @@ export default function RegiePage() {
   if (!isSupabaseConfigured) {
     return (
       <div className="regie">
-        <h1 className="display">{t("Espace créateur", "Creator space")}</h1>
+        <h1 className="display">{t("Ma régie", "My control room")}</h1>
         <div className="panel">
           {t("Supabase n'est pas encore connecté (variables d'environnement manquantes).", "Supabase is not connected yet (missing environment variables).")}
         </div>
@@ -252,7 +252,7 @@ export default function RegiePage() {
   if (!session) {
     return (
       <div className="regie">
-        <h1 className="display">{t("Espace créateur", "Creator space")}</h1>
+        <h1 className="display">{t("Ma régie", "My control room")}</h1>
         <p className="muted" style={{ marginBottom: 24 }}>
           {t("Écouter les lives est gratuit et sans compte. Pour publier les tiens, connecte-toi ou crée un compte.", "Listening to lives is free, no account needed. To publish your own, log in or create an account.")}
         </p>
@@ -272,7 +272,7 @@ export default function RegiePage() {
     <div className="regie">
       <div className="regie-top">
         <div>
-          <h1 className="display">{t("Espace créateur", "Creator space")}</h1>
+          <h1 className="display">{t("Ma régie", "My control room")}</h1>
           <p className="muted">
             {dj ? dj.name : session.user.email}
           </p>
@@ -283,7 +283,7 @@ export default function RegiePage() {
       </div>
 
       {dj && (
-        <nav className="regie-nav" aria-label={t("Sections de l'espace créateur", "Creator space sections")}>
+        <nav className="regie-nav" aria-label={t("Sections de ma régie", "My control room sections")}>
           <div className="regie-nav-group" role="tablist">
             {([
               ["profil", t("Mon profil", "My profile")],
