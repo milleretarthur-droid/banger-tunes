@@ -629,6 +629,8 @@ export default function Digger({ username, configured, radio, initialStyle, mini
 
   if (background) return <div ref={boxRef} style={{ width: 320, height: 180 }} />;
 
+  const shownNo = new Map<number, number>();
+  { let n = 0; items.forEach((it, i) => { if (isShown(it, i)) shownNo.set(i, ++n); }); }
   if (!mini && !background) {
     const ctxLine = filtering ? `${shownCount.toLocaleString()} ${t("correspondent aux filtres, sur", "match the filters, out of")} ${grandTotal.toLocaleString()}` : `${grandTotal.toLocaleString()} ${t("disques en vente", "records for sale")}`;
     const trackName = !viewingPlaying && cm && typeof cm === "object" && cm.videos.length === 0 ? t("Pas d'extrait trouvé en ligne · la lecture continue", "No preview found online · playback continues") : viewingPlaying ? videos[vIdx]?.title || (cm === "loading" || !cm ? t("Chargement…", "Loading…") : "") : cm === "loading" || !cm ? t("Chargement…", "Loading…") : "";
@@ -740,7 +742,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
                 return (
                   <li key={it.listingId} data-i={i} className={i === index ? "on" : ""}>
                     <button type="button" className="dp-row" onClick={() => jumpTo(i)}>
-                      <span className="dp-n">{i === playIdx ? (playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : "▶") : i + 1}</span>
+                      <span className="dp-n">{i === playIdx ? (playing ? <i className="eq" aria-hidden><b /><b /><b /></i> : "▶") : (shownNo.get(i) ?? i + 1)}</span>
                       <span className="dp-t"><strong>{it.title}</strong><em>{it.artist}</em></span>
                       <span className="dp-p">{pr ?? ""}</span>
                     </button>
