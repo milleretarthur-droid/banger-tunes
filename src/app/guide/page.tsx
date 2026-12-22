@@ -71,7 +71,7 @@ function GuideFr() {
         <ol>
           <li>Va sur <Link href="/connexion?mode=inscription" className="link">Créer un compte</Link>, saisis ton email et un mot de passe de 8 caractères minimum.</li>
           <li>Ouvre l&apos;email de confirmation et clique sur le lien (regarde dans les spams si besoin).</li>
-          <li>Tu arrives dans l&apos;<Link href="/regie" className="link">Espace créateur</Link>. Tes informations (type de compte DJ ou magasin, nom, ville, adresse pour un magasin) ont été demandées à l'inscription ; tu peux les modifier dans <em>Mon profil</em>.</li>
+          <li>Tu arrives dans <Link href="/regie" className="link">Ma régie</Link>. Tes informations (type de compte DJ ou magasin, nom, ville, adresse pour un magasin) ont été demandées à l'inscription ; tu peux les modifier dans <em>Mon profil</em>.</li>
         </ol>
       </section>
 
@@ -111,7 +111,7 @@ function GuideFr() {
       <section id="creer">
         <h2 className="display">5 · Créer le live sur Banger Tunes</h2>
         <ol>
-          <li>Dans <Link href="/regie" className="link">Espace créateur</Link>, section <em>Nouveau live</em>.</li>
+          <li>Dans <Link href="/regie" className="link">Ma régie</Link>, section <em>Nouveau live</em>.</li>
           <li>Saisis le titre, colle le lien YouTube (tu peux aussi le faire plus tard) et choisis la date et l&apos;heure avec le sélecteur (raccourcis « Ce soir 21 h », « Samedi 21 h »…).</li>
           <li>Clique sur <strong>Créer le live</strong>. Tu arrives sur la <strong>régie de ce live</strong>, à l&apos;adresse <code>/regie/nom-de-ton-live</code>. Tu la retrouves ensuite en cliquant sur le live dans « Mes lives ».</li>
         </ol>
@@ -253,7 +253,7 @@ function GuideEn() {
         <ol>
           <li>Go to <Link href="/connexion?mode=inscription" className="link">Create an account</Link>, enter your email and a password of at least 8 characters.</li>
           <li>Open the confirmation email and click the link (check your spam folder if needed).</li>
-          <li>You land in the <Link href="/regie" className="link">Creator space</Link>. Your details (DJ or shop account, name, city, address for a shop) were asked at sign-up; you can edit them under <em>My profile</em>.</li>
+          <li>You land in <Link href="/regie" className="link">My control room</Link>. Your details (DJ or shop account, name, city, address for a shop) were asked at sign-up; you can edit them under <em>My profile</em>.</li>
         </ol>
       </section>
 
@@ -293,7 +293,7 @@ function GuideEn() {
       <section id="create">
         <h2 className="display">5 · Create the live on Banger Tunes</h2>
         <ol>
-          <li>In the <Link href="/regie" className="link">Creator space</Link>, go to the <em>New live</em> section.</li>
+          <li>In <Link href="/regie" className="link">My control room</Link>, go to the <em>New live</em> section.</li>
           <li>Enter the title, paste the YouTube link (you can also do it later) and choose the date and time with the picker (shortcuts such as “Tonight 9 pm”, “Saturday 9 pm”…).</li>
           <li>Click <strong>Create the live</strong>. You arrive in the <strong>control room of this live</strong>, at <code>/regie/your-live-name</code>. You can find it again by clicking the live under “My lives”.</li>
         </ol>
