@@ -1800,3 +1800,13 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .vp-disc::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle, transparent 0 6px, rgba(14, 14, 12, .38) 6px 7px); }
 .vp-label { position: relative; z-index: 1; width: 56px; height: 56px; border-radius: 50%; background: #0e0e0c; color: var(--paper); font: 700 16px "Space Mono", monospace; display: flex; align-items: center; justify-content: center; }
 .vp-text { line-height: 1.4; }
+/* Accueil : 4 tuiles pleine largeur sous le live à la une */
+.home-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 0 5vw; margin: 8px 0 8px; }
+.home-tile { display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 16px; background: #17160f; border: 1px solid var(--line); border-radius: 12px; color: var(--paper); text-decoration: none; transition: border-color .15s, background .15s; }
+.home-tile:hover { border-color: var(--line-strong, #55524a); background: #1f1d14; }
+.home-tile.is-hot { border-color: var(--red); }
+.home-tile.is-hot .ic { color: var(--red); }
+.home-tile .ic { width: 22px; height: 22px; margin-bottom: 6px; }
+.home-tile strong { font: 600 20px "Inter", sans-serif; letter-spacing: -.01em; }
+.home-tile span { color: var(--paper-dim); font-size: 14px; line-height: 1.35; }
+@media (max-width: 700px) { .home-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .home-tile { padding: 14px; } .home-tile strong { font-size: 18px; } }

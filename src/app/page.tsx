@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { after } from "next/server";
 import { fillSomeCoversInBackground } from "@/lib/covers";
+import { DiggerIcon, ExploreIcon, RadioIcon, SwapIcon } from "@/components/Icons";
 import HScroll from "@/components/HScroll";
 import { LiveCard } from "@/components/LiveCard";
 import { MixCard } from "@/components/MixCard";
@@ -130,6 +131,21 @@ export default async function Home() {
         </div>
       </section>
 
+      <nav className="home-tiles" aria-label={t("Accès rapide", "Quick access")}>
+        {[
+          { href: "/explorer", name: t("Explorer", "Explore"), line: t("Lives près de chez toi", "Lives near you"), icon: <ExploreIcon /> },
+          { href: "/digger", name: "Digger", line: t("Tu entends, tu achètes", "You hear it, you buy it"), icon: <DiggerIcon /> },
+          { href: "/radio", name: "Radio", line: t("Laisse tourner", "Just let it play"), icon: <RadioIcon /> },
+          { href: "/echanger", name: "Swapper", line: t("Échange, ne rachète pas", "Swap, don't rebuy"), icon: <SwapIcon />, hot: true },
+        ].map((r) => (
+          <Link key={r.href} href={r.href} className={`home-tile${r.hot ? " is-hot" : ""}`}>
+            {r.icon}
+            <strong>{r.name}</strong>
+            <span>{r.line}</span>
+          </Link>
+        ))}
+      </nav>
+
       {enCours.length > 0 && (
         <section className="section">
           <div className="section-head">
@@ -164,26 +180,7 @@ export default async function Home() {
         </p>
       )}
 
-      <section className="section havefun" id="have-fun">
-        <div className="section-head">
-          <h2 className="display">Have fun</h2>
-        </div>
-        <ul className="havefun-list">
-          {[
-            { n: "01", href: "/explorer", name: t("Explorer", "Explore"), line: t("Lives près de chez toi.", "Lives near you.") },
-            { n: "02", href: "/digger", name: "Digger", line: t("Tu entends, tu achètes.", "You hear it, you buy it.") },
-            { n: "03", href: "/radio", name: "Radio", line: t("Laisse tourner.", "Just let it play.") },
-            { n: "04", href: "/echanger", name: "Swapper", line: t("Échange, ne rachète pas.", "Swap, don't rebuy."), hot: true },
-          ].map((r) => (
-            <li key={r.n}>
-              <Link href={r.href} className="havefun-row">
-                <span className="havefun-num">{r.n}</span>
-                <span className={`display havefun-name${r.hot ? " is-hot" : ""}`}>{r.name} <span aria-hidden>→</span></span>
-                <span className="havefun-line">{r.line}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <section className="section" id="have-fun">
         <HomeDigger crates={crates} configured={discogsConfigured()} headless />
       </section>
 
