@@ -2,6 +2,7 @@ import Link from "next/link";
 import { after } from "next/server";
 import { fillSomeCoversInBackground } from "@/lib/covers";
 import { DiggerIcon, ExploreIcon, RadioIcon, SwapIcon } from "@/components/Icons";
+import { radioVisible } from "@/lib/site-flags";
 import HScroll from "@/components/HScroll";
 import { LiveCard } from "@/components/LiveCard";
 import { MixCard } from "@/components/MixCard";
@@ -20,6 +21,7 @@ import { getT } from "@/lib/i18n-server";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
+  const showRadio = await radioVisible();
   const { lang, t } = await getT();
   const lives = await getLives();
   const enCours = lives.filter((l) => l.status === "en_cours");
@@ -137,7 +139,7 @@ export default async function Home() {
           { href: "/digger", name: "Digger", line: t("Tu entends, tu achètes", "You hear it, you buy it"), icon: <DiggerIcon /> },
           { href: "/radio", name: "Radio", line: t("Laisse tourner", "Just let it play"), icon: <RadioIcon /> },
           { href: "/echanger", name: "Swapper", line: t("Échange, ne rachète pas", "Swap, don't rebuy"), icon: <SwapIcon />, hot: true },
-        ].map((r) => (
+        ].filter((r) => r.href !== "/radio" || showRadio).map((r) => (
           <Link key={r.href} href={r.href} className="home-tile">
             {r.icon}
             <strong>{r.name}</strong>

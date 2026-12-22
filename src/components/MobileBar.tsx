@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteFlags } from "@/components/SiteFlags";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -38,13 +39,14 @@ function MobileBar() {
   }, [path]);
   if (HIDDEN.some((p) => path.startsWith(p))) return null;
 
+  const { radio } = useSiteFlags();
   const is = (p: string) => path === p || path.startsWith(p + "/");
   const tabs = [
     { href: "/explorer", label: t("Explorer", "Explore"), on: is("/explorer") || is("/lives") || is("/live") || is("/mixes") || is("/mix") || is("/dj"), icon: <ExploreIcon className="mbar-ic" /> },
     { href: "/digger", label: "Digger", on: is("/digger"), icon: <DiggerIcon className="mbar-ic" /> },
     { href: "/radio", label: "Radio", on: is("/radio"), icon: <RadioIcon className="mbar-ic" /> },
     { href: "/echanger", label: "Swapper", on: is("/echanger"), icon: <SwapIcon className="mbar-ic" /> },
-  ];
+  ].filter((x) => x.href !== "/radio" || radio);
   const links: { href: string; label: string }[] = [
     { href: "/", label: t("Accueil", "Home") },
     { href: "/favoris", label: t("Mes favoris", "My favourites") },

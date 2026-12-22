@@ -1,5 +1,6 @@
 "use client";
 
+import CartIcon from "@/components/CartIcon";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
@@ -97,7 +98,7 @@ export function BackgroundDiggerProvider({ children }: { children: ReactNode }) 
               <div className="bg-sheet-actions">
                 {info?.fav && <FavoriteButton variant="icon" item={info.fav} />}
                 {info?.fav && <PlaylistPicker item={info.fav} />}
-                {info?.buyUrl && <a className="btn bg-buy" href={info.buyUrl} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")}{info.price ? ` · ${info.price}` : ""}</a>}
+                {info?.buyUrl && <a className="btn bg-buy" aria-label={t("Acheter sur Discogs (nouvel onglet)", "Buy on Discogs (new tab)")} href={info.buyUrl} target="_blank" rel="noopener noreferrer"><CartIcon />{info.price ? ` ${info.price}` : ""}</a>}
               </div>
               {info?.tracks && info.tracks.length > 0 && (
                 <div className="bg-list">
