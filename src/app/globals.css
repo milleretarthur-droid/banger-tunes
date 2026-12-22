@@ -1877,3 +1877,13 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .dp-cart:hover { background: var(--red); border-color: var(--red); color: #0e0e0c; }
 .dp-list li { grid-template-columns: minmax(0, 1fr) 44px 44px; }
 .dp-cart-row { width: 44px; height: 44px; border: 0; color: var(--paper-dim); }
+/* Lot 115 : carte du disque plus compacte, actions sur une seule ligne */
+.dp-card { gap: 2px; }
+.dp-kicker { margin: 2px 0 0; }
+.dp-line { flex-wrap: wrap; align-items: center; row-gap: 4px; }
+.dp-name { flex: 1 1 180px; }
+.dp-buyline { margin-left: auto; gap: 4px; }
+.dp-buyline .fav-icon, .dp-buyline .pl-btn, .dp-buyline > button { width: 44px; height: 44px; flex: none; }
+.dp-buyline .dp-price { margin-left: 4px; }
+.dp-sub { margin: 0 0 2px; }
+.dp-more { min-height: 36px; }

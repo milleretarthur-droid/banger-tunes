@@ -3,8 +3,11 @@ import { BackgroundDiggerProvider } from "@/components/BackgroundDigger";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import NavFavoris from "@/components/NavFavoris";
 import NavExplorer from "@/components/NavExplorer";
 import NavMain from "@/components/NavMain";
+import { SiteFlagsProvider } from "@/components/SiteFlags";
+import { radioVisible } from "@/lib/site-flags";
 import { MobileBarProvider } from "@/components/MobileBar";
 import NavAuth from "@/components/NavAuth";
 import { FavoritesProvider } from "@/components/FavoritesProvider";
@@ -30,6 +33,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
+  const showRadio = await radioVisible();
   const lang = await getLang();
   return (
     <html lang={lang === "en" ? "en-GB" : "fr"}>
@@ -47,11 +51,13 @@ export default async function RootLayout({ children, modal }: { children: React.
         <FavoritesProvider>
         <GlobalPlayerProvider>
         <BackgroundDiggerProvider>
+        <SiteFlagsProvider radio={showRadio}>
         <MobileBarProvider>
         <nav className="site-nav">
           <Logo />
           <div className="nav-links">
             <span className="nav-explorer-desktop"><NavExplorer /><NavMain /></span>
+            <NavFavoris />
             <NavAuth />
             <LangSwitch />
           </div>
@@ -77,6 +83,7 @@ export default async function RootLayout({ children, modal }: { children: React.
         </footer>
         {modal}
         </MobileBarProvider>
+        </SiteFlagsProvider>
         </BackgroundDiggerProvider>
         </GlobalPlayerProvider>
         </FavoritesProvider>

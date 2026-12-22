@@ -1,5 +1,6 @@
 "use client";
 
+import CartIcon from "@/components/CartIcon";
 import VinylProgress from "@/components/VinylProgress";
 import { useConsent } from "@/lib/consent";
 import { trackUsage, type UsageEvent } from "@/lib/usage";
@@ -686,16 +687,12 @@ export default function Digger({ username, configured, radio, initialStyle, mini
                     </div>
                   ))}
                 </div>
-                <div className="dp-top">
-                  <p className="mono-label dp-kicker">{trackName ?? ""}</p>
-                  <div className="dp-mini">
-                    {favFor(current, favVideo)}
-                    <PlaylistPicker item={favItem(current, favVideo)} />
-                  </div>
-                </div>
+                {trackName && <p className="mono-label dp-kicker">{trackName}</p>}
                 <div className="dp-line">
                   <h2 className="dp-name">{current.title}</h2>
                   <span className="dp-buyline">
+                    {favFor(current, favVideo)}
+                    <PlaylistPicker item={favItem(current, favVideo)} />
                     <a className="dp-cart" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")} title={t("Acheter sur Discogs", "Buy on Discogs")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 10.5h9.6l2-7.5H6.6M9.5 19.2a1.2 1.2 0 1 0 0 .01M16.5 19.2a1.2 1.2 0 1 0 0 .01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
                     {price && <strong className="dp-price">{price}</strong>}
                   </span>
@@ -852,7 +849,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
               {!mini && (
                 <>
                   <div className="digger-actions">
-                    <a className="btn digger-buy" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>{t("Acheter", "Buy")}</a>
+                    <a className="btn digger-buy" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}><CartIcon /></a>
                     <DiscogsLink releaseId={current.releaseId} url={current.url} label={t("Voir sur Discogs", "See on Discogs")} />
                     {favFor(current, favVideo)}
                     <PlaylistPicker item={favItem(current, favVideo)} />
@@ -866,7 +863,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
                 <>
               <div className="digger-controls digger-controls-card">
                 <button className="digger-ctl" onClick={() => goRelease(-1)} aria-label={t("Disque précédent", "Previous record")}>◀</button>
-                <a className="btn digger-buy" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>{t("Acheter chez le vendeur", "Buy from the seller")}</a>
+                <a className="btn digger-buy" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}><CartIcon /></a>
                 <button className="digger-ctl" onClick={() => { track("skip"); goRelease(1); }} aria-label={t("Disque suivant", "Next record")}>▶</button>
               </div>
               <div className="digger-controls digger-controls-extra">{controls}</div>
@@ -910,7 +907,7 @@ export default function Digger({ username, configured, radio, initialStyle, mini
             <span>{current.title}</span>
           </div>
           <a className="btn digger-buy digger-buy-bar" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")}>
-            {t("Acheter", "Buy")}{price ? ` · ${price}` : ""}
+            <CartIcon />{price ? ` ${price}` : ""}
           </a>
           <button type="button" className="btn-ghost digger-dig" onClick={() => setDigFor(current)}><SearchIcon /> {t("Détails sur ce disque", "Details on this record")}</button>
         </div>
