@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRightIcon, TrashIcon } from "@/components/Icons";
 import FavPlaylist from "@/components/FavPlaylist";
 import FavTabs from "@/components/FavTabs";
 import { useCallback, useEffect, useState } from "react";
@@ -93,9 +94,9 @@ export default function SuivisPage() {
                   </div>
                 </div>
                 <div className="fav-actions">
-                  {n > 0 && <button className="chip is-selected" onClick={() => setOpen(open === f.seller ? null : f.seller)}>{open === f.seller ? t("Masquer", "Hide") : t("Voir les nouveautés", "See what's new")}</button>}
+                  {n > 0 && <button className={`pl-icon chev${open === f.seller ? " is-open" : ""}`} aria-expanded={open === f.seller} onClick={() => setOpen(open === f.seller ? null : f.seller)} aria-label={open === f.seller ? t("Masquer les nouveautés", "Hide new records") : t("Voir les nouveautés", "See new records")} title={open === f.seller ? t("Masquer les nouveautés", "Hide new records") : t("Voir les nouveautés", "See new records")}><ChevronRightIcon /></button>}
                   <Link className="chip" href={`/digger/${encodeURIComponent(f.seller)}`}>{t("Voir le bac", "See the crate")}</Link>
-                  <button className="btn-ghost" onClick={() => void unfollow(f.seller)}>{t("Ne plus suivre", "Unfollow")}</button>
+                  <button className="pl-icon" onClick={() => void unfollow(f.seller)} aria-label={`${t("Ne plus suivre", "Unfollow")} ${f.seller}`} title={t("Ne plus suivre", "Unfollow")}><TrashIcon /></button>
                 </div>
               </div>
               {open === f.seller && s && typeof s === "object" && (
