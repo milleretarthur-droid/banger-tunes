@@ -10,6 +10,13 @@ import { parseCreatorForm } from "@/lib/creator-profile";
 import { useT } from "@/lib/i18n";
 
 type Mode = "login" | "signup";
+const DISCOGS_ERR: Record<string, (t: (fr: string, en: string) => string) => string> = {
+  refuse: (t) => t("Connexion Discogs annulée.", "Discogs sign-in cancelled."),
+  expire: (t) => t("La demande a expiré. Réessaie.", "The request expired. Try again."),
+  limite: (t) => t("Trop d'essais. Réessaie dans une minute.", "Too many attempts. Try again in a minute."),
+  indisponible: (t) => t("Connexion Discogs indisponible pour le moment.", "Discogs sign-in is unavailable right now."),
+  erreur: (t) => t("Connexion Discogs impossible. Réessaie.", "Discogs sign-in failed. Try again."),
+};
 
 export default function ConnexionPage() {
   const router = useRouter();
@@ -27,6 +34,18 @@ export default function ConnexionPage() {
     const params = new URLSearchParams(window.location.search);
     setNext(safeNext(params.get("next")) ?? "");
     if (params.get("mode") === "inscription") setMode("signup");
+    const d = params.get("discogs");
+    if (d) setError(DISCOGS_ERR[d]?.(t) ?? null);
+    // Retour de « Se connecter avec Discogs » : jeton à usage unique dans le fragment de l'adresse.
+    const m = /[#&]dg=([^&]+)/.exec(window.location.hash);
+    const sb = getSupabase();
+    if (m && sb) {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      void sb.auth.verifyOtp({ token_hash: decodeURIComponent(m[1]), type: "magiclink" }).then(({ error: err }) => {
+        if (err) setError(t("Connexion Discogs impossible. Réessaie.", "Discogs sign-in failed. Try again."));
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Connecté : retour à la page d'origine ; sinon « Mon espace » pour un DJ ou un magasin, « Mes favoris » pour un auditeur.
@@ -168,6 +187,11 @@ export default function ConnexionPage() {
         {error && <p className="error">{error}</p>}
         {info && <p className="info">{info}</p>}
       </form>
+      <div className="auth-or"><span>{t("ou", "or")}</span></div>
+      <a className="btn btn-ghost auth-discogs" href={`/api/discogs/login${next ? `?next=${encodeURIComponent(next)}` : ""}`}>
+        {t("Se connecter avec Discogs", "Sign in with Discogs")}
+      </a>
+      <p className="hint auth-discogs-note">{t("Lecture seule : Banger Tunes ne modifie rien sur ton compte Discogs et ne voit pas ton mot de passe.", "Read-only: Banger Tunes changes nothing on your Discogs account and never sees your password.")}</p>
       </div>
     </div>
   );

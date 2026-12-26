@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/useSession";
 import LangSwitch from "./LangSwitch";
-import { DiggerIcon, ExploreIcon, MenuIcon, RadioIcon, SwapIcon } from "./Icons";
+import { DiggerIcon, ExploreIcon, MenuIcon, RadioIcon, HeartIcon } from "./Icons";
 import type { FavInput } from "./FavoritesProvider";
 
 /** Conservé pour les pages qui appelaient « Favori dans la barre du bas » : la barre est maintenant la même partout, le ♡ vit dans la page. */
@@ -45,11 +45,10 @@ function MobileBar() {
     { href: "/explorer", label: t("Explorer", "Explore"), on: is("/explorer") || is("/lives") || is("/live") || is("/mixes") || is("/mix") || is("/dj"), icon: <ExploreIcon className="mbar-ic" /> },
     { href: "/digger", label: "Digger", on: is("/digger"), icon: <DiggerIcon className="mbar-ic" /> },
     { href: "/radio", label: "Radio", on: is("/radio"), icon: <RadioIcon className="mbar-ic" /> },
-    { href: "/echanger", label: "Swapper", on: is("/echanger"), icon: <SwapIcon className="mbar-ic" /> },
+    { href: "/favoris", label: t("Favoris", "Favourites"), on: is("/favoris") || is("/suivis"), icon: <HeartIcon className="mbar-ic" /> },
   ].filter((x) => x.href !== "/radio" || radio);
   const links: { href: string; label: string }[] = [
     { href: "/", label: t("Accueil", "Home") },
-    { href: "/favoris", label: t("Mes favoris", "My favourites") },
     { href: session ? "/compte" : "/connexion", label: session ? t("Mon compte", "My account") : t("Connexion", "Log in") },
     { href: "/aide", label: t("Aide", "Help") },
   ];

@@ -1887,3 +1887,10 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .dp-buyline .dp-price { margin-left: 4px; }
 .dp-sub { margin: 0 0 2px; }
 .dp-more { min-height: 36px; }
+/* Lot 116 : menu mobile (Favoris dans la barre du bas), connexion avec Discogs */
+@media (max-width: 700px) { .nav-links .nav-favoris { display: none; } }
+.auth-or { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--paper-dim); font-size: 14px; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-discogs { display: flex; align-items: center; justify-content: center; min-height: 48px; width: 100%; background: transparent; color: var(--paper); border: 1px solid #55524a; text-decoration: none; }
+.auth-discogs:hover, .auth-discogs:focus-visible { border-color: var(--paper); background: transparent; }
+.auth-discogs-note { margin: 10px 0 0; }

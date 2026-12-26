@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { after } from "next/server";
 import { fillSomeCoversInBackground } from "@/lib/covers";
-import { DiggerIcon, ExploreIcon, RadioIcon, SwapIcon } from "@/components/Icons";
+import { DiggerIcon, ExploreIcon, HeartIcon, RadioIcon, SwapIcon } from "@/components/Icons";
 import { radioVisible } from "@/lib/site-flags";
 import HScroll from "@/components/HScroll";
 import { LiveCard } from "@/components/LiveCard";
 import { MixCard } from "@/components/MixCard";
-import HomeDigger from "@/components/HomeDigger";
-import { getPublishedCrates } from "@/lib/crates";
-import { discogsConfigured } from "@/lib/discogs";
 import { RecordCard } from "@/components/RecordCard";
 import { getFeaturedLive, getFeaturedMix, getLives, getRecentMixes, getTracks } from "@/lib/data";
 import { formatDate } from "@/lib/format";
@@ -39,7 +36,6 @@ export default async function Home() {
     ? ((await getTracks(featured.id)).find((t) => t.position === featured.current_index) ?? null)
     : null;
   const mixes = await getRecentMixes(20);
-  const crates = await getPublishedCrates();
   const records = await getPlayedRecords();
   const top = topPlayed(records, 20);
   const recent = recentlyPlayed(records, 20);
@@ -139,6 +135,7 @@ export default async function Home() {
           { href: "/digger", name: "Digger", line: t("Tu entends, tu achètes", "You hear it, you buy it"), icon: <DiggerIcon /> },
           { href: "/radio", name: "Radio", line: t("Laisse tourner", "Just let it play"), icon: <RadioIcon /> },
           { href: "/echanger", name: "Swapper", line: t("Échange, ne rachète pas", "Swap, don't rebuy"), icon: <SwapIcon />, hot: true },
+          { href: "/favoris", name: t("Favoris", "Favourites"), line: t("Tes lives, mixes et disques", "Your lives, mixes and records"), icon: <HeartIcon /> },
         ].filter((r) => r.href !== "/radio" || showRadio).map((r) => (
           <Link key={r.href} href={r.href} className="home-tile">
             {r.icon}
@@ -181,10 +178,6 @@ export default async function Home() {
           {t("Pas de live prévu pour l'instant.", "No live planned right now.")} <Link href="/alertes">{t("Être prévenu du prochain", "Get notified of the next one")}</Link>
         </p>
       )}
-
-      <section className="section" id="have-fun">
-        <HomeDigger crates={crates} configured={discogsConfigured()} headless />
-      </section>
 
       {termines.length > 0 && (
         <section className="section">

@@ -53,8 +53,8 @@ async function post(path: string, auth: string): Promise<URLSearchParams> {
 }
 
 /** Étape 1 : jeton temporaire + adresse d'autorisation sur Discogs. */
-export async function requestToken(): Promise<{ token: string; secret: string; authorizeUrl: string }> {
-  const p = await post("/oauth/request_token", header({ oauth_callback: `${siteUrl()}/api/discogs/callback` }));
+export async function requestToken(callbackPath = "/api/discogs/callback"): Promise<{ token: string; secret: string; authorizeUrl: string }> {
+  const p = await post("/oauth/request_token", header({ oauth_callback: `${siteUrl()}${callbackPath}` }));
   const token = p.get("oauth_token"), sec = p.get("oauth_token_secret");
   if (!token || !sec) throw new Error("discogs oauth : jeton manquant");
   return { token, secret: sec, authorizeUrl: `${WEB}/oauth/authorize?oauth_token=${enc(token)}` };
