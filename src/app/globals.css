@@ -1915,3 +1915,15 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 /* Lot 122 : fiche du disque, actions à la place de « Détails » */
 .dp-card .dp-buyline { margin: 0; justify-content: flex-start; flex-wrap: wrap; }
 .dp-card .dp-sub { margin: 0 0 8px; }
+/* Lot 123 : mise en forme des favoris et des playlists (mobile) */
+.fav-playlist > .btn, .fav-playlist > div > .btn:first-child { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; }
+.fav-playlist > div:first-child { margin-bottom: 0; }
+.fav-playlist .fav-row { padding: 12px 0; }
+.pl-icon { border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--paper); }
+.pl-icon.is-selected { border-color: var(--gold); }
+.pl-head { gap: 8px; }
+.pl-head form { flex: 1 1 100%; display: flex; gap: 8px; align-items: center; order: 2; }
+.pl-head form input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; background: var(--surface); color: var(--paper); border: 1px solid var(--line); border-radius: 10px; font-size: 16px; }
+.pl-head > .pl-icon { order: 1; margin-left: auto; }
+.fav-playlist + div { display: flex; justify-content: flex-end; flex-wrap: wrap; }
+.fav-playlist + div .pl-row { flex: 1 1 100%; }

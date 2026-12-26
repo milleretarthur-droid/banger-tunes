@@ -78,7 +78,7 @@ export default function PlaylistPage({ params }: { params: Promise<{ id: string 
       <Link href="/favoris?onglet=playlists" className="back-btn back-link"><BackIcon /><span>{t("Favoris", "Favourites")}</span></Link>
       <p className="hint">{t("Playlist", "Playlist")}{pl.is_public ? ` · ${t("publique", "public")}` : ` · ${t("privée", "private")}`}</p>
       <h1 className="display">{pl.name}</h1>
-      <p className="muted">{items.length} {t("disques", "records")}</p>
+      <p className="muted">{items.length} {items.length > 1 ? t("disques", "records") : t("disque", "record")}</p>
       {mine && (
         <div className="pl-head">
           <button className={`chip${pl.is_public ? " is-selected" : ""}`} aria-pressed={pl.is_public} onClick={() => void patch({ is_public: !pl.is_public })}>{pl.is_public ? t("Publique", "Public") : t("Privée", "Private")}</button>
