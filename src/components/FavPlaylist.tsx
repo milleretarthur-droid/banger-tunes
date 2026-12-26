@@ -1,7 +1,7 @@
 "use client";
 
 import DiscogsLink from "./DiscogsLink";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ConsentGate, useConsent } from "@/lib/consent";
 import { safeHttpsUrl } from "@/lib/urls";
@@ -33,7 +33,7 @@ const playable = (r: PlaylistRecord) => Boolean(r.video_id || r.release_id);
  * Playlist de la wantlist : on réécoute les disques mis de côté (extrait YouTube repéré sur Discogs) et on les achète d'un clic
  * (lien de l'annonce). Les disques sans extrait connu gardent leur lien d'achat, et un lien vers le live d'origine.
  */
-export default function FavPlaylist({ records, onBought, mixSlugs = {}, playLabel }: { records: PlaylistRecord[]; playLabel?: string; onBought?: (r: PlaylistRecord, bought: boolean) => void; mixSlugs?: Record<string, string> }) {
+export default function FavPlaylist({ records, onBought, mixSlugs = {}, playLabel, extra }: { records: PlaylistRecord[]; playLabel?: string; extra?: (r: PlaylistRecord) => ReactNode; onBought?: (r: PlaylistRecord, bought: boolean) => void; mixSlugs?: Record<string, string> }) {
   const t = useT();
   const lang = useLang();
   const { consent } = useConsent();
@@ -229,6 +229,7 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {}, playLabe
                 </div>
               </div>
               <div className="fav-actions">
+                {extra?.(r)}
                 <DiscogsLink releaseId={link ? null : r.release_id} url={link} className="dg-sm" label={t("Acheter sur Discogs", "Buy on Discogs")} />
                 {r.source_kind === "live" && r.source_id && <Link className="chip" href={`/live/${r.source_id}`}>{t("Réécouter le live", "Replay the live")}</Link>}
               </div>
