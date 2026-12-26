@@ -1908,3 +1908,6 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 /* Lot 120 : retour vers les favoris depuis une playlist */
 .back-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 6px; margin-bottom: 6px; color: var(--paper); text-decoration: none; font-size: 15px; width: auto; }
 .back-link .ic { width: 22px; height: 22px; }
+/* Lot 122 : fiche du disque, actions à la place de « Détails » */
+.dp-card .dp-buyline { margin: 0; justify-content: flex-start; flex-wrap: wrap; }
+.dp-card .dp-sub { margin: 0 0 8px; }
