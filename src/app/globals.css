@@ -1901,3 +1901,7 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .fav-sub-filter { display: flex; gap: 8px; margin: 12px 0; }
 .fav-h2 { font: 500 14px "Space Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--paper-dim); margin: 22px 0 8px; }
 .fav-listen { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 4px 0 12px; text-decoration: none; }
+/* Lot 119 : playlist, boutons icône */
+.pl-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; padding: 0; }
+.pl-icon .ic { width: 20px; height: 20px; }
+.pl-head { align-items: center; }
