@@ -12,6 +12,7 @@ import { formatPrice } from "@/lib/format";
 import { useSession } from "@/lib/useSession";
 import { useLang, useT } from "@/lib/i18n";
 import FavPlaylist from "@/components/FavPlaylist";
+import { ArrowRightIcon, TrashIcon } from "@/components/Icons";
 
 type Fav = {
   kind: "live" | "mix" | "record";
@@ -167,8 +168,8 @@ function FavorisInner() {
           </div>
           <div className="fav-actions">
             {f.kind === "record" && <DiscogsLink releaseId={f.release_id} url={f.url} className="dg-sm" />}
-            {f.url && <Link className="chip" href={f.url}>{t("Ouvrir", "Open")}</Link>}
-            <button className="btn-ghost" onClick={() => void remove(f)}>{t("Retirer", "Remove")}</button>
+            {f.url && <Link className="pl-icon" href={f.url} aria-label={`${t("Ouvrir", "Open")} ${f.title}`} title={t("Ouvrir", "Open")}><ArrowRightIcon /></Link>}
+            <button className="pl-icon" onClick={() => void remove(f)} aria-label={`${t("Retirer", "Remove")} ${f.title}`} title={t("Retirer", "Remove")}><TrashIcon /></button>
           </div>
         </div>
       ))
@@ -232,7 +233,7 @@ function FavorisInner() {
             <Link className="t" href={`/playlist/${l.id}`}>{l.name}</Link>
             <div className="fav-sub">{l.playlist_items?.[0]?.count ?? 0} {t("disques", "records")} · {l.is_public ? t("publique", "public") : t("privée", "private")}</div>
           </div>
-          <Link className="chip" href={`/playlist/${l.id}`}>{t("Ouvrir", "Open")}</Link>
+          <Link className="pl-icon" href={`/playlist/${l.id}`} aria-label={`${t("Ouvrir", "Open")} ${l.name}`} title={t("Ouvrir", "Open")}><ArrowRightIcon /></Link>
         </div>
       ))}
       <form onSubmit={createList} style={{ display: "flex", gap: 6, margin: "10px 0" }}>

@@ -1915,3 +1915,6 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 /* Lot 122 : fiche du disque, actions à la place de « Détails » */
 .dp-card .dp-buyline { margin: 0; justify-content: flex-start; flex-wrap: wrap; }
 .dp-card .dp-sub { margin: 0 0 8px; }
+/* Lot 124 : lignes de favoris, flèche et corbeille */
+.fav-actions .pl-icon, .pl-row .pl-icon { flex: none; text-decoration: none; cursor: pointer; }
+.fav-actions { align-items: center; gap: 8px; }
