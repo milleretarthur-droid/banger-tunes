@@ -688,17 +688,14 @@ export default function Digger({ username, configured, radio, initialStyle, mini
                   ))}
                 </div>
                 {trackName && <p className="mono-label dp-kicker">{trackName}</p>}
-                <div className="dp-line">
-                  <h2 className="dp-name">{current.title}</h2>
-                  <span className="dp-buyline">
-                    {favFor(current, favVideo)}
-                    <PlaylistPicker item={favItem(current, favVideo)} />
-                    <a className="dp-cart" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")} title={t("Acheter sur Discogs", "Buy on Discogs")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 10.5h9.6l2-7.5H6.6M9.5 19.2a1.2 1.2 0 1 0 0 .01M16.5 19.2a1.2 1.2 0 1 0 0 .01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
-                    {price && <strong className="dp-price">{price}</strong>}
-                  </span>
-                </div>
+                <h2 className="dp-name">{current.title}</h2>
                 <p className="dp-sub">{details}</p>
-                <button type="button" className="dp-more" onClick={() => setDigFor(current)}>{t("Détails sur ce disque", "Details on this record")}</button>
+                <span className="dp-buyline">
+                  {favFor(current, favVideo)}
+                  <PlaylistPicker item={favItem(current, favVideo)} />
+                  <a className="dp-cart" href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => track("buy_click")} aria-label={t("Acheter chez le vendeur, sur Discogs (nouvel onglet)", "Buy from the seller, on Discogs (new tab)")} title={t("Acheter sur Discogs", "Buy on Discogs")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 10.5h9.6l2-7.5H6.6M9.5 19.2a1.2 1.2 0 1 0 0 .01M16.5 19.2a1.2 1.2 0 1 0 0 .01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+                  {price && <strong className="dp-price">{price}</strong>}
+                </span>
                 {skipped > 0 && <p className="hint">{t(`${skipped} disque(s) ou piste(s) sans extrait lisible ont été sautés.`, `${skipped} record(s) or track(s) without a playable preview were skipped.`)}</p>}
                 {atEnd && <p className="hint">{t("Tu es au bout du bac.", "You've reached the end of the crate.")}</p>}
               </div>
