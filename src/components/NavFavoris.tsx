@@ -11,7 +11,7 @@ export default function NavFavoris() {
   const path = usePathname() || "/";
   const on = path === "/favoris" || path === "/suivis";
   return (
-    <Link href="/favoris" className="nav-icon" aria-current={on ? "page" : undefined}>
+    <Link href="/favoris" className="nav-icon nav-favoris" aria-current={on ? "page" : undefined}>
       <HeartIcon />
       <span>{t("Favoris", "Favourites")}</span>
     </Link>
