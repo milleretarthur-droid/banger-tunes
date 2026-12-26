@@ -1,13 +1,12 @@
 "use client";
 
+import FavPlaylist from "@/components/FavPlaylist";
 import FavTabs from "@/components/FavTabs";
-import DiscogsLink from "@/components/DiscogsLink";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
-import { formatPrice } from "@/lib/format";
-import { useLang, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import FavoriteButton from "@/components/FavoriteButton";
 import type { BacItem } from "@/lib/discogs";
 
@@ -17,7 +16,6 @@ type State = { news: BacItem[]; full: boolean } | "loading" | "error";
 /** Mes vendeurs : les vendeurs Discogs suivis et leurs nouveautés depuis la dernière visite de leur bac. */
 export default function SuivisPage() {
   const t = useT();
-  const lang = useLang();
   const { session, ready } = useSession();
   const userId = session?.user.id ?? null;
   const [follows, setFollows] = useState<Follow[] | null>(null);
@@ -102,19 +100,11 @@ export default function SuivisPage() {
               </div>
               {open === f.seller && s && typeof s === "object" && (
                 <div className="fav-seller-new">
-                  {s.news.slice(0, 30).map((it) => (
-                    <div key={it.listingId} className="pl-row">
-                      <div>
-                        <div className="fav-title">{it.title}</div>
-                        <div className="fav-sub">{[it.artist, it.price != null ? formatPrice(it.price, lang) : null, it.condition].filter(Boolean).join(" · ")}</div>
-                      </div>
-                      <div className="fav-actions">
-                        <FavoriteButton variant="icon" item={{ kind: "record", ref: it.url, title: `${it.artist} — ${it.title}`, subtitle: `Digger · ${f.seller}`, url: it.url, price: it.price, releaseId: it.releaseId, seller: f.seller }} />
-                        <DiscogsLink releaseId={it.releaseId} url={it.url} className="dg-sm" />
-                        <a className="btn fav-buy" href={it.url} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")} ↗</a>
-                      </div>
-                    </div>
-                  ))}
+                  <FavPlaylist
+                    playLabel={t("Écouter les nouveautés", "Play the new records")}
+                    records={s.news.slice(0, 30).map((it) => ({ ref: it.url, title: `${it.artist} — ${it.title}`, subtitle: it.condition ?? null, url: it.url, price: it.price, bought: false, release_id: it.releaseId ?? null, video_id: null, source_kind: null, source_id: null }))}
+                    extra={(r) => <FavoriteButton variant="icon" item={{ kind: "record", ref: r.ref, title: r.title, subtitle: `Digger · ${f.seller}`, url: r.url, price: r.price, releaseId: r.release_id, seller: f.seller }} />}
+                  />
                   <p className="hint">Data provided by Discogs.</p>
                 </div>
               )}
