@@ -1919,3 +1919,7 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .fav-lead-row { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; }
 .fav-lead-row .fav-lead-chip { flex: none; min-height: 48px; display: inline-flex; align-items: center; }
 .fav-lead-row .btn { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; }
+/* Lot 127 : « Écouter ma wantlist » de la même forme que la puce « À acheter » */
+.fav-lead-row .btn { border-radius: 99px; padding: 8px 14px; font-size: 15px; white-space: nowrap; gap: 6px; }
+.fav-lead-row .fav-lead-chip { font-size: 15px; }
+.fav-lead-row .btn .fav-ico { margin-right: 0; width: 14px; height: 14px; }
