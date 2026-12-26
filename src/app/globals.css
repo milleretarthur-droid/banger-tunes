@@ -1909,3 +1909,6 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .fav-ico { width: 20px; height: 20px; color: #fff; }
 .fav-playlist .btn .fav-ico { color: currentColor; width: 16px; height: 16px; vertical-align: -2px; margin-right: 4px; }
 .fav-play .fav-ico { width: 16px; height: 16px; }
+/* Lot 120 : retour vers les favoris depuis une playlist */
+.back-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 6px; margin-bottom: 6px; color: var(--paper); text-decoration: none; font-size: 15px; width: auto; }
+.back-link .ic { width: 22px; height: 22px; }
