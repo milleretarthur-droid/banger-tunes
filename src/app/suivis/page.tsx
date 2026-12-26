@@ -60,7 +60,7 @@ export default function SuivisPage() {
   if (!session) {
     return (
       <div className="fav-page">
-        <h1 className="display">{t("Mes vendeurs", "My sellers")}</h1>
+        <h1 className="display">{t("Favoris", "Favourites")}</h1>
         <p className="muted" style={{ margin: "10px 0 20px" }}>{t("Crée un compte gratuit pour suivre des vendeurs Discogs et voir leurs nouveautés.", "Create a free account to follow Discogs sellers and see what's new in their crate.")}</p>
         <div className="control-meta">
           <Link href="/connexion?mode=inscription&next=/suivis" className="btn">{t("Créer un compte", "Create an account")}</Link>
@@ -71,8 +71,11 @@ export default function SuivisPage() {
   }
   return (
     <div className="fav-page">
-      <h1 className="display">{t("Mes favoris", "My favourites")}</h1>
-      <FavTabs active="vendeurs" />
+      <h1 className="display">{t("Favoris", "Favourites")}</h1>
+      <FavTabs active="vendeurs" counts={{ vendeurs: follows?.length }} />
+      {follows && follows.length > 0 && (
+        <Link className="btn fav-listen" href={`/radio?bacs=${follows.slice(0, 8).map((f) => encodeURIComponent(f.seller)).join(",")}`}>{t("Écouter la radio de mes vendeurs", "Listen to my sellers' radio")}</Link>
+      )}
       <p className="hint">{t("Les nouveautés sont les disques mis en vente depuis ta dernière visite de leur bac. Pour suivre un vendeur, ouvre son bac dans le Digger et touche « Suivre ».", "New records are those listed since you last visited their crate. To follow a seller, open their crate in the Digger and tap “Follow”.")}</p>
       {follows === null ? (
         <p className="muted">{t("Chargement…", "Loading…")}</p>

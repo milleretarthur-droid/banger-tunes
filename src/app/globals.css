@@ -1894,3 +1894,10 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .auth-discogs { display: flex; align-items: center; justify-content: center; min-height: 48px; width: 100%; background: transparent; color: var(--paper); border: 1px solid #55524a; text-decoration: none; }
 .auth-discogs:hover, .auth-discogs:focus-visible { border-color: var(--paper); background: transparent; }
 .auth-discogs-note { margin: 10px 0 0; }
+/* Lot 117 : Favoris en 4 onglets (Disques, Vendeurs, Playlists, Lives) */
+.fav-tabs { overflow-x: auto; scrollbar-width: none; }
+.fav-tabs .tab { flex: 1; text-align: center; padding-left: 8px; padding-right: 8px; }
+.fav-tab-n { color: var(--paper-dim); font-size: .85em; }
+.fav-sub-filter { display: flex; gap: 8px; margin: 12px 0; }
+.fav-h2 { font: 500 14px "Space Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--paper-dim); margin: 22px 0 8px; }
+.fav-listen { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 4px 0 12px; text-decoration: none; }
