@@ -1905,3 +1905,7 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .pl-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; padding: 0; }
 .pl-icon .ic { width: 20px; height: 20px; }
 .pl-head { align-items: center; }
+/* Lot 121 : boutons de lecture de la wantlist en icônes blanches */
+.fav-ico { width: 20px; height: 20px; color: #fff; }
+.fav-playlist .btn .fav-ico { color: currentColor; width: 16px; height: 16px; vertical-align: -2px; margin-right: 4px; }
+.fav-play .fav-ico { width: 16px; height: 16px; }

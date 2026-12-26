@@ -21,6 +21,12 @@ export type PlaylistRecord = {
   source_id: string | null;
 };
 
+/** Boutons de lecture en traits pleins (couleur du texte, blanc) : pas de glyphes emoji. */
+function Ico({ k }: { k: "play" | "pause" | "prev" | "next" }) {
+  const d = { play: <path d="M8 5v14l11-7z" />, pause: <><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></>, prev: <><rect x="5" y="5" width="2.6" height="14" rx="1" /><path d="M19 5v14L9 12z" /></>, next: <><rect x="16.4" y="5" width="2.6" height="14" rx="1" /><path d="M5 5v14l10-7z" /></> }[k];
+  return <svg className="fav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">{d}</svg>;
+}
+
 const playable = (r: PlaylistRecord) => Boolean(r.video_id || r.release_id);
 
 /**
@@ -180,7 +186,7 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {}, playLabe
       {cur === null ? (
         <div className="control-meta">
           <button className="btn" disabled={firstPlayable < 0} onClick={() => void go(firstPlayable)}>
-            ▶︎ {playLabel ?? t("Écouter ma wantlist", "Play my wantlist")} · {count}
+            <Ico k="play" /> {playLabel ?? t("Écouter ma wantlist", "Play my wantlist")} · {count}
           </button>
           {firstPlayable < 0 && <span className="hint">{t("Ajoute des disques depuis le Digger (♡) pour pouvoir les réécouter ici.", "Add records from the Digger (♡) to listen to them here.")}</span>}
         </div>
@@ -194,11 +200,10 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {}, playLabe
             <span>{[cur.subtitle, cur.price != null ? formatPrice(cur.price, lang) : null].filter(Boolean).join(" · ")}</span>
           </div>
           <div className="fav-now-ctl">
-            <button className="digger-ctl" onClick={() => void go(nextFrom(idx as number, -1))} aria-label={t("Disque précédent", "Previous record")}>⏮</button>
-            <button className="digger-ctl" onClick={toggle} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{playing ? "❚❚" : "▶︎"}</button>
-            <button className="digger-ctl" onClick={() => void go(nextFrom(idx as number, 1))} aria-label={t("Disque suivant", "Next record")}>⏭</button>
+            <button className="digger-ctl" onClick={() => void go(nextFrom(idx as number, -1))} aria-label={t("Disque précédent", "Previous record")}><Ico k="prev" /></button>
+            <button className="digger-ctl" onClick={toggle} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}><Ico k={playing ? "pause" : "play"} /></button>
+            <button className="digger-ctl" onClick={() => void go(nextFrom(idx as number, 1))} aria-label={t("Disque suivant", "Next record")}><Ico k="next" /></button>
             <DiscogsLink releaseId={curLink ? null : cur.release_id} url={curLink} label={t("Acheter sur Discogs", "Buy on Discogs")} />
-            <button className="btn-ghost" onClick={() => void go(null)}>{t("Arrêter", "Stop")}</button>
           </div>
         </div>
       )}
@@ -211,11 +216,11 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {}, playLabe
           return (
             <li key={r.ref} className={`${i === idx ? "on" : ""}${r.bought ? " is-bought" : ""}`}>
               {can ? (
-                <button className="fav-play" onClick={() => void go(i)} aria-label={`${t("Écouter", "Play")} ${r.title}`}>{i === idx && playing ? "❚❚" : "▶︎"}</button>
+                <button className="fav-play" onClick={() => void go(i)} aria-label={`${t("Écouter", "Play")} ${r.title}`}><Ico k={i === idx && playing ? "pause" : "play"} /></button>
               ) : origin ? (
                 <Link className="fav-play link" href={origin} aria-label={`${t("Écouter dans", "Listen in")} ${r.subtitle ?? ""}`} title={t("Pas d'extrait : écouter dans le mix", "No preview: listen in the mix")}>↗</Link>
               ) : (
-                <button className="fav-play" disabled aria-label={t("Pas d'extrait", "No preview")}>▶︎</button>
+                <button className="fav-play" disabled aria-label={t("Pas d'extrait", "No preview")}><Ico k="play" /></button>
               )}
               <div className="fav-track-info">
                 <div className="fav-title">{r.title}</div>
