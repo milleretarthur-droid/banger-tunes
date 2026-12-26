@@ -47,7 +47,6 @@ function FavorisInner() {
   const userId = session?.user.id ?? null;
   const [items, setItems] = useState<Fav[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [show, setShow] = useState<"todo" | "bought">("todo");
   const [lists, setLists] = useState<{ id: string; name: string; is_public: boolean; playlist_items: { count: number }[] }[] | null>(null);
   const [newName, setNewName] = useState("");
   const [mixSlugs, setMixSlugs] = useState<Record<string, string>>({});
@@ -143,7 +142,7 @@ function FavorisInner() {
   const allRecords = (items ?? []).filter((x) => x.kind === "record");
   const lives = (items ?? []).filter((x) => x.kind === "live");
   const mixes = (items ?? []).filter((x) => x.kind === "mix");
-  const records = (items ?? []).filter((x) => x.kind === "record" && (show === "bought" ? x.bought : !x.bought));
+  const records = (items ?? []).filter((x) => x.kind === "record" && !x.bought);
   const sellerOf = (f: Fav) => f.seller ?? (f.subtitle?.startsWith("Digger · ") ? f.subtitle.slice(9).trim() : null);
   const sellerMap = new Map<string, { seller: string; count: number; total: number }>();
   for (const f of (items ?? []).filter((x) => x.kind === "record" && !x.bought)) {
@@ -198,16 +197,12 @@ function FavorisInner() {
           ))}
         </div>
       )}
-      <div className="fav-sub-filter" role="group" aria-label={t("Filtrer les disques", "Filter records")}>
-        <button type="button" className={`chip${show === "todo" ? " is-selected" : ""}`} aria-pressed={show === "todo"} onClick={() => setShow("todo")}>{t("À acheter", "To buy")} {allRecords.filter((x) => !x.bought).length}</button>
-        <button type="button" className={`chip${show === "bought" ? " is-selected" : ""}`} aria-pressed={show === "bought"} onClick={() => setShow("bought")}>{t("Achetés", "Bought")} {allRecords.filter((x) => x.bought).length}</button>
-      </div>
       {items === null ? (
         <p className="muted">{t("Chargement…", "Loading…")}</p>
       ) : records.length === 0 ? (
         <p className="muted">{t("Rien ici pour l'instant. Touche le ♡ à côté d'un disque dans le Digger, pendant un live ou un mix.", "Nothing here yet. Tap the ♡ next to a record in the Digger, during a live or a mix.")}</p>
       ) : (
-        <FavPlaylist mixSlugs={mixSlugs} records={records} onBought={(r, bought) => void setBought(r as unknown as Fav, bought)} />
+        <FavPlaylist lead={<span className="chip is-selected fav-lead-chip">{t("À acheter", "To buy")} {records.length}</span>} mixSlugs={mixSlugs} records={records} onBought={(r, bought) => void setBought(r as unknown as Fav, bought)} />
       )}
 
       <details style={{ marginTop: 16 }}>

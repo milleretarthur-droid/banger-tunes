@@ -33,7 +33,7 @@ const playable = (r: PlaylistRecord) => Boolean(r.video_id || r.release_id);
  * Playlist de la wantlist : on réécoute les disques mis de côté (extrait YouTube repéré sur Discogs) et on les achète d'un clic
  * (lien de l'annonce). Les disques sans extrait connu gardent leur lien d'achat, et un lien vers le live d'origine.
  */
-export default function FavPlaylist({ records, onBought, mixSlugs = {}, playLabel, extra }: { records: PlaylistRecord[]; playLabel?: string; extra?: (r: PlaylistRecord) => ReactNode; onBought?: (r: PlaylistRecord, bought: boolean) => void; mixSlugs?: Record<string, string> }) {
+export default function FavPlaylist({ records, onBought, mixSlugs = {}, playLabel, extra, lead }: { records: PlaylistRecord[]; lead?: ReactNode; playLabel?: string; extra?: (r: PlaylistRecord) => ReactNode; onBought?: (r: PlaylistRecord, bought: boolean) => void; mixSlugs?: Record<string, string> }) {
   const t = useT();
   const lang = useLang();
   const { consent } = useConsent();
@@ -184,7 +184,8 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {}, playLabe
   return (
     <div className="fav-playlist">
       {cur === null ? (
-        <div className="control-meta">
+        <div className="control-meta fav-lead-row">
+          {lead}
           <button className="btn" disabled={firstPlayable < 0} onClick={() => void go(firstPlayable)}>
             <Ico k="play" /> {playLabel ?? t("Écouter ma wantlist", "Play my wantlist")} · {count}
           </button>
