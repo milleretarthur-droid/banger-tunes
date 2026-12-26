@@ -1897,7 +1897,11 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 /* Lot 117 : Favoris en 4 onglets (Disques, Vendeurs, Playlists, Lives) */
 .fav-tabs { overflow-x: auto; scrollbar-width: none; }
 .fav-tabs .tab { flex: 1; text-align: center; padding-left: 8px; padding-right: 8px; }
-.fav-tab-n { color: var(--paper-dim); font-size: .85em; }
+.fav-tab-n { color: var(--paper-dim); font-size: .85em; margin-left: 4px; }
 .fav-sub-filter { display: flex; gap: 8px; margin: 12px 0; }
 .fav-h2 { font: 500 14px "Space Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--paper-dim); margin: 22px 0 8px; }
 .fav-listen { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 4px 0 12px; text-decoration: none; }
+/* Lot 119 : playlist, boutons icône */
+.pl-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; padding: 0; }
+.pl-icon .ic { width: 20px; height: 20px; }
+.pl-head { align-items: center; }

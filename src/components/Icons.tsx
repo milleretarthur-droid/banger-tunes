@@ -34,3 +34,10 @@ export function HeartIcon({ on = false, className = "ic" }: { on?: boolean; clas
 export function BackIcon({ className = "ic" }: { className?: string }) {
   return <svg {...p} className={className}><path d="M15 5l-7 7 7 7" /></svg>;
 }
+
+export function PencilIcon({ className = "ic" }: { className?: string }) {
+  return <svg {...p} className={className}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>;
+}
+export function TrashIcon({ className = "ic" }: { className?: string }) {
+  return <svg {...p} className={className}><path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" /><path d="M9 7V4h6v3" /></svg>;
+}

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { useT } from "@/lib/i18n";
+import { PencilIcon, TrashIcon } from "@/components/Icons";
 import FavPlaylist, { type PlaylistRecord } from "@/components/FavPlaylist";
 
 type PL = { id: string; name: string; is_public: boolean; user_id: string };
@@ -21,6 +22,7 @@ export default function PlaylistPage({ params }: { params: Promise<{ id: string 
   const [pl, setPl] = useState<PL | null | undefined>(undefined);
   const [items, setItems] = useState<PlaylistRecord[]>([]);
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const mine = Boolean(pl && session?.user.id === pl.user_id);
 
@@ -82,23 +84,23 @@ export default function PlaylistPage({ params }: { params: Promise<{ id: string 
           {pl.is_public && <button className="chip" onClick={() => void copy()}>{copied ? t("Lien copié", "Link copied") : t("Copier le lien", "Copy link")}</button>}
           <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) void patch({ name: name.trim().slice(0, 80) }); }} style={{ display: "flex", gap: 6 }}>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label={t("Nom de la playlist", "Playlist name")} />
-            <button className="btn-ghost" type="submit">{t("Renommer", "Rename")}</button>
+            <button className="btn-ghost pl-icon" type="submit" aria-label={t("Renommer", "Rename")} title={t("Renommer", "Rename")}><PencilIcon /></button>
           </form>
-          <button className="btn-ghost" onClick={() => void remove()}>{t("Supprimer", "Delete")}</button>
+          <button className="btn-ghost pl-icon" onClick={() => void remove()} aria-label={t("Supprimer la playlist", "Delete playlist")} title={t("Supprimer la playlist", "Delete playlist")}><TrashIcon /></button>
         </div>
       )}
       {items.length === 0 ? (
         <p className="muted">{t("Aucun disque pour l'instant. Touche « ＋ » dans le Digger pour en ajouter.", "No records yet. Tap “＋” in the Digger to add some.")}</p>
       ) : (
         <>
-          <FavPlaylist records={items} />
+          <FavPlaylist records={items} playLabel={t("Écouter la playlist", "Play the playlist")} />
           {mine && (
-            <details style={{ marginTop: 12 }}>
-              <summary className="link">{t("Retirer des disques", "Remove records")}</summary>
-              {items.map((r) => (
-                <div key={r.ref} className="pl-row"><span>{r.title}</span><button className="btn-ghost" onClick={() => void removeItem(r.ref)}>{t("Retirer", "Remove")}</button></div>
+            <div style={{ marginTop: 12 }}>
+              <button className={`btn-ghost pl-icon${editing ? " is-selected" : ""}`} aria-expanded={editing} onClick={() => setEditing((v) => !v)} aria-label={t("Retirer des disques", "Remove records")} title={t("Retirer des disques", "Remove records")}><TrashIcon /></button>
+              {editing && items.map((r) => (
+                <div key={r.ref} className="pl-row"><span>{r.title}</span><button className="btn-ghost pl-icon" onClick={() => void removeItem(r.ref)} aria-label={`${t("Retirer", "Remove")} ${r.title}`} title={t("Retirer", "Remove")}><TrashIcon /></button></div>
               ))}
-            </details>
+            </div>
           )}
         </>
       )}
