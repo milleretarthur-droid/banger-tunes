@@ -180,7 +180,7 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { reco
       {cur === null ? (
         <div className="control-meta">
           <button className="btn" disabled={firstPlayable < 0} onClick={() => void go(firstPlayable)}>
-            ▶ {t("Écouter ma wantlist", "Play my wantlist")} · {count}
+            ▶︎ {t("Écouter ma wantlist", "Play my wantlist")} · {count}
           </button>
           {firstPlayable < 0 && <span className="hint">{t("Ajoute des disques depuis le Digger (♡) pour pouvoir les réécouter ici.", "Add records from the Digger (♡) to listen to them here.")}</span>}
         </div>
@@ -195,10 +195,9 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { reco
           </div>
           <div className="fav-now-ctl">
             <button className="digger-ctl" onClick={() => void go(nextFrom(idx as number, -1))} aria-label={t("Disque précédent", "Previous record")}>⏮</button>
-            <button className="digger-ctl" onClick={toggle} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{playing ? "❚❚" : "▶"}</button>
+            <button className="digger-ctl" onClick={toggle} aria-label={playing ? t("Pause", "Pause") : t("Lecture", "Play")}>{playing ? "❚❚" : "▶︎"}</button>
             <button className="digger-ctl" onClick={() => void go(nextFrom(idx as number, 1))} aria-label={t("Disque suivant", "Next record")}>⏭</button>
-            <DiscogsLink releaseId={cur.release_id} url={curLink} />
-            {curLink && <a className="btn" href={curLink} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")}{cur.price != null ? ` · ${formatPrice(cur.price, lang)}` : ""} ↗</a>}
+            <DiscogsLink releaseId={curLink ? null : cur.release_id} url={curLink} label={t("Acheter sur Discogs", "Buy on Discogs")} />
             <button className="btn-ghost" onClick={() => void go(null)}>{t("Arrêter", "Stop")}</button>
           </div>
         </div>
@@ -212,11 +211,11 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { reco
           return (
             <li key={r.ref} className={`${i === idx ? "on" : ""}${r.bought ? " is-bought" : ""}`}>
               {can ? (
-                <button className="fav-play" onClick={() => void go(i)} aria-label={`${t("Écouter", "Play")} ${r.title}`}>{i === idx && playing ? "❚❚" : "▶"}</button>
+                <button className="fav-play" onClick={() => void go(i)} aria-label={`${t("Écouter", "Play")} ${r.title}`}>{i === idx && playing ? "❚❚" : "▶︎"}</button>
               ) : origin ? (
                 <Link className="fav-play link" href={origin} aria-label={`${t("Écouter dans", "Listen in")} ${r.subtitle ?? ""}`} title={t("Pas d'extrait : écouter dans le mix", "No preview: listen in the mix")}>↗</Link>
               ) : (
-                <button className="fav-play" disabled aria-label={t("Pas d'extrait", "No preview")}>▶</button>
+                <button className="fav-play" disabled aria-label={t("Pas d'extrait", "No preview")}>▶︎</button>
               )}
               <div className="fav-track-info">
                 <div className="fav-title">{r.title}</div>
@@ -225,10 +224,8 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { reco
                 </div>
               </div>
               <div className="fav-actions">
-                <DiscogsLink releaseId={r.release_id} url={link} className="dg-sm" />
-                {link && <a className="btn fav-buy" href={link} target="_blank" rel="noopener noreferrer">{t("Acheter", "Buy")} ↗</a>}
+                <DiscogsLink releaseId={link ? null : r.release_id} url={link} className="dg-sm" label={t("Acheter sur Discogs", "Buy on Discogs")} />
                 {r.source_kind === "live" && r.source_id && <Link className="chip" href={`/live/${r.source_id}`}>{t("Réécouter le live", "Replay the live")}</Link>}
-                {onBought && <button className={`chip${r.bought ? " is-selected" : ""}`} onClick={() => onBought(r, !r.bought)} aria-pressed={r.bought}>{r.bought ? t("Acheté", "Bought") : t("Acheté ?", "Bought?")}</button>}
               </div>
             </li>
           );
