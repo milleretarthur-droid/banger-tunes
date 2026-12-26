@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { useT } from "@/lib/i18n";
-import { PencilIcon, TrashIcon } from "@/components/Icons";
+import { BackIcon, PencilIcon, TrashIcon } from "@/components/Icons";
 import FavPlaylist, { type PlaylistRecord } from "@/components/FavPlaylist";
 
 type PL = { id: string; name: string; is_public: boolean; user_id: string };
@@ -75,6 +75,7 @@ export default function PlaylistPage({ params }: { params: Promise<{ id: string 
   }
   return (
     <div className="fav-page">
+      <Link href="/favoris?onglet=playlists" className="back-btn back-link"><BackIcon /><span>{t("Favoris", "Favourites")}</span></Link>
       <p className="hint">{t("Playlist", "Playlist")}{pl.is_public ? ` · ${t("publique", "public")}` : ` · ${t("privée", "private")}`}</p>
       <h1 className="display">{pl.name}</h1>
       <p className="muted">{items.length} {t("disques", "records")}</p>
