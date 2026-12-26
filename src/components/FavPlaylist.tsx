@@ -180,7 +180,7 @@ export default function FavPlaylist({ records, onBought, mixSlugs = {} }: { reco
       {cur === null ? (
         <div className="control-meta">
           <button className="btn" disabled={firstPlayable < 0} onClick={() => void go(firstPlayable)}>
-            ▶ {t("Écouter ma playlist", "Play my playlist")} · {count}
+            ▶ {t("Écouter ma wantlist", "Play my wantlist")} · {count}
           </button>
           {firstPlayable < 0 && <span className="hint">{t("Ajoute des disques depuis le Digger (♡) pour pouvoir les réécouter ici.", "Add records from the Digger (♡) to listen to them here.")}</span>}
         </div>

@@ -1,9 +1,11 @@
 "use client";
 
-import FavTabs from "@/components/FavTabs";
+import FavTabs, { type FavTab } from "@/components/FavTabs";
 import DiscogsLink from "@/components/DiscogsLink";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { safeHttpsUrl } from "@/lib/urls";
 import { formatPrice } from "@/lib/format";
@@ -29,13 +31,23 @@ type Fav = {
 
 /** Espace de l'auditeur : lives et mixes favoris, wantlist de disques à acheter. */
 export default function FavorisPage() {
+  return (
+    <Suspense fallback={null}>
+      <FavorisInner />
+    </Suspense>
+  );
+}
+
+function FavorisInner() {
+  const tabParam = useSearchParams().get("onglet");
+  const tab: FavTab = tabParam === "playlists" ? "playlists" : tabParam === "lives" ? "lives" : "disques";
   const t = useT();
   const lang = useLang();
   const { session, ready } = useSession();
   const userId = session?.user.id ?? null;
   const [items, setItems] = useState<Fav[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [hideBought, setHideBought] = useState(false);
+  const [show, setShow] = useState<"todo" | "bought">("todo");
   const [lists, setLists] = useState<{ id: string; name: string; is_public: boolean; playlist_items: { count: number }[] }[] | null>(null);
   const [newName, setNewName] = useState("");
   const [mixSlugs, setMixSlugs] = useState<Record<string, string>>({});
@@ -128,9 +140,10 @@ export default function FavorisPage() {
     );
   }
 
+  const allRecords = (items ?? []).filter((x) => x.kind === "record");
   const lives = (items ?? []).filter((x) => x.kind === "live");
   const mixes = (items ?? []).filter((x) => x.kind === "mix");
-  const records = (items ?? []).filter((x) => x.kind === "record" && !(hideBought && x.bought));
+  const records = (items ?? []).filter((x) => x.kind === "record" && (show === "bought" ? x.bought : !x.bought));
   const sellerOf = (f: Fav) => f.seller ?? (f.subtitle?.startsWith("Digger · ") ? f.subtitle.slice(9).trim() : null);
   const sellerMap = new Map<string, { seller: string; count: number; total: number }>();
   for (const f of (items ?? []).filter((x) => x.kind === "record" && !x.bought)) {
@@ -163,12 +176,12 @@ export default function FavorisPage() {
 
   return (
     <div className="fav-page">
-      <h1 className="display">{t("Mes favoris", "My favourites")}</h1>
-      <FavTabs active="favoris" />
-      <p className="muted">{session.user.email}</p>
+      <h1 className="display">{t("Favoris", "Favourites")}</h1>
+      <FavTabs active={tab} counts={{ disques: allRecords.length, playlists: lists?.length, lives: lives.length + mixes.length }} />
       {error && <p className="error">{error}</p>}
 
-      <h2 className="display">{t("Ma wantlist", "My wantlist")} {items ? `(${items.filter((x) => x.kind === "record").length})` : ""}</h2>
+      {tab === "disques" && (
+        <>
       <p className="hint">{t("Les disques que tu veux acheter, ajoutés depuis le Digger, un live, un mix ou à la main : écoute-les ici et achète-les d\'un clic. Les prix et la disponibilité se vérifient sur l'annonce Discogs.", "Records you want to buy, added from the Digger, a live, a mix or by hand: listen to them here and buy them in one click. Prices and availability are shown on the Discogs listing.")}</p>
       {sellerGroups.length > 0 && (
         <div className="fav-groups">
@@ -185,9 +198,10 @@ export default function FavorisPage() {
           ))}
         </div>
       )}
-      <label className="hint" style={{ display: "flex", gap: 8, margin: "8px 0" }}>
-        <input type="checkbox" checked={hideBought} onChange={(e) => setHideBought(e.target.checked)} /> {t("Masquer les disques déjà achetés", "Hide records already bought")}
-      </label>
+      <div className="fav-sub-filter" role="group" aria-label={t("Filtrer les disques", "Filter records")}>
+        <button type="button" className={`chip${show === "todo" ? " is-selected" : ""}`} aria-pressed={show === "todo"} onClick={() => setShow("todo")}>{t("À acheter", "To buy")} {allRecords.filter((x) => !x.bought).length}</button>
+        <button type="button" className={`chip${show === "bought" ? " is-selected" : ""}`} aria-pressed={show === "bought"} onClick={() => setShow("bought")}>{t("Achetés", "Bought")} {allRecords.filter((x) => x.bought).length}</button>
+      </div>
       {items === null ? (
         <p className="muted">{t("Chargement…", "Loading…")}</p>
       ) : records.length === 0 ? (
@@ -206,7 +220,11 @@ export default function FavorisPage() {
         </form>
       </details>
 
-      <h2 className="display">{t("Mes playlists", "My playlists")}</h2>
+        </>
+      )}
+
+      {tab === "playlists" && (
+        <>
       <p className="hint">{t("Range des disques dans des playlists depuis le Digger (« ＋ »), écoute-les et partage-les par lien.", "Keep records in playlists from the Digger (“＋”), listen to them and share them by link.")}</p>
       {lists && lists.map((l) => (
         <div key={l.id} className="pl-row">
@@ -222,11 +240,19 @@ export default function FavorisPage() {
         <button className="btn" type="submit" disabled={!newName.trim()}>{t("Créer", "Create")}</button>
       </form>
 
-      <h2 className="display">{t("Lives favoris", "Favourite lives")}</h2>
+        </>
+      )}
+
+      {tab === "lives" && (
+        <>
+      <h2 className="fav-h2">{t("Lives favoris", "Favourite lives")}</h2>
       {items === null ? null : pageList(lives, t("Aucun live en favori. Touche « ♡ Favori » sur la page d'un live.", "No favourite live yet. Tap “♡ Favourite” on a live page."))}
 
-      <h2 className="display">{t("Mixes favoris", "Favourite mixes")}</h2>
+      <h2 className="fav-h2">{t("Mixes favoris", "Favourite mixes")}</h2>
       {items === null ? null : pageList(mixes, t("Aucun mix en favori. Touche « ♡ Favori » sur la page d'un mix.", "No favourite mix yet. Tap “♡ Favourite” on a mix page."))}
+
+        </>
+      )}
 
       <div className="control-meta" style={{ marginTop: 34 }}>
         <button className="btn-ghost" onClick={() => void getSupabase()?.auth.signOut()}>{t("Se déconnecter", "Log out")}</button>
