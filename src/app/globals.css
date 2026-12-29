@@ -1925,5 +1925,4 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 .fav-lead-row .btn .fav-ico { margin-right: 0; width: 14px; height: 14px; }
 /* Lot 128 : tous les titres de page à la même hauteur (référence : Digger, Aide, Ma régie = 40 px sous l'en-tête) */
 .fav-page { padding-top: 40px; }
-.section > .explorer-title { margin-top: 8px; }
-@media (max-width: 700px) { .explorer-title { margin-top: 8px; } }
+@media (max-width: 959px) { .explorer-title { margin-top: 8px; } }
