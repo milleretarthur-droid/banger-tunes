@@ -1926,3 +1926,5 @@ body:has(.gp-dock) .site-footer { padding-bottom: 96px; }
 /* Lot 128 : tous les titres de page à la même hauteur (référence : Digger, Aide, Ma régie = 40 px sous l'en-tête) */
 .fav-page { padding-top: 40px; }
 @media (max-width: 959px) { .explorer-title { margin-top: 8px; } }
+/* Lot 130 : le titre du disque ne s'étire plus en hauteur (flex-basis 180px de la carte en colonne) */
+.dp-card .dp-name { flex: none; }
